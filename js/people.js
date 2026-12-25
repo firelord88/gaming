@@ -1,0 +1,272 @@
+/* LIFE SENTENCE — people: loads the packed characters, builds skinned meshes and animates them in code.
+   Bodies, clothes, hair and skin are derived from MakeHuman data (CC0). */
+window.LSPeople = function (T, opt) {
+  'use strict';
+  const D = window.LS_PEOPLE, TX = window.LS_PTEX, BN = D.bones, B = {}; BN.forEach(function (n, i) { B[n] = i; });
+  const raw = atob(D.bin), bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i); D.bin = null;
+  const defs = {}; D.chars.forEach(function (c) { defs[c.id] = c; });
+  const P = { defs: defs };
+
+  // ------------------------------------------------------------- textures
+  let pending = 0; const waiters = [];
+  function tex(key, srgb, onReady) {
+    const t = new T.Texture(); t.flipY = false; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = opt.aniso || 4;
+    const s = atob(TX[key]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    TX[key] = null; pending++;
+    createImageBitmap(new Blob([a], { type: 'image/webp' }), Object.assign({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, opt.small ? { resizeWidth: key === 'detail' ? 1024 : 512, resizeHeight: key === 'detail' ? 1024 : 512, resizeQuality: 'high' } : {})).then(function (b) { t.image = b; t.needsUpdate = true; if (onReady) onReady(t); }).catch(function (e) { console.warn('texture', key, e); }).then(function () { if (!--pending) waiters.forEach(function (f) { f(); }); });
+    return t;
+  }
+  P.preload = function () { D.chars.forEach(function (d) { skinMat(d); d.meshes.forEach(function (m) { if (m.m.slice(0, 5) === 'cloth') clothMat(m.m.slice(6)); }); }); };
+  P.ready = function (f) { if (pending) waiters.push(f); else f(); };
+  const mats = {}, dm = tex('detail', true);
+  const detail = new T.MeshStandardMaterial({ map: dm, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.62 });
+  function clothMat(k) { return mats[k] || (mats[k] = new T.MeshStandardMaterial({ map: tex(k, true), normalMap: tex(k + '_n', false), normalScale: new T.Vector2(0.9, 0.9), vertexColors: true, roughness: 0.92, side: T.DoubleSide })); }
+  const skinTex = {};
+  function skinMat(d) {
+    const k = d.skin + d.tint; if (mats[k]) return mats[k];
+    const m = mats[k] = new T.MeshStandardMaterial({ map: skinTex[d.skin] || (skinTex[d.skin] = tex('skin_' + d.skin, true)), vertexColors: true, roughness: 0.56 });
+    m.color.setRGB(d.tint[0], d.tint[1], d.tint[2], T.SRGBColorSpace);
+    // soft red scatter where light wraps around skin
+    m.onBeforeCompile = function (s) {
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rimF = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);\noutgoingLight += diffuseColor.rgb * vec3(0.30, 0.20, 0.16) * rimF * (0.12 + reflectedLight.indirectDiffuse);\n#include <opaque_fragment>');
+    };
+    return m;
+  }
+
+  // ------------------------------------------------------------- geometry
+  const lin = new Float32Array(256); for (let i = 0; i < 256; i++) lin[i] = i < 11 ? i / 3294.6 : Math.pow((i / 255 + 0.055) / 1.055, 2.4);
+  const geos = {};
+  function geo(d) {
+    if (geos[d.id]) return geos[d.id];
+    return (geos[d.id] = d.meshes.map(function (m) {
+      const g = new T.BufferGeometry(), b = bin.buffer, n = m.n;
+      const q = new Uint16Array(b, m.p, n * 3), pos = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) pos[i] = m.lo[i % 3] + q[i] / 65535 * m.s;
+      const c = new Uint8Array(b, m.c, n * 3), col = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) col[i] = lin[c[i]];
+      g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      g.setAttribute('normal', new T.BufferAttribute(new Int8Array(b, m.no, n * 3), 3, true));
+      g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(b, m.uv, n * 2), 2, true));
+      g.setAttribute('color', new T.BufferAttribute(col, 3));
+      g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(b, m.si, n * 4), 4));
+      g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(b, m.sw, n * 4), 4, true));
+      g.setIndex(new T.BufferAttribute(new Uint16Array(b, m.i, m.t), 1));
+      g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.7); g.boundingBox = new T.Box3(new T.Vector3(-1.2, -0.2, -1.2), new T.Vector3(1.2, 2.8, 1.2));
+      return { g: g, m: m.m };
+    }));
+  }
+
+  // ------------------------------------------------------------ character
+  const V = function (a) { return new T.Vector3(a[0], a[1], a[2]); }, DOWN = new T.Vector3(0, -1, 0);
+  P.make = function (id, scale) {
+    const d = defs[id], g = new T.Group(), root = new T.Group(); g.add(root);
+    const bones = BN.map(function (n, i) { const b = new T.Bone(), p = D.parent[i]; b.name = n; b.position.set(d.j[i][0] - (p < 0 ? 0 : d.j[p][0]), d.j[i][1] - (p < 0 ? 0 : d.j[p][1]), d.j[i][2] - (p < 0 ? 0 : d.j[p][2])); return b; });
+    bones.forEach(function (b, i) { if (D.parent[i] < 0) root.add(b); else bones[D.parent[i]].add(b); });
+    root.updateMatrixWorld(true);
+    const sk = new T.Skeleton(bones), meshes = [];
+    geo(d).forEach(function (e) {
+      const mat = e.m === 'skin' ? skinMat(d) : e.m === 'detail' ? detail : clothMat(e.m.slice(6));
+      const m = new T.SkinnedMesh(e.g, mat); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = e.g.boundingSphere;
+      root.add(m); m.bind(sk, new T.Matrix4()); meshes.push(m);
+    });
+    // the source body stands with its arms held out: these turn "arm straight down" into zero
+    const Q = {}, acc = {};
+    ['L', 'R'].forEach(function (s) {
+      const v = function (a, b) { return V(d.j[B[b + s]]).sub(V(d.j[B[a + s]])).normalize(); }, out = new T.Vector3(s === 'L' ? 0.1 : -0.1, -1, 0).normalize();
+      acc['arm' + s] = new T.Quaternion().setFromUnitVectors(v('arm', 'fore'), out);
+      const f = v('fore', 'hand').applyQuaternion(acc['arm' + s]); acc['fore' + s] = new T.Quaternion().setFromUnitVectors(f, DOWN).multiply(acc['arm' + s]);
+      const h = v('hand', 'fa3').applyQuaternion(acc['fore' + s]); acc['hand' + s] = new T.Quaternion().setFromUnitVectors(h, DOWN).multiply(acc['fore' + s]);
+      // turn the palm in towards the thigh, sharing the twist between forearm and wrist
+      const fi = s === 'L' ? 0 : 2, fx = V(d.fx[fi]), palm = fx.clone().cross(v('hand', 'fa3')).applyQuaternion(acc['hand' + s]), tw = Math.atan2(palm.x * 0 - palm.z * (s === 'L' ? -1 : 1), palm.x * (s === 'L' ? -1 : 1)), Y = new T.Vector3(0, 1, 0);
+      acc['fore' + s].premultiply(new T.Quaternion().setFromAxisAngle(Y, -tw * 0.5)); acc['hand' + s].premultiply(new T.Quaternion().setFromAxisAngle(Y, -tw)); Q['fx' + s] = fx; Q['tx' + s] = V(d.fx[fi + 1]);
+      ['arm', 'fore', 'hand'].forEach(function (n, i) { Q[n + s] = acc[n + s]; Q['i' + n + s] = i ? acc[['arm', 'fore'][i - 1] + s].clone().invert() : null; });
+      Q['ih' + s] = acc['hand' + s].clone().invert();
+      acc['thigh' + s] = new T.Quaternion().setFromUnitVectors(v('thigh', 'shin'), DOWN);
+      acc['shin' + s] = new T.Quaternion().setFromUnitVectors(v('shin', 'foot').applyQuaternion(acc['thigh' + s]), DOWN).multiply(acc['thigh' + s]);
+      Q['thigh' + s] = acc['thigh' + s]; Q['shin' + s] = acc['shin' + s]; Q['ithigh' + s] = acc['thigh' + s].clone().invert(); Q['ishin' + s] = acc['shin' + s].clone().invert();
+    });
+    const L = function (a, b) { return V(d.j[B[b]]).distanceTo(V(d.j[B[a]])); };
+    const c = {
+      g: g, body: root, root: root, bones: bones, Q: Q, d: d, meshes: meshes, id0: id,
+      lt: L('thighL', 'shinL'), ls: L('shinL', 'footL'), fh: d.j[B.footL][1], hipDrop: d.j[B.hips][1] - d.j[B.thighL][1],
+      sh: d.j[B.armL][1] - d.j[B.hips][1], la: L('armL', 'foreL'), lf: L('foreL', 'handL') + 0.07,
+      cur: new Float32Array(NP), tar: new Float32Array(NP), seed: Math.random() * 100, phase: Math.random() * 6, v: 0, px: null, pz: 0, pose: 'stand', flail: 0, rate: 12,
+    };
+    c.cur[HY] = c.tar[HY] = d.j[B.hips][1];
+    accessories(c, d);
+    if (scale) g.scale.setScalar(scale);
+    return c;
+  };
+
+  const std = function (c, r, m) { return new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m || 0 }); };
+  const capM = std(0x23282e, 0.85), blackM = std(0x121314, 0.4), goldM = std(0xd0a73c, 0.35, 0.8), rimM = std(0x2a2420, 0.35), glassM = new T.MeshStandardMaterial({ color: 0xbfd4de, transparent: true, opacity: 0.16, roughness: 0.05 });
+  function accessories(c, d) {
+    const head = c.bones[B.head], hj = d.j[B.head], rel = function (m, x, y, z, bone, j) { m.position.set(x - j[0], y - j[1], z - j[2]); m.castShadow = true; bone.add(m); return m; };
+    const mk = function (g, m) { return new T.Mesh(g, m); };
+    if (d.x.glasses) {
+      const y = d.eye[1], z = d.eye[2] + 0.032, e = Math.abs(d.eye[0]);
+      [-1, 1].forEach(function (s) {
+        const r = mk(new T.TorusGeometry(0.0195, 0.0018, 8, 28), rimM); r.scale.set(1.12, 0.92, 1); rel(r, s * e, y, z, head, hj);
+        const l = mk(new T.CircleGeometry(0.0195, 24), glassM); l.scale.set(1.12, 0.92, 1); rel(l, s * e, y, z, head, hj).castShadow = false;
+        const t = mk(new T.CylinderGeometry(0.0017, 0.0017, 0.1, 6), rimM); t.rotation.x = Math.PI / 2; t.rotation.z = s * 0.1; rel(t, s * (e + 0.026), y + 0.004, z - 0.05, head, hj);
+      });
+      const b = mk(new T.CylinderGeometry(0.0018, 0.0018, 0.02, 6), rimM); b.rotation.z = Math.PI / 2; rel(b, 0, y + 0.004, z, head, hj);
+    }
+    if (d.x.cap) {
+      const w = (d.top[0] - d.bot[0]) / 2 * 0.9, dep = (d.top[2] - d.bot[2]) / 2, cz = (d.top[2] + d.bot[2]) / 2 - 0.004, y = d.eye[1] + 0.052, h = d.top[1] - y + 0.022;
+      const pr = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI / 2; pr.push(new T.Vector2(Math.cos(a) * 1.05, Math.pow(Math.sin(a), 0.8))); }
+      const crown = mk(new T.LatheGeometry(pr, 36), capM); crown.material.side = T.DoubleSide; crown.scale.set(w + 0.008, h, dep * 0.98); rel(crown, 0, y, cz, head, hj);
+      const sh = new T.Shape(); sh.absellipse(0, 0, w * 0.86, 0.075, 0, Math.PI); const vis = new T.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 24 });
+      const p = vis.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + Math.pow(p.getX(i) / w, 2) * 0.03); vis.computeVertexNormals();
+      const v = mk(vis, capM); v.rotation.x = Math.PI / 2 + 0.12; rel(v, 0, y + 0.012, cz + dep * 0.86, head, hj);
+      const bg = mk(new T.CircleGeometry(0.014, 6), goldM); bg.rotation.x = -0.25; rel(bg, 0, y + h * 0.42, cz + dep * 0.98, head, hj);
+    }
+    if (d.x.badge) {
+      const cm = d.meshes[1], q = new Uint16Array(bin.buffer, cm.p, cm.n * 3), cj = d.j[B.chest], by = cj[1] + 0.13, sample = function (tx, ty, rx, ry) { let z = -9; for (let i = 0; i < cm.n; i++) { const x = cm.lo[0] + q[i * 3] / 65535 * cm.s, y = cm.lo[1] + q[i * 3 + 1] / 65535 * cm.s, zz = cm.lo[2] + q[i * 3 + 2] / 65535 * cm.s; if (Math.abs(x - tx) < rx && Math.abs(y - ty) < ry) z = Math.max(z, zz); } return z; };
+      const sh = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832 + 1.5708, r = i % 2 ? 0.017 : 0.03; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+      const b = mk(new T.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 1 }), goldM); rel(b, 0.095, by, sample(0.095, by, 0.03, 0.03) + 0.002, c.bones[B.chest], cj);
+      // duty belt with radio and pouches
+      const hjn = d.j[B.hips], y = hjn[1] + 0.06; let mx = 0, z0 = 9, z1 = -9;
+      for (let i = 0; i < cm.n; i++) { const yy = cm.lo[1] + q[i * 3 + 1] / 65535 * cm.s; if (Math.abs(yy - y) < 0.03) { const x = cm.lo[0] + q[i * 3] / 65535 * cm.s, z = cm.lo[2] + q[i * 3 + 2] / 65535 * cm.s; if (Math.abs(x) < 0.3) { mx = Math.max(mx, Math.abs(x)); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } } }
+      const bl = mk(new T.CylinderGeometry(1, 1, 0.05, 40, 1, true), blackM); blackM.side = T.DoubleSide; bl.scale.set(mx + 0.008, 1, (z1 - z0) / 2 + 0.008); rel(bl, 0, y, (z0 + z1) / 2, c.bones[B.hips], hjn);
+      [[-0.95, 0.05, 0.1], [0.8, 0.045, 0.075], [2.3, 0.05, 0.075], [-2.2, 0.05, 0.08]].forEach(function (a) { const m = mk(new T.BoxGeometry(0.035, a[2], a[1]), blackM); m.rotation.y = -a[0]; rel(m, Math.cos(a[0]) * (mx + 0.02), y - 0.012, (z0 + z1) / 2 + Math.sin(a[0]) * ((z1 - z0) / 2 + 0.02), c.bones[B.hips], hjn); });
+      const bk = mk(new T.BoxGeometry(0.045, 0.036, 0.008), goldM); rel(bk, 0, y, z1 + 0.012, c.bones[B.hips], hjn);
+    }
+  }
+
+  // ------------------------------------------------------------ animation
+  // Pose vector: every joint angle the animator drives. Poses are blended by easing towards a target vector.
+  var HY = 0, HZ = 1, HRX = 2, HRY = 3, HRZ = 4, SPX = 5, SPY = 6, SPZ = 7, CHX = 8, CHY = 9, HDX = 10, HDY = 11, HDZ = 12, AL = 13, AR = 21, LL = 29, LR = 35, NP = 41;
+  // arm: x, z(out), y(twist), elbow, forearm twist, wrist, curl, thumb | leg: x, z(out), knee, ankle, toe, y(turn)
+  const D2R = Math.PI / 180, gs = function (p, m, s) { let d = p - m; d -= Math.round(d); return Math.exp(-d * d / (2 * s * s)); };
+  function leg(t, o, p, u, a) { // p: 0 = heel strike. u: 0 walk .. 1 run. a: overall amplitude
+    const w = 6.28318 * p;
+    const hip = (9 + 21 * Math.cos(w + 0.2)) * (1 - u) + (17 + 36 * Math.cos(w + 0.45)) * u;
+    const knee = (5 + 13 * gs(p, 0.13, 0.06) + 57 * gs(p, 0.725, 0.095)) * (1 - u) + (18 + 24 * gs(p, 0.14, 0.09) + 82 * gs(p, 0.66, 0.13)) * u;
+    const ank = (9 * gs(p, 0.42, 0.13) - 19 * gs(p, 0.63, 0.06) - 5 * gs(p, 0.06, 0.04)) * (1 - u) + (16 * gs(p, 0.2, 0.09) - 26 * gs(p, 0.42, 0.08)) * u;
+    t[o] = -hip * a * D2R; t[o + 1] = 0.02; t[o + 2] = (4 + (knee - 4) * a) * D2R; t[o + 3] = -ank * a * D2R; t[o + 4] = -(gs(p, 0.55, 0.06) * 24 * a) * D2R; t[o + 5] = 0.06;
+  }
+  function arm(t, o, x, z, tw, el, ft, wr, cu, th) { t[o] = x; t[o + 1] = z; t[o + 2] = tw; t[o + 3] = el; t[o + 4] = ft; t[o + 5] = wr; t[o + 6] = cu; t[o + 7] = th == null ? 0.2 : th; }
+  function legs(t, o, x, z, kn, an, y) { t[o] = x; t[o + 1] = z; t[o + 2] = kn; t[o + 3] = an; t[o + 4] = 0; t[o + 5] = y == null ? 0.12 : y; }
+  // height the hips need so the lower foot just touches the ground
+  function plant(c, t) {
+    let y = -9; const p = t[HRX];
+    [LL, LR].forEach(function (o) {
+      const a = p + t[o], b = a + t[o + 2], f = b + t[o + 3], cz = Math.cos(t[o + 1]);
+      const ank = (c.lt * Math.cos(a) + c.ls * Math.cos(b)) * cz, s = Math.sin(f), h = c.fh * Math.cos(f);
+      y = Math.max(y, ank + h + Math.max(0.15 * s, -0.055 * s));
+    });
+    return y + c.hipDrop * Math.cos(p);
+  }
+  const e1 = new T.Euler(), q1 = new T.Quaternion(), v1 = new T.Vector3(), v2 = new T.Vector3();
+  P.anim = function (c, dt, moving) {
+    const t = c.tar, u = c.cur, now = performance.now() / 1000 + c.seed; let k = 11, fast = false;
+    // real speed over the ground sets cadence and stride
+    if (c.px === null || Math.abs(c.x - c.px) + Math.abs(c.z - c.pz) > 1.5) { c.px = c.x; c.pz = c.z; }
+    if (dt > 0 && c.x != null) { const sp = Math.hypot(c.x - c.px, c.z - c.pz) / dt; c.v += ((moving ? Math.min(sp, 8) : 0) - c.v) * Math.min(1, dt * 10); c.px = c.x; c.pz = c.z; }
+    t.fill(0); t[HY] = null;
+    const br = Math.sin(now * 1.5), sway = Math.sin(now * 0.43), sway2 = Math.sin(now * 0.29 + 2);
+    let ground = true;
+    if (c.fight) {
+      const f = c.fight, ext = Math.sin(Math.min(1, f.p) * Math.PI), b = f.b, bob = Math.sin(now * 5.2);
+      fast = true; k = 26;
+      if (f.d) {
+        ground = false; k = 7; t[HY] = 0.13; t[HRX] = -1.5; t[HZ] = -0.25; t[SPX] = 0.1; t[HDX] = -0.05; t[HDY] = 0.5; arm(t, AL, -0.35, 0.9, 0, -0.5, 0, 0, 0.5); arm(t, AR, -0.1, 0.55, 0, -0.9, 0, 0, 0.4); legs(t, LL, -0.75, 0.15, 1.25, 0.2, 0.3); legs(t, LR, -0.12, 0.18, 0.2, 0.3, 0.4);
+      } else {
+        const j = f.side ? ext : 0, x = f.side ? 0 : ext, w = f.w;
+        t[HRY] = -0.42 + 0.5 * x - 0.12 * j - 0.22 * w; t[HRX] = 0.1; t[SPX] = 0.1 + 0.1 * (j + x) - 0.35 * f.h + 0.1 * b; t[CHX] = 0.08 - 0.25 * f.h; t[CHY] = -0.1 + 0.42 * x - 0.3 * j - 0.4 * w; t[HDX] = 0.08 + 0.12 * b - 0.4 * f.h; t[HDY] = 0.42 - 0.3 * x + 0.35 * j + 0.5 * w; t[HDZ] = 0.25 * f.h;
+        t[HZ] = 0.16 * (j + x) - 0.14 * f.h - 0.05 * w;
+        const L1 = function (a, z, y, m) { return a + (z - a) * y + (m || 0); };
+        arm(t, AL, L1(L1(-0.75, -1.98, j), -1.35, b), L1(0.22, 0.02, j) - 0.12 * b, 0.25, L1(L1(-2.15, -0.1, j), -2.45, b), L1(0.5, 1.4, j), 0, 1.55, 0.9);
+        arm(t, AR, L1(L1(L1(-0.6, -2.02, x), 0.45, w), -1.25, b), L1(0.2, 0.0, x) + 0.25 * w - 0.12 * b, 0.25, L1(L1(L1(-2.3, -0.08, x), -1.9, w), -2.5, b), L1(0.5, 1.4, x), 0, 1.55, 0.9);
+        const cr = 0.06 * bob + 0.12 * b; legs(t, LL, -0.55 - cr, 0.1, 0.55 + cr * 1.6, -0.02, 0.1); legs(t, LR, 0.28 - cr, 0.12, 0.5 + cr * 1.6, -0.36, 0.55);
+      }
+    } else if (c.pose === 'lift') {
+      c.rep = Math.max(0, (c.rep || 0) - dt * 1.7); const r = Math.sin(Math.min(1, c.rep) * Math.PI); k = 22;
+      const a = -0.72 - 2.28 * r, e = -2.2 + 2.1 * r; arm(t, AL, a, 0.2 - 0.05 * r, 0, e, 0, 0.0, 1.5, 0.8); arm(t, AR, a, 0.2 - 0.05 * r, 0, e, 0, 0.0, 1.5, 0.8);
+      t[SPX] = -0.07 - 0.05 * r; t[HDX] = -0.05 - 0.1 * r; legs(t, LL, -0.12 + 0.08 * r, 0.14, 0.2 - 0.14 * r, -0.08, 0.2); legs(t, LR, -0.12 + 0.08 * r, 0.14, 0.2 - 0.14 * r, -0.08, 0.2);
+    } else if (c.pose === 'pull') {
+      c.rep = Math.max(0, (c.rep || 0) - dt * 1.7); const r = Math.sin(Math.min(1, c.rep) * Math.PI); k = 22; ground = false;
+      const a = -3.05 + 2.1 * r, e = -0.06 - 2.25 * r; arm(t, AL, a, 0.16, 0, e, 0, 0, 1.6, 0.8); arm(t, AR, a, 0.16, 0, e, 0, 0, 1.6, 0.8);
+      const h = -(c.la * Math.cos(a) + c.lf * Math.cos(a + e)); t[HY] = 2.45 - c.sh - h; t[HZ] = c.la * Math.sin(a) + c.lf * Math.sin(a + e); t[SPX] = 0.08 - 0.16 * r; t[HDX] = -0.25 * r;
+      legs(t, LL, -0.1, 0.02, 1.15, 0.4, 0); legs(t, LR, -0.2, 0.02, 1.3, 0.4, 0);
+    } else if (c.pose === 'floorwork') {
+      c.rep = Math.max(0, (c.rep || 0) - dt * 1.7); const r = Math.sin(Math.min(1, c.rep) * Math.PI), a = Math.min(1, r * 2.2), b = Math.max(0, Math.min(1, (r - 0.42) * 2.4)); k = 20; ground = b < 0.05;
+      const sq = a * (1 - b); t[HRX] = 0.75 * sq + 1.32 * b; t[SPX] = 0.5 * sq + 0.05 * b; t[HDX] = -0.5 * a;
+      const ax = -1.35 * sq - 1.42 * b, el = -0.2 - 0.1 * b; arm(t, AL, ax, 0.15, 0, el, 0, -0.9 * a, 0.1); arm(t, AR, ax, 0.15, 0, el, 0, -0.9 * a, 0.1);
+      const th = -2.35 * sq + 0.05 * b, kn = 2.35 * sq + 0.02 * b; legs(t, LL, th, 0.12, kn, -0.75 * sq - 0.1 * b); legs(t, LR, th, 0.12, kn, -0.75 * sq - 0.1 * b);
+      if (!ground) t[HY] = 0.5;
+    } else if (c.shoot > 0) {
+      c.shoot = Math.max(0, c.shoot - dt * 1.4); const s = 1 - c.shoot, r = Math.min(1, s * 2.6); k = 20;
+      arm(t, AR, -1.9 - 0.85 * r, 0.05, 0, -1.75 + 1.6 * r, 0.3, -0.9 + 1.7 * r, 0.35); arm(t, AL, -1.85 - 0.6 * r, 0.12, 0, -1.6 + 1.1 * r, 0, -0.3, 0.3);
+      const b = (1 - r) * 0.5; legs(t, LL, -b * 0.8, 0.09, b * 1.5, -b * 0.7 + r * 0.45); legs(t, LR, -b * 0.8, 0.09, b * 1.5, -b * 0.7 + r * 0.45); t[HDX] = -0.25;
+    } else if (c.pose === 'sit') {
+      ground = false; k = 6; t[HY] = c.ls + c.fh + c.hipDrop - 0.01; t[HRX] = -0.08; t[SPX] = 0.2 + 0.015 * br; t[CHX] = 0.16; t[HDX] = 0.12 + 0.06 * sway2; t[HDY] = 0.35 * sway * Math.max(0, sway2);
+      const m = Math.sin(now * 0.7) * 0.05; arm(t, AL, -0.82 + m, 0.2, 0.35, -1.05 - m, 0.3, 0.05, 0.45); arm(t, AR, -0.92 - m, 0.18, 0.4, -0.95 + m, 0.3, 0.05, 0.5);
+      legs(t, LL, -1.49, 0.13, 1.62, -0.05, 0.1); legs(t, LR, -1.49, 0.17, 1.46, 0.1, 0.15);
+    } else if (c.pose === 'floor') {
+      ground = false; k = 6; t[HY] = 0.12; t[HRX] = -0.22; t[SPX] = 0.12 + 0.015 * br; t[CHX] = 0.14; t[HDX] = 0.28 + 0.1 * sway; arm(t, AL, -1.0, 0.28, 0.3, -0.85, 0, 0.3, 0.4); arm(t, AR, -0.25, 0.3, 0, -0.55, 0, 0, 0.35); legs(t, LL, -2.25, 0.12, 2.25, 0.0, 0.1); legs(t, LR, -1.42, 0.18, 0.14, 0, 0.35);
+    } else if (c.flail > 0) {
+      k = 16; const a = Math.sin(now * 11), b = Math.cos(now * 9.4); t[HRY] = 0.2 * a; t[SPX] = 0.22; t[CHY] = 0.45 * a; t[HDX] = 0.1;
+      arm(t, AL, -1.15 - 0.5 * a, 0.2, 0.2, -1.3 + 1.1 * a, 0.6, 0, 1.55, 0.9); arm(t, AR, -1.15 + 0.5 * a, 0.2, 0.2, -1.3 - 1.1 * b, 0.6, 0, 1.55, 0.9);
+      legs(t, LL, -0.45 + 0.15 * b, 0.12, 0.55, -0.1); legs(t, LR, 0.2 - 0.15 * b, 0.14, 0.45, -0.3);
+    } else if (c.v > 0.12) {
+      const v = c.v, run = Math.max(0, Math.min(1, (v - 2.2) / 2.2)), a = Math.min(1, 0.35 + v * 0.55), stride = (0.85 + 0.45 * v) * (c.lt + c.ls) / 0.82;
+      c.phase = (c.phase + dt * v / stride) % 1; k = 24; const p = c.phase, w = 6.28318 * p;
+      leg(t, LL, p, run, a); leg(t, LR, (p + 0.5) % 1, run, a);
+      const sw = Math.cos(w + 0.2) * a, amp = 0.38 * (1 - run) + 0.72 * run;
+      arm(t, AL, sw * amp + 0.02 - 0.12 * run, 0.05 + 0.08 * run, 0.1 + 0.25 * run, -(0.22 + 0.12 * -sw) * (1 - run) - (1.5 - 0.3 * sw) * run, 0.2, 0, 0.5 + 0.6 * run, 0.35);
+      arm(t, AR, -sw * amp + 0.02 - 0.12 * run, 0.05 + 0.08 * run, 0.1 + 0.25 * run, -(0.22 + 0.12 * sw) * (1 - run) - (1.5 + 0.3 * sw) * run, 0.2, 0, 0.5 + 0.6 * run, 0.35);
+      t[HRY] = -0.1 * sw; t[HRZ] = 0.045 * Math.sin(w + 0.6) * a; t[SPZ] = -0.05 * Math.sin(w + 0.6) * a; t[SPY] = 0.08 * sw; t[CHY] = (0.12 + 0.1 * run) * sw; t[HDY] = -0.1 * sw; t[HRX] = 0.03 + 0.08 * run; t[SPX] = 0.03 + 0.09 * run; t[HDX] = -0.08 * run;
+      if (run > 0) c.air = 0.06 * run * Math.max(0, -Math.cos(2 * w + 0.6)); else c.air = 0;
+    } else {
+      // standing: breathing, weight on one leg then the other, and a resting style per person
+      const s = Math.max(-1, Math.min(1, sway * 1.6)), st = c.style == null ? 0 : c.style; k = 7;
+      t[HRZ] = 0.045 * s; t[SPZ] = -0.05 * s; t[HRY] = 0.05 * s; t[SPX] = 0.02 + 0.012 * br; t[CHX] = 0.04 - 0.02 * br; t[HDY] = 0.3 * sway2 * Math.abs(sway); t[HDX] = 0.03 * br;
+      legs(t, LL, -0.05 - 0.1 * Math.max(0, -s), 0.07 - 0.045 * s, 0.08 + 0.2 * Math.max(0, -s), -0.03 - 0.1 * Math.max(0, -s), 0.16); legs(t, LR, -0.05 - 0.1 * Math.max(0, s), 0.07 + 0.045 * s, 0.08 + 0.2 * Math.max(0, s), -0.03 - 0.1 * Math.max(0, s), 0.2);
+      if (st === 1) { arm(t, AL, -0.62, 0.12, 0.95, -1.75, 0.5, 0, 0.6); arm(t, AR, -0.72, 0.1, 0.95, -1.62, 0.5, 0, 0.5); }
+      else if (st === 2) { arm(t, AL, -0.2, 0.06, 0.72, -0.62, 0.4, 0.1, 0.6); arm(t, AR, -0.26, 0.06, 0.78, -0.66, 0.4, 0.1, 0.6); }
+      else { arm(t, AL, 0.02 + 0.02 * br, 0.06, 0.1, -0.2 - 0.04 * sway, 0.25, 0, 0.42); arm(t, AR, 0.03 - 0.02 * br, 0.06, 0.1, -0.24 + 0.04 * sway2, 0.25, 0, 0.45); }
+      if (c.talk > 0) { // hands move while speaking
+        c.talk -= dt; const a = Math.sin(now * 2.3), b = Math.sin(now * 3.1 + 1), g = Math.min(1, c.talk * 2);
+        arm(t, AR, -0.5 - 0.22 * a * g, 0.16, 0.45, -1.25 - 0.3 * b * g, -0.7, 0.1 * a, 0.25, 0.1); if (Math.sin(now * 0.6) > 0) arm(t, AL, -0.42 + 0.18 * b * g, 0.15, 0.4, -1.15 + 0.25 * a * g, -0.6, 0, 0.3, 0.1);
+        t[HDX] = 0.07 * Math.sin(now * 2.9); t[HDY] *= 0.2;
+      }
+    }
+    if (c.look && !c.fight && c.pose !== 'lift' && c.pose !== 'pull' && c.pose !== 'floorwork') { // turn the head towards whoever is close
+      let a = Math.atan2(c.look.x - c.x, c.look.z - c.z) - c.rot; a = Math.atan2(Math.sin(a), Math.cos(a));
+      if (Math.abs(a) < 1.9) { a = Math.max(-1.05, Math.min(1.05, a)); t[HDY] = a * 0.72; t[CHY] += a * 0.2; }
+    }
+    if (ground) t[HY] = c.v > 0.12 && !c.fight ? null : 0;
+    const e = 1 - Math.exp(-dt * k), eh = 1 - Math.exp(-dt * (fast ? 14 : 7));
+    for (let i = 1; i < NP; i++) u[i] += (t[i] - u[i]) * (i >= HDX && i <= HDZ ? eh : e);
+    // the hips follow the feet when standing or walking, and an explicit height otherwise
+    c.gw = (c.gw == null ? 1 : c.gw) + ((ground ? 1 : 0) - (c.gw == null ? 1 : c.gw)) * Math.min(1, dt * 9);
+    if (!ground) c.hy = c.hy == null ? t[HY] : c.hy + (t[HY] - c.hy) * (c.pose === 'pull' ? 1 : e);
+    const pl = plant(c, u) + (c.v > 2.2 ? c.air || 0 : 0); if (c.hy == null) c.hy = pl;
+    u[HY] = pl * c.gw + c.hy * (1 - c.gw);
+    apply(c, u);
+  };
+  function setQ(b, x, y, z) { e1.set(x, y, z, 'YXZ'); b.quaternion.setFromEuler(e1); }
+  function apply(c, u) {
+    const b = c.bones, h = b[B.hips], j = c.d.j;
+    h.position.set(0, u[HY], j[0][2] + u[HZ]); setQ(h, u[HRX], u[HRY], u[HRZ]);
+    setQ(b[B.spine], u[SPX], u[SPY], u[SPZ]); setQ(b[B.chest], u[CHX], u[CHY], 0); setQ(b[B.neck], u[HDX] * 0.4 - (u[SPX] + u[CHX] + u[HRX]) * 0.35 * (Math.abs(u[HRX]) < 0.6 ? 1 : 0), u[HDY] * 0.4, u[HDZ] * 0.4); setQ(b[B.head], u[HDX] * 0.6 - (u[SPX] + u[CHX] + u[HRX]) * 0.45 * (Math.abs(u[HRX]) < 0.6 ? 1 : 0), u[HDY] * 0.6, u[HDZ] * 0.6);
+    for (let s = 0; s < 2; s++) {
+      const S = s ? 'R' : 'L', o = s ? AR : AL, g = s ? -1 : 1, Q = c.Q, up = Math.max(0, -u[o] - 1.2);
+      // the shoulder girdle rises as the arm goes overhead
+      setQ(b[B['clav' + S]], 0, 0, g * (0.05 + up * 0.17));
+      e1.set(u[o], -g * u[o + 2], g * u[o + 1], 'XYZ'); b[B['arm' + S]].quaternion.setFromEuler(e1).multiply(Q['arm' + S]);
+      e1.set(u[o + 3], -g * u[o + 4] * 0.5, 0, 'XYZ'); q1.setFromEuler(e1); b[B['fore' + S]].quaternion.copy(Q['ifore' + S]).multiply(q1).multiply(Q['fore' + S]);
+      e1.set(u[o + 5], -g * u[o + 4] * 0.5, 0, 'XYZ'); q1.setFromEuler(e1); b[B['hand' + S]].quaternion.copy(Q['ihand' + S]).multiply(q1).multiply(Q['hand' + S]);
+for (let k = 2; k < 6; k++) { b[B['fa' + k + S]].quaternion.setFromAxisAngle(Q['fx' + S], u[o + 6] * (0.86 + k * 0.05)); b[B['fb' + k + S]].quaternion.setFromAxisAngle(Q['fx' + S], u[o + 6] * 1.45); }
+      b[B['thumb' + S]].quaternion.setFromAxisAngle(Q['tx' + S], u[o + 7] * 0.8);
+      const l = s ? LR : LL; e1.set(u[l], g * u[l + 5], g * u[l + 1], 'XYZ'); b[B['thigh' + S]].quaternion.setFromEuler(e1).multiply(Q['thigh' + S]);
+      e1.set(u[l + 2], 0, 0); q1.setFromEuler(e1); b[B['shin' + S]].quaternion.copy(Q['ithigh' + S]).multiply(q1).multiply(Q['shin' + S]); e1.set(u[l + 3], 0, -g * u[l + 1] * 0.8); q1.setFromEuler(e1); b[B['foot' + S]].quaternion.copy(Q['ishin' + S]).multiply(q1); e1.set(u[l + 4], 0, 0); b[B['toe' + S]].quaternion.setFromEuler(e1);
+    }
+  }
+  // midpoint and spread of the fists, in the character's own space (used to hold a barbell)
+  P.hands = function (c, out) {
+    c.g.updateMatrixWorld(true); v1.setFromMatrixPosition(c.bones[B.fa3L].matrixWorld); v2.setFromMatrixPosition(c.bones[B.fa3R].matrixWorld);
+    return c.g.worldToLocal(out.copy(v1).add(v2).multiplyScalar(0.5));
+  };
+  return P;
+};

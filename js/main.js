@@ -71,7 +71,7 @@
   function say(who, text) {
     return new Promise(function (res) {
       $('dialog').hidden = false; $('choices').innerHTML = ''; choiceBtns = [];
-      $('speaker').textContent = who || ''; $('speaker').hidden = !who;
+      $('speaker').textContent = who || ''; $('speaker').hidden = !who; if (who && G.talk) G.talk(who);
       const el = $('dtext'); el.className = who ? '' : 'narr';
       fullText = text; let i = 0; el.textContent = '';
       $('dnext').hidden = false;

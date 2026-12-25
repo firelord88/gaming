@@ -96,11 +96,18 @@ button:focus-visible{outline:2px solid var(--sodium);outline-offset:2px}
 
 .screen{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;
   padding:calc(28px + env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));box-sizing:border-box}
-#title{background:linear-gradient(90deg,rgba(7,8,10,.95) 0%,rgba(7,8,10,.82) 46%,rgba(7,8,10,.25) 100%)}
+#title{background:linear-gradient(90deg,rgba(7,8,10,.96) 0%,rgba(7,8,10,.86) 46%,rgba(7,8,10,.18) 100%)}
+@media (max-width:640px){#title{background:rgba(7,8,10,.84)}}
+.screen{justify-content:safe center!important}
+@media (max-height:700px){#title h1{font-size:min(84px,19vw)!important}}
+#gfx{font-size:14px;padding:8px 14px;border-color:var(--rule);color:var(--dim)}
 #title .in,#end .in{max-width:520px}
 .eyebrow{color:var(--sodium);letter-spacing:.24em;font-weight:600;font-size:13px;text-transform:uppercase}
 h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weight:700;letter-spacing:.01em;text-transform:uppercase}
 #title p,#end p{font-family:var(--prose);font-size:17px;line-height:1.55;color:#d6d1c2;margin:0 0 12px}
+#load{position:absolute;inset:0;z-index:60;background:#0b0d0f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s}
+#load[hidden]{display:none} #load.off{opacity:0;pointer-events:none}
+#load .track{width:min(260px,60vw);height:3px;background:rgba(233,228,212,.16);overflow:hidden} #load-bar{display:block;height:100%;background:var(--sodium);transform:scaleX(0);transform-origin:left;transition:transform .3s}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 .btn{background:var(--sodium);color:#17150d;border:0;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:19px;padding:12px 26px}
 .btn.ghost{background:none;color:var(--issue);border:1px solid var(--issue)}
@@ -257,10 +264,14 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
       <div class="btns">
         <button id="new" class="btn" type="button">New sentence</button>
         <button id="cont" class="btn ghost" type="button" hidden>Continue</button>
+        <button id="gfx" class="btn ghost" type="button">Graphics: New</button>
       </div>
+      <p id="gfx-note" class="fine" hidden>The new graphics did not start on this device, so the classic look is showing. Use the button above to try again.</p>
       <p class="fine">Keyboard: WASD walk · drag mouse or ←/→ to look · Shift run · E interact · number keys choose · T things to do.<br>Fighting: J jab · K heavy · hold L to block.<br>Touch: drag the left side to walk, the right side to look, tap the yellow prompt.<br>Your game saves automatically after every conversation; use Continue to come back.<br>A work of fiction for adults. Contains prison violence, coercion and mature themes.</p>
     </div>
   </div>
+
+  <div id="load" role="status"><div class="eyebrow" id="load-msg">Loading the unit</div><div class="track"><i id="load-bar"></i></div></div>
 
   <div id="end" class="screen" hidden>
     <div class="in">
@@ -273,10 +284,28 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
   </div>
 </div>
 
-<script src="vendor/three.min.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/activities.js"></script>
-<script src="js/main.js"></script>
+<script>
+/* Loads one of two looks: "new" (default) or "classic" (the original low-poly version). Saves work in both. */
+(function () {
+  var get = function (st, k) { try { return window[st].getItem(k); } catch (e) { return null; } }, set = function (st, k, v) { try { window[st].setItem(k, v); } catch (e) { /* storage blocked */ } };
+  var KEY = 'lifesentence.gfx', failed = get('sessionStorage', 'ls.gfxfail'), q = /[?&]gfx=(new|classic)/.exec(location.search);
+  var look = q ? q[1] : failed ? 'classic' : get('localStorage', KEY) === 'classic' ? 'classic' : 'new', load = document.getElementById('load'), bar = document.getElementById('load-bar'), sw = document.getElementById('gfx');
+  window.LS_LOOK = look;
+  sw.textContent = look === 'new' ? 'Graphics: New' : 'Graphics: Classic'; sw.title = 'Switch look (reloads the page; your save is kept)';
+  document.getElementById('gfx-note').hidden = !failed || look === 'new';
+  sw.addEventListener('click', function () { var to = look === 'new' ? 'classic' : 'new'; set('localStorage', KEY, to); try { sessionStorage.removeItem('ls.gfxfail'); } catch (e) { /* storage blocked */ } if (q) location.search = ''; else location.reload(); });
+  var list = look === 'new' ? [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/activities.js', 1], ['js/main.js', 4]]
+    : [['vendor/three.min.js', 7], ['js/engine-classic.js', 1], ['js/activities.js', 1], ['js/main.js', 1]];
+  var total = 0, done = 0, over = false; list.forEach(function (l) { total += l[1]; });
+  var finish = function () { load.classList.add('off'); setTimeout(function () { load.hidden = true; }, 500); };
+  var fail = function (why) { if (over) return; over = true; console.warn('new graphics unavailable:', why); if (look === 'new') { set('sessionStorage', 'ls.gfxfail', '1'); if (get('sessionStorage', 'ls.gfxfail')) location.replace(location.pathname + location.hash); else location.replace('?gfx=classic'); } else document.getElementById('load-msg').textContent = 'The game could not load. Check your connection and refresh the page.'; };
+  list.forEach(function (l, i) {
+    var s = document.createElement('script'); s.src = l[0]; s.async = false; s.onerror = function () { fail(l[0]); };
+    s.onload = function () { done += l[1]; bar.style.transform = 'scaleX(' + done / total + ')'; if (l[0] === 'js/engine.js') window.G.onReady = finish; if (i === list.length - 1) { if (!window.G || !window.G.debug) fail('startup'); else if (look === 'classic') finish(); } };
+    document.body.appendChild(s);
+  });
+})();
+</script>
 <!--/PAGE-->
 </body>
 </html>

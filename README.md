@@ -45,15 +45,39 @@ Open `index.html` in a browser (no build step, no server needed), or serve the f
 | Things to do | T | tap the yellow button |
 | Fight | J jab, K heavy, hold L to block | tap the buttons |
 
+## Graphics: New and Classic
+
+The title screen has a **Graphics** button that switches between two looks. The page reloads
+and the same saves work in both.
+
+- **New** (default) — anatomical, skinned characters with their own faces and builds, animated in
+  code; textured, normal-mapped surfaces; real-sky lighting, shadows and props. About 14 MB to load.
+  Resolution and shadow detail step down by themselves on slow devices.
+- **Classic** — the original low-poly version, kept unchanged in `js/engine-classic.js`. It is also
+  used automatically if the new graphics cannot start. The whole game as it was before the overhaul
+  is commit `9211194`.
+
+`?gfx=classic` or `?gfx=new` on the address forces one for that visit.
+
 Progress autosaves after every conversation (localStorage); there is also a Save button.
 
 ## Layout
 
 - `index.html` — page, HUD and styles
-- `js/engine.js` — renderer, world geometry, characters, controls, camera, audio
+- `js/engine.js` — new look: renderer, world, lighting, controls, camera, audio
+- `js/people.js` — new look: character loading and animation
+- `js/engine-classic.js` — original look, same interface as `engine.js`
+- `assets/` — packed characters, textures, skies and props for the new look
+- `tools/` — the scripts that build `assets/` from the source data
 - `js/activities.js` — cards, fights, workouts, favors, trading
 - `js/main.js` — game state, UI, and the story script
 - `vendor/three.min.js` — three.js r160 (MIT)
+
+## Credits
+
+- Bodies, faces, clothes, hair and skin: built from [MakeHuman](http://www.makehumancommunity.org/) data (CC0)
+- Surface textures, skies and props: [Poly Haven](https://polyhaven.com/) (CC0)
+- [three.js](https://threejs.org/) r160 (MIT)
 
 A work of fiction for adults. It depicts prison violence, coercion and corruption as
 story events and deliberately contains no real-world instructions for weapons,
