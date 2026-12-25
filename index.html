@@ -293,7 +293,7 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
   window.LS_LOOK = look;
   sw.textContent = look === 'new' ? 'Graphics: New' : 'Graphics: Classic'; sw.title = 'Switch look (reloads the page; your save is kept)';
   document.getElementById('gfx-note').hidden = !failed || look === 'new';
-  sw.addEventListener('click', function () { var to = look === 'new' ? 'classic' : 'new'; set('localStorage', KEY, to); try { sessionStorage.removeItem('ls.gfxfail'); } catch (e) { /* storage blocked */ } if (q) location.search = ''; else location.reload(); });
+  sw.addEventListener('click', function () { var to = look === 'new' ? 'classic' : 'new'; set('localStorage', KEY, to); try { sessionStorage.removeItem('ls.gfxfail'); } catch (e) { /* storage blocked */ } if (get('localStorage', KEY) !== to) location.search = '?gfx=' + to; else if (q) location.search = ''; else location.reload(); });
   var list = look === 'new' ? [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/activities.js', 1], ['js/main.js', 4]]
     : [['vendor/three.min.js', 7], ['js/engine-classic.js', 1], ['js/activities.js', 1], ['js/main.js', 1]];
   var total = 0, done = 0, over = false; list.forEach(function (l) { total += l[1]; });
