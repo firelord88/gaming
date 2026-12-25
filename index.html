@@ -50,6 +50,12 @@ button:focus-visible{outline:2px solid var(--sodium);outline-offset:2px}
 #objlist li.done{text-decoration:line-through;opacity:.55}
 #skills{font-size:12px;color:var(--dim);letter-spacing:.04em}
 #todo{pointer-events:auto;display:block;width:100%;margin-top:8px;padding:9px 0;background:var(--sodium);color:#17150d;border:0;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+#people{pointer-events:auto;display:block;width:100%;margin-top:6px;padding:8px 0;background:none;color:var(--issue);border:1px solid var(--rule);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+.ledger h4{margin:14px 0 4px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--sodium)}
+.debt{display:grid;grid-template-columns:1fr auto 92px;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:16px}.debt em{font-style:normal;color:var(--dim);text-align:right;font-size:14px}.debt.late em{color:#e8867e}
+.man{padding:9px 0;border-bottom:1px solid var(--rule)}.man>b{font-size:17px;letter-spacing:.03em}.man>small{display:block;color:var(--dim);font-family:var(--prose);font-size:13px;margin-bottom:3px}
+.lbar{display:grid;grid-template-columns:80px 1fr 84px;align-items:center;gap:8px;font-size:14px;color:var(--dim);margin-top:2px}.lbar i{display:block;height:6px;background:rgba(255,255,255,.1)}.lbar i b{display:block;height:100%;background:var(--issue)}.lbar .v{color:var(--issue);font-variant-numeric:tabular-nums}
+#game .q{flex:none}#game .qty{min-width:22px;width:auto}
 #mute,#save{pointer-events:auto;background:none;border:0;color:var(--dim);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:6px 0 0}
 
 #arrow{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);text-align:center;pointer-events:none;color:var(--sodium);font-weight:700;letter-spacing:.08em;font-size:13px;text-shadow:0 1px 3px #000}
@@ -192,6 +198,7 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
       <div id="daytitle"></div>
       <ul id="objlist"></ul>
       <button id="todo" type="button">Things to do</button>
+      <button id="people" type="button">People and debts</button>
       <button id="save" type="button">Save game</button> &nbsp; <button id="mute" type="button">Sound on</button>
     </div>
   </div>
@@ -267,7 +274,7 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
         <button id="gfx" class="btn ghost" type="button">Graphics: New</button>
       </div>
       <p id="gfx-note" class="fine" hidden>The new graphics did not start on this device, so the classic look is showing. Use the button above to try again.</p>
-      <p class="fine">Keyboard: WASD walk · drag mouse or ←/→ to look · Shift run · E interact · number keys choose · T things to do.<br>Fighting: J jab · K heavy · hold L to block.<br>Touch: drag the left side to walk, the right side to look, tap the yellow prompt.<br>Your game saves automatically after every conversation; use Continue to come back.<br>A work of fiction for adults. Contains prison violence, coercion and mature themes.</p>
+      <p class="fine">Keyboard: WASD walk · drag mouse or ←/→ to look · Shift run · E interact · number keys choose · T things to do · P people and debts.<br>Fighting: J jab · K heavy · hold L to block.<br>Touch: drag the left side to walk, the right side to look, tap the yellow prompt.<br>Your game saves automatically after every conversation; use Continue to come back.<br>A work of fiction for adults. Contains prison violence, coercion and mature themes.</p>
     </div>
   </div>
 
@@ -294,8 +301,8 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
   sw.textContent = look === 'new' ? 'Graphics: New' : 'Graphics: Classic'; sw.title = 'Switch look (reloads the page; your save is kept)';
   document.getElementById('gfx-note').hidden = !failed || look === 'new';
   sw.addEventListener('click', function () { var to = look === 'new' ? 'classic' : 'new'; set('localStorage', KEY, to); try { sessionStorage.removeItem('ls.gfxfail'); } catch (e) { /* storage blocked */ } if (get('localStorage', KEY) !== to) location.search = '?gfx=' + to; else if (q) location.search = ''; else location.reload(); });
-  var list = look === 'new' ? [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/activities.js', 1], ['js/main.js', 4]]
-    : [['vendor/three.min.js', 7], ['js/engine-classic.js', 1], ['js/activities.js', 1], ['js/main.js', 1]];
+  var list = look === 'new' ? [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 4]]
+    : [['vendor/three.min.js', 7], ['js/engine-classic.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 1]];
   var total = 0, done = 0, over = false; list.forEach(function (l) { total += l[1]; });
   var finish = function () { load.classList.add('off'); setTimeout(function () { load.hidden = true; }, 500); };
   var fail = function (why) { if (over) return; over = true; console.warn('new graphics unavailable:', why); if (look === 'new') { set('sessionStorage', 'ls.gfxfail', '1'); if (get('sessionStorage', 'ls.gfxfail')) location.replace(location.pathname + location.hash); else location.replace('?gfx=classic'); } else document.getElementById('load-msg').textContent = 'The game could not load. Check your connection and refresh the page.'; };

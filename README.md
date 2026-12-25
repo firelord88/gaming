@@ -25,6 +25,13 @@ stats (Health, Mind, Reputation, Trust, Heat) and decide which of seven endings 
 - **Favors** — mop, carry, pass a note, or keep watch, for soups or to clear a debt.
 - **Training** — weights, pull-ups, floor work and timed laps raise Strength and Wind, which make
   you hit harder, last longer and run faster.
+- **Lending and borrowing** — soups, cash, soap and mail supplies, with anyone who will deal. Lend 5 soups
+  and get 7 back at the standard rate, or go even, or two for one. No loan is ever certain: men pay late, pay
+  half, get robbed, go to the hole or forget your name, and officers sometimes see the hand-off. Ask, lean,
+  wait, settle, forgive or fight to collect. When you borrow, your own word is on the line.
+- **People** — everyone has a name and lasting stats. *Trust* is how far he trusts you, *Reliability* is how
+  often he pays (hidden until you ask around or deal with him), *Temper* is how fast he swings.
+  **People and debts** (or P) lists them all, with what is owed each way.
 - **Also** — free throws, trading with anyone on the block or yard, meals, television, reading,
   phone calls, letters, your locker, and time with Nathan or Raymond.
 - Lockdown days keep you in the cell with floor work, cards with Raymond, and your desk.
@@ -43,6 +50,7 @@ Open `index.html` in a browser (no build step, no server needed), or serve the f
 | Interact | E | tap the yellow prompt |
 | Choose | number keys or click | tap |
 | Things to do | T | tap the yellow button |
+| People and debts | P | tap the button |
 | Fight | J jab, K heavy, hold L to block | tap the buttons |
 
 ## Graphics: New and Classic
@@ -70,6 +78,7 @@ Progress autosaves after every conversation (localStorage); there is also a Save
 - `assets/` — packed characters, textures, skies and props for the new look
 - `tools/` — the scripts that build `assets/` from the source data
 - `js/activities.js` — cards, fights, workouts, favors, trading
+- `js/ledger.js` — everyone's names and stats, lending, borrowing, collecting
 - `js/main.js` — game state, UI, and the story script
 - `vendor/three.min.js` — three.js r160 (MIT)
 

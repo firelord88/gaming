@@ -321,7 +321,7 @@
       if (res === 'lose') { F().fights.l++; await narr(pick([`The floor comes up. Somebody says your name, then somebody says "leave him."`, `You taste metal. By the time you can see straight, everybody is somewhere else.`])); adj('health', -Math.max(8, hurt)); adj('rep', opt.why === 'table' ? 1 : -2); adj('heat', 4); }
       if (res === 'broken') { await narr(`"ON THE GROUND!" Boots, a radio, a knee in your back. Officers got here before either of you finished it. That's a disciplinary case for both of you.`); if (hurt) adj('health', -hurt); adj('heat', 11); adj('rep', 2); if (S().stats.heat > 40) x.cash(-Math.min(S().money, 10)); }
       if (res === 'quit') { await narr(`You put your hands down and back out of the ring. Somebody laughs. You still have all your teeth.`); if (hurt) adj('health', -hurt); adj('rep', -4); adj('heat', 1); }
-      S().done.fought = true;
+      S().done.fought = true; A.ledger.onFight(c);
       p.c.fight = c.fight = null; c.frozen = false; cam.dist = camDist;
       c.x = old.x; c.z = old.z; c.rot = old.rot; c.pose = old.pose; if (!old.vis) c.g.visible = false;
       G.walkers.forEach(function (w) { w.frozen = false; w.tx = w.x; w.tz = w.z; w.wait = rnd(0, 2); });
@@ -457,10 +457,10 @@
     A.favorAct = async function () {
       const f = S().favor, s = f.steps[f.i]; let ok = true;
       if (s.watch) ok = await lookout(); else await narr(s.n);
-      if (!ok) { S().favor = null; await say(f.who, `One job. You had one job.`); adj('rep', -3); if (f.debt) { S().debt += f.debt; x.hud(); } else if (!f.pay) { S().debt += 5; x.hud(); toast('You owe 5 soups', 'bad'); } return; }
+      if (!ok) { S().favor = null; const bk = Lg.byName(f.who); if (bk) Lg.trust(bk, -8); await say(f.who, `One job. You had one job.`); adj('rep', -3); if (f.debt) { S().debt += f.debt; x.hud(); } else if (!f.pay) { S().debt += 5; x.hud(); toast('You owe 5 soups', 'bad'); } return; }
       f.i++;
       if (f.i < f.steps.length) return;
-      S().favor = null; if (f.heat) adj('heat', f.heat);
+      S().favor = null; const gk = Lg.byName(f.who); if (gk) Lg.trust(gk, 5); if (f.heat) adj('heat', f.heat);
       if (f.pay) { item('ramen', f.pay); toast('+' + f.pay + ' soups', 'good'); } else await narr(`Word gets back before you do. You and ${f.who} are square.`);
       adj('rep', 1);
     };
@@ -492,8 +492,8 @@
     }
 
     // ------------------------------------------------------ the other men
-    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket'];
-    G.walkers.forEach(function (w, i) { w.name = NAMES[i] || 'Officer'; w.guard = i >= 13; w.tough = (i * 7 % 10) / 10; });
+    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Hale'];
+    G.walkers.forEach(function (w, i) { w.name = NAMES[i]; w.guard = i >= 13; w.tough = (i * 7 % 10) / 10; });
     const TALK = [
       `Chow's edible today. Write that down.`, `They say the ice machine's getting fixed. They said that in March.`, `Never play cards with Dee on a Thursday. He's always short on a Thursday.`,
       `You want to stay out of trouble? Be boring. I've been boring eleven years.`, `My daughter had a baby. I got a picture. You want to see it? You're going to see it.`, `Watch his shoulder, not his hands. That's all fighting is.`,
@@ -512,14 +512,20 @@
       if (c === 'sell') { item(buy, -1); item('ramen', up); toast('+' + up + ' soups', 'good'); }
       if (c === 'buy') { item('ramen', -dn); item(sell, 1); S().done['b_' + w.name] = true; toast('+1 ' + LABEL[sell].toLowerCase(), 'good'); }
     }
+    A.ui = { sheet: sheet, closeSheet: closeSheet, buttons: buttons, line: line };
+    const Lg = A.ledger = G.Ledger(x, A);
     A.talkWalker = async function (w) {
-      if (w.guard) { await say('Officer', pick([`Keep moving.`, `Shirt tucked in, Reed.`, `You got somewhere to be? Then be there.`])); return; }
+      Lg.meet(w.lk);
+      if (w.guard) { if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; Lg.trust(w.lk, S().stats.heat < 30 ? 2 : -1, true); } await say(w.name, pick([`Keep moving.`, `Shirt tucked in, Reed.`, `You got somewhere to be? Then be there.`])); return; }
       await say(w.name, pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
       const c = await choose([
-        { id: 'chat', t: 'Pass some time' }, { id: 'trade', t: `"You trading?"` }, { id: 'card', t: 'Bet him on a high card' },
+        { id: 'chat', t: 'Pass some time' },
+      ].concat(Lg.opts(w.lk), [
+        { id: 'trade', t: `"You trading?"` }, { id: 'card', t: 'Bet him on a high card' },
         { id: 'work', t: `"Need anything done?" (earn soups)`, if: !S().favor }, { id: 'fight', t: 'Step to him' }, { id: 'no', t: 'Move on' },
-      ]);
-      if (c === 'chat') { await say(w.name, pick(TALK)); if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; bump('chat'); gain('chat', 'trust', 1); } }
+      ]));
+      if (await Lg.open(w.lk, c)) return;
+      if (c === 'chat') { await say(w.name, pick(TALK)); if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; bump('chat'); gain('chat', 'trust', 1); Lg.trust(w.lk, 3); } }
       if (c === 'trade') await trade(w);
       if (c === 'work') await A.offerFavor(w.name, false);
       if (c === 'card') await x.spend(async function () { const st = await bet('HIGH CARD', { cap: 10 }); if (!st) { closeSheet(); return; } const r = await highCard(st, w.name); await settle(st, r, w.name); closeSheet(); bump('cards'); gain('cards', 'mind', 2); });
@@ -551,7 +557,7 @@
 
     // ------------------------------------------------------- end of a day
     A.nightfall = async function () {
-      const f = S().favor; if (!f) return; S().favor = null;
+      const f = S().favor; if (!f) return; S().favor = null; const nk = Lg.byName(f.who); if (nk) Lg.trust(nk, -8);
       await narr(`You never did what ${f.who} asked. He'll have noticed.`); adj('rep', -4);
       const o = f.debt ? Math.ceil(f.debt * 1.5) : f.pay ? 0 : 8; if (o) { S().debt += o; toast('You owe ' + o + ' soups', 'bad'); x.hud(); }
     };
@@ -564,11 +570,12 @@
         ['Eat a tray', 44.5, 0, !S().done.ate], ['Cards at Dee\'s table', n.dee.x, n.dee.z, vis('dee')], ['Lift weights', -19, 21.4], ['Pull-ups', -20, 9], ['Run laps', -4, -5], ['Shoot hoops', 16.5, 19],
         ['Find Nathan', n.nathan.x, n.nathan.z, vis('nathan')], ['Find Raymond', n.raymond.x, n.raymond.z, vis('raymond')], ['Call home ($3)', 7.1, -13.4], ['Read in the library', -40, -6.4], ['Watch television', 0, -40],
         ['Desk and locker', -16.9, -26.1], ['Your bunk', -16.3, -28.6]];
+      const owe = lk ? [] : Lg.places();
       sheet('THINGS TO DO'); $('game').className = 'two';
-      line(lk ? 'You are locked in. This is the whole world today.' : 'Pick one and the arrow takes you there. You can also walk up to any man on the block or the yard to talk, trade, bet, work or fight.');
+      line(lk ? 'You are locked in. This is the whole world today.' : 'Pick one and the arrow takes you there. You can also walk up to any man on the block or the yard to talk, trade, lend, borrow, bet, work or fight.');
       const list = L.filter(function (l) { return l[3] !== false; });
-      const id = await buttons(list.map(function (l, i) { return { id: i, t: l[0] }; }).concat([{ id: -1, t: 'Never mind' }]));
-      closeSheet(); return id < 0 ? null : { x: list[id][1], z: list[id][2] };
+      const id = await buttons(list.map(function (l, i) { return { id: i, t: l[0] }; }).concat(owe.map(function (o, i) { return { id: 100 + i, t: o.t }; }),[{ id: -1, t: 'Never mind' }]));
+      closeSheet(); return id < 0 ? null : id >= 100 ? owe[id - 100].to : { x: list[id][1], z: list[id][2] };
     };
     return A;
   };

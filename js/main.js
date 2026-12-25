@@ -45,6 +45,7 @@
   }
   function bond(who, n) {
     S.bond[who] = Math.max(-20, Math.min(100, S.bond[who] + n));
+    if (A && A.ledger) A.ledger.trust(who, n / 2, true);
     toast((who === 'nathan' ? 'Nathan' : 'Raymond') + (n > 0 ? ' will remember that' : ' pulls back a little'), n > 0 ? 'good' : 'bad');
   }
   function cash(n) { S.money = Math.max(0, S.money + n); toast((n > 0 ? '+$' : '−$') + Math.abs(n) + ' on your books', n > 0 ? 'good' : 'bad'); hud(); }
@@ -160,6 +161,7 @@
       if (S.done[o.id]) li.className = 'done'; else if (!o.opt && !target) { target = o; li.className = 'cur'; }
       ul.appendChild(li);
     });
+    if (!lock) A.ledger.today().forEach(function (t) { const li = document.createElement('li'); li.className = 'cur'; li.textContent = t; ul.appendChild(li); });
     if (S.favor && !lock) { const li = document.createElement('li'); li.className = 'cur'; li.textContent = S.favor.text; ul.prepend(li); }
     if (!target && !lock) {
       const li = document.createElement('li'); li.className = 'cur'; li.textContent = cur().free ? 'Your time is your own. Return to your bunk to end the day' : 'Return to your bunk to end the day'; ul.appendChild(li);
@@ -331,7 +333,8 @@
       `Some officers are professional. Some aren't. Some inmates are decent. Some aren't. Don't judge by the uniform — either one.`,
     ];
     await say(R, lines[(S.day + S.ap) % lines.length]);
-    const c = await choose([{ id: 'cards', t: `"Deal the cards, old man." (friendly game)` }, { id: 'help', t: `"I'm broke. How do I eat?"`, if: A.lockerWorth() === 0 }, { id: 'no', t: `Leave him to his book` }]);
+    const c = await choose([{ id: 'cards', t: `"Deal the cards, old man." (friendly game)` }, { id: 'help', t: `"I'm broke. How do I eat?"`, if: A.lockerWorth() === 0 }].concat(A.ledger.opts('raymond'), [{ id: 'no', t: `Leave him to his book` }]));
+    if (await A.ledger.open('raymond', c)) return;
     if (c === 'cards') { await A.cardTable(R, { friendly: true, cap: 5 }); S.bond.raymond = Math.min(100, S.bond.raymond + 1); }
     if (c === 'help') { await say(R, `Three ways. Work for somebody, play for it, or fight for it. The first one's slow and it's the only one I'd do twice.`); await say(R, `Ask any man on the block if he needs something done. And eat your tray. It's free and it's terrible.`); }
   };
@@ -418,7 +421,8 @@
     }
     await say(Tn, [`You still here?`, `Dee's table is open if you got soups.`, `I see you, Reed.`][S.day % 3]);
     if (d === 1) return;
-    const c2 = await choose([{ id: 'work', t: `"You got any work?" (earn soups)`, if: !S.favor }, { id: 'fight', t: `"You see me? Then see this." (fight)` }, { id: 'no', t: `Walk on` }]);
+    const c2 = await choose([{ id: 'work', t: `"You got any work?" (earn soups)`, if: !S.favor }, { id: 'fight', t: `"You see me? Then see this." (fight)` }].concat(A.ledger.opts('tiny'), [{ id: 'no', t: `Walk on` }]));
+    if (await A.ledger.open('tiny', c2)) return;
     if (c2 === 'work') await A.offerFavor(Tn, false);
     if (c2 === 'fight') await spend(async function () { await A.fight(A.foe('tiny')); });
   };
@@ -432,12 +436,18 @@
       await A.cardTable("Lil' Dee"); complete('dom'); return;
     }
     await say("Lil' Dee", `You playing or watching?`);
-    const c = await choose([{ id: 'cards', t: `Cards` }, { id: 'bones', t: `Dominoes. One quick game.` }, { id: 'work', t: `"I'm short. Got any work?"`, if: !S.favor }, { id: 'no', t: `Watching` }]);
+    const c = await choose([{ id: 'cards', t: `Cards` }, { id: 'bones', t: `Dominoes. One quick game.` }, { id: 'work', t: `"I'm short. Got any work?"`, if: !S.favor }].concat(A.ledger.opts('dee'), [{ id: 'no', t: `Watching` }]));
+    if (await A.ledger.open('dee', c)) return;
     if (c === 'cards') await A.cardTable("Lil' Dee");
     if (c === 'bones') await spend(function () { return gamble(false); });
     if (c === 'work') await A.offerFavor("Lil' Dee", false);
   };
 
+  // lending and borrowing for men with no other small talk
+  async function business(id) {
+    const o = A.ledger.opts(id); if (!o.length) return;
+    const c = await choose(o.concat([{ id: 'no', t: `Leave it there` }])); await A.ledger.open(id, c);
+  }
   talk.cutter = async function () {
     const C = 'Cutter', d = D();
     const offer = async function (final) {
@@ -473,6 +483,7 @@
       complete('hold'); return;
     }
     await say(C, F().gang ? `Stay close, Reed.` : F().enemy ? `…` : `Reed.`);
+    await business('cutter');
   };
 
   talk.nathan = async function () {
@@ -588,8 +599,8 @@
       { id: 'sit', t: `Sit with him a while (uses free time)`, if: S.ap > 0 },
       { id: 'coffee', t: `Share a shot of coffee (uses free time)`, if: S.ap > 0 && S.inv.coffee > 0 },
       { id: 'cards', t: `Play cards, no pressure (uses free time)`, if: S.ap > 0 },
-      { id: 'bye', t: `"Just saying hello."` },
-    ]);
+    ].concat(A.ledger.opts('nathan'), [{ id: 'bye', t: `"Just saying hello."` }]));
+    if (await A.ledger.open('nathan', c)) return;
     if (c === 'sit') { tick(); await narr(love ? `He reads to you under his breath, a chapter at a time, and for an hour the walls are just walls.` : `He sketches; you read. Nobody needs anything from anybody. It's the quietest hour of your week.`); bond('nathan', 5); A.bump('nate'); A.gain('nate', 'mind', 6); }
     if (c === 'coffee') { tick(); item('coffee', -1); await narr(`Two plastic cups, hot water from the tap. He tells you about the town he grew up in. You tell him about your sister.`); bond('nathan', 8); A.bump('nate'); A.gain('nate', 'mind', 7); }
     if (c === 'cards') { await A.cardTable(N, { friendly: true, cap: 5 }); S.bond.nathan = Math.min(100, S.bond.nathan + 3); }
@@ -643,12 +654,20 @@
     if (any) { await say('Ms. Okafor', `Next.`); complete('store'); }
     else if (d === 3) await say('Ms. Okafor', `Nothing? Line's behind you, Reed.`);
   };
-  talk.rowA = talk.rowB = async function () { await narr(`He looks through you until you leave.`);
-    if (D() < 5) return;
-    const c = await choose([{ id: 'n', t: `Leave` }, { id: 'y', t: `Don't leave (fight)` }]);
-    if (c === 'y') await spend(async function () { const r = await A.fight(A.foe('rowA')); if (r !== 'quit') F().enemy = true; });
+  const soldier = function (id) {
+    return async function () {
+      A.ledger.meet(id); G.npcs[id].known = true; await narr(`He looks through you until you leave.`);
+      if (D() < 5) return;
+      const c = await choose([{ id: 'n', t: `Leave` }].concat(A.ledger.opts(id), [{ id: 'y', t: `Don't leave (fight)` }]));
+      if (await A.ledger.open(id, c)) return;
+      if (c === 'y') await spend(async function () { const r = await A.fight(A.foe(id)); if (r !== 'quit') F().enemy = true; });
+    };
   };
-  talk.dom2 = async function () { await say('Old Man Suggs', `Forty-one years. Never once seen a man win at this table and keep it.`); await A.cardTable('Old Man Suggs'); };
+  talk.rowA = soldier('rowA'); talk.rowB = soldier('rowB');
+  talk.dom2 = async function () { await say('Old Man Suggs', `Forty-one years. Never once seen a man win at this table and keep it.`);
+    const c = await choose([{ id: 'cards', t: `Sit in for a hand` }].concat(A.ledger.opts('dom2'), [{ id: 'no', t: `Leave him to his count` }]));
+    if (c === 'cards') await A.cardTable('Old Man Suggs'); else await A.ledger.open('dom2', c);
+  };
   talk.f1 = talk.f2 = async function () { await narr(`He has nothing to say to you.`); };
 
   // ---------------------------------------------------------- interactables
@@ -667,7 +686,7 @@
           if (id === 'dee') return 'Cards and dominoes with ' + n.name;
           return 'Talk to ' + (n.known ? n.name : 'the ' + (id === 'alvarez' || id === 'briggs' ? 'officer' : 'man'));
         },
-        act: async function () { face(n); await talk[id](); },
+        act: async function () { face(n); await talk[id](); if (n.known) A.ledger.meet(id); },
       });
     });
     const fixed = function (x, z, r, label, act) { things.push({ pos: function () { return { x: x, z: z }; }, r: r, label: label, act: act }); };
@@ -695,7 +714,7 @@
     fixed(0, -40, 2.0, open('Watch television'), A.tv);
     fixed(44.5, 0, 2.3, function () { return lock || S.done.ate ? null : 'Get a tray'; }, A.eat);
     G.walkers.forEach(function (w) {
-      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path ? null : w.guard ? 'Talk to the officer' : 'Talk to ' + w.name; },
+      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path ? null : 'Talk to ' + w.name; },
         act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; w.pose = 'stand'; face(w); w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = false; } } });
     });
     fixed(-40, -6.4, 1.9, function () { return lock ? null : 'Read'; }, async function () {
@@ -730,7 +749,7 @@
     if (d.end) await d.end();
     closeDialog();
     if (S.stats.mind <= 0 || S.stats.health <= 0 || S.stats.heat >= 100) { await fade(false); return; }
-    if (S.day >= 365) return ending(F().gang ? 'row' : S.debt >= 10 ? 'ledger' : 'another');
+    if (S.day >= 365) return ending(F().gang ? 'row' : S.debt + A.ledger.owedValue() >= 10 ? 'ledger' : 'another');
     S.day++; await startDay(true);
   }
 
@@ -828,13 +847,7 @@
       if (c === 'a') { await narr(`It's gone in a minute. So is whatever string was tied to it.`); adj('trust', 2); adj('rep', 1); }
       else { await narr(`It's the best thing you've eaten in weeks. Two days later a man you've never met mentions you owe him for it.`); S.debt += 3; adj('mind', 2); hud(); }
     } },
-    { fn: async function () {
-      await narr(`A man from the upper tier wants to borrow two soups "till store day."`);
-      const c = await choose([{ id: 'a', t: `"I don't lend. Nothing personal."` }, { id: 'b', t: `Give him two soups. Don't call it a loan.`, if: S.inv.ramen >= 2 }, { id: 'c', t: `Lend them and expect them back.`, if: S.inv.ramen >= 2 }]);
-      if (c === 'a') { await narr(`He shrugs and tries the next cell.`); adj('rep', 1); }
-      if (c === 'b') { item('ramen', -2); await narr(`A gift you can explain. He nods like you passed something.`); adj('trust', 3); }
-      if (c === 'c') { item('ramen', -2); await narr(`Store day comes and goes. Now you either collect or you're the man who doesn't. Raymond just looks at you.`); adj('rep', -3); adj('mind', -2); }
-    } },
+    { if: function () { return A.ledger.canAsk(); }, fn: function () { return A.ledger.ask(); } },
     { fn: async function () { await narr(`Shakedown. Everybody out on the tier in boxers while they toss the cells. Your mattress ends up on the floor with a boot print on it.`); adj('mind', -2); if (S.stats.heat >= 30) { await narr(`They spend a long time in yours.`); adj('heat', 3); } } },
     { fn: async function () {
       if (F().family) { await narr(`Mail call. Your name. Your sister's handwriting, three pages, a photo of the dog.`); adj('mind', 5); }
@@ -1128,6 +1141,7 @@
       if ((k === 'raymond' && S.day > 1) || (k === 'nathan' && S.day > 3) || (k === 'alvarez') || (k === 'briggs' && S.day > 8) || (k === 'cutter' && S.day > 5) || (k === 'duke' && S.day > 180)) G.npcs[k].known = true;
     });
     G.npcs.dee.known = G.npcs.dom2.known = G.npcs.tiny.known = S.day > 3;
+    A.ledger.dayCast();
     if (resume && S.pos) G.teleport(S.pos[0], S.pos[1], S.pos[2]); else G.teleport(d.spawn[0], d.spawn[1], d.spawn[2]);
     if (!resume) save(); hud(); $('objlist').innerHTML = ''; G.setMarker(null);
     $('hud').hidden = false;
@@ -1136,7 +1150,8 @@
     await fade(false);
     busy = false;
     if (resume) { objectives(); G.locked = false; toast('Save loaded', 'good'); return; }
-    await run(d.start);
+    await run(async function () { await d.start(); if (!endingShown) await A.ledger.morning(); });
+    if (endingShown) return;
     S.mid = true; save();
   }
 
@@ -1182,6 +1197,7 @@
       else if (F().nathan === 'friend') paras.push(`Nathan keeps a stack of books behind the library desk with your name on it. You have a brother in here — a thing you didn't have on the outside, and found in the last place on earth you'd have looked.`);
       else paras.push(`You kept everyone at arm's length, and it worked. Nobody can use what you never gave them. Some nights the quiet in your own head is the loudest thing on the tier.`);
       if (S.bond.raymond >= 18) paras.push(`Raymond says you're the first cellmate in nineteen years he hasn't asked to have moved. From Raymond, that is practically a wedding toast.`);
+      if (S.word >= 80) paras.push(`Men lend to you without counting it twice. In a place where everything is taken, your word is a thing you made.`);
       if (F().family) paras.push(`Your sister still writes. You still write back. A piece of you lives in an envelope, travelling.`);
       if (S.job === 'library') paras.push(`You push the book cart on Tuesdays and Thursdays. Men who would never speak to you on the yard ask, quietly, if you've got anything good.`);
       paras.push(`That evening you look at the cell door, and for the first time you understand. You're serving a life sentence. You don't have to let prison take the person you are.`);
@@ -1275,6 +1291,8 @@
   $('prompt').addEventListener('click', interact);
   function plan() { if (busy || lock || A.mission || $('hud').hidden) return; run(async function () { const w = await A.planner(); if (w) waypoint = w; }); }
   $('todo').addEventListener('click', plan);
+  function people() { if (busy || lock || A.mission || $('hud').hidden) return; run(function () { return A.ledger.show(); }); }
+  $('people').addEventListener('click', people);
 
   G.onKey = function (e) {
     if (e.repeat) return;
@@ -1287,6 +1305,7 @@
     }
     if (e.code === 'KeyE' || e.code === 'Enter') interact();
     if (e.code === 'KeyT') plan();
+    if (e.code === 'KeyP') people();
   };
   let muted = false;
   $('mute').addEventListener('click', function () { muted = !muted; G.setMuted(muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; });
