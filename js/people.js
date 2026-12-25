@@ -136,14 +136,32 @@ window.LSPeople = function (T, opt) {
   // Pose vector: every joint angle the animator drives. Poses are blended by easing towards a target vector.
   var HY = 0, HZ = 1, HRX = 2, HRY = 3, HRZ = 4, SPX = 5, SPY = 6, SPZ = 7, CHX = 8, CHY = 9, HDX = 10, HDY = 11, HDZ = 12, AL = 13, AR = 21, LL = 29, LR = 35, NP = 41;
   // arm: x, z(out), y(twist), elbow, forearm twist, wrist, curl, thumb | leg: x, z(out), knee, ankle, toe, y(turn)
-  const D2R = Math.PI / 180, gs = function (p, m, s) { let d = p - m; d -= Math.round(d); return Math.exp(-d * d / (2 * s * s)); };
-  function leg(t, o, p, u, a) { // p: 0 = heel strike. u: 0 walk .. 1 run. a: overall amplitude
-    const w = 6.28318 * p;
-    const hip = (9 + 21 * Math.cos(w + 0.2)) * (1 - u) + (17 + 36 * Math.cos(w + 0.45)) * u;
-    const knee = (5 + 13 * gs(p, 0.13, 0.06) + 57 * gs(p, 0.725, 0.095)) * (1 - u) + (18 + 24 * gs(p, 0.14, 0.09) + 82 * gs(p, 0.66, 0.13)) * u;
-    const ank = (9 * gs(p, 0.42, 0.13) - 19 * gs(p, 0.63, 0.06) - 5 * gs(p, 0.06, 0.04)) * (1 - u) + (16 * gs(p, 0.2, 0.09) - 26 * gs(p, 0.42, 0.08)) * u;
-    t[o] = -hip * a * D2R; t[o + 1] = 0.02; t[o + 2] = (4 + (knee - 4) * a) * D2R; t[o + 3] = -ank * a * D2R; t[o + 4] = -(gs(p, 0.55, 0.06) * 24 * a) * D2R; t[o + 5] = 0.06;
+  const HEEL = 0.055, BALL = 0.13, FT = { z: 0, y: 0, f: 0 };
+  const smooth = function (x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+  // Where the ankle is while the foot is on the ground. q: 0 heel strike .. 1 toe off. The point of contact moves back at exactly walking speed, so feet do not slide.
+  function stance(c, w, q, o) {
+    const zc = w.front - w.travel * q, up = w.strike * (1 - smooth(q / 0.2)), dn = w.push * Math.pow(Math.max(0, (q - w.rise) / (1 - w.rise)), 1.5);
+    if (dn > 0) { o.z = zc + BALL - BALL * Math.cos(dn) + c.fh * Math.sin(dn); o.y = BALL * Math.sin(dn) + c.fh * Math.cos(dn); o.f = dn; }
+    else { o.z = zc - HEEL + HEEL * Math.cos(up) - c.fh * Math.sin(up); o.y = HEEL * Math.sin(up) + c.fh * Math.cos(up); o.f = -up; }
   }
+  const S0 = { z: 0, y: 0, f: 0 }, S1 = { z: 0, y: 0, f: 0 };
+  function foot(c, w, p, o) { // p: 0 heel strike .. 1
+    if (p < w.duty) { stance(c, w, p / w.duty, o); return; }
+    const s = (p - w.duty) / (1 - w.duty), s2 = s * s, s3 = s2 * s, m = -w.travel * (1 - w.duty) / w.duty; stance(c, w, 1, S1); stance(c, w, 0, S0);
+    o.z = (2 * s3 - 3 * s2 + 1) * S1.z + (s3 - 2 * s2 + s) * m * 0.45 + (3 * s2 - 2 * s3) * S0.z + (s3 - s2) * m * 0.35;
+    o.y = S1.y + (S0.y - S1.y) * smooth(s) + w.lift * Math.sin(Math.PI * Math.pow(s, 0.8)); const e = smooth(s * 1.35); o.f = S1.f * (1 - e) + S0.f * e;
+  }
+  function solve(c, t, o, z, y, f, lean, out) { // hip-to-ankle offset and foot pitch -> joint angles
+    const a = c.lt, b = c.ls, D = Math.min((a + b) * 0.9985, Math.max(0.25, Math.hypot(z, y))), line = Math.atan2(-z, y);
+    const kn = Math.PI - Math.acos((a * a + b * b - D * D) / (2 * a * b)), th = line - Math.acos((a * a + D * D - b * b) / (2 * a * D));
+    t[o] = th - lean; t[o + 1] = out; t[o + 2] = kn; t[o + 3] = f - th - kn; t[o + 4] = -Math.max(0, Math.min(0.75, f * 0.85)); t[o + 5] = 0.07;
+  }
+  // how each man carries himself: stride, stance width, arm swing, roll of the hips, forward lean, elbow
+  const GAIT = {
+    plain: [1, 0.02, 1, 1, 0, 0], heavy: [0.95, 0.075, 1.05, 1.9, -0.02, 0.12], stiff: [0.82, 0.045, 0.45, 0.6, 0.09, 0.3], loose: [1.05, 0.035, 1.4, 1.6, -0.03, 0],
+    guard: [1, 0.05, 0.7, 0.7, -0.03, 0.1], quiet: [0.93, 0.01, 0.6, 0.8, 0.05, 0.15], quick: [0.9, 0.015, 1.15, 0.9, 0.05, 0.25],
+  }, WHO = { tiny: 'heavy', cutter: 'heavy', rowA: 'heavy', rowB: 'guard', dom2: 'stiff', raymond: 'stiff', dee: 'loose', duke: 'quick', alvarez: 'guard', briggs: 'guard', g0: 'guard', clerk: 'quiet', nathan: 'quiet', f1: 'quick', f2: 'loose', w0: 'plain', w1: 'loose', w2: 'heavy', w3: 'stiff', w4: 'quick', w5: 'plain', w6: 'quiet', w7: 'loose' };
+  const gs = function (p, m, s) { let d = p - m; d -= Math.round(d); return Math.exp(-d * d / (2 * s * s)); };
   function arm(t, o, x, z, tw, el, ft, wr, cu, th) { t[o] = x; t[o + 1] = z; t[o + 2] = tw; t[o + 3] = el; t[o + 4] = ft; t[o + 5] = wr; t[o + 6] = cu; t[o + 7] = th == null ? 0.2 : th; }
   function legs(t, o, x, z, kn, an, y) { t[o] = x; t[o + 1] = z; t[o + 2] = kn; t[o + 3] = an; t[o + 4] = 0; t[o + 5] = y == null ? 0.12 : y; }
   // height the hips need so the lower foot just touches the ground
@@ -209,14 +227,24 @@ window.LSPeople = function (T, opt) {
       arm(t, AL, -1.15 - 0.5 * a, 0.2, 0.2, -1.3 + 1.1 * a, 0.6, 0, 1.55, 0.9); arm(t, AR, -1.15 + 0.5 * a, 0.2, 0.2, -1.3 - 1.1 * b, 0.6, 0, 1.55, 0.9);
       legs(t, LL, -0.45 + 0.15 * b, 0.12, 0.55, -0.1); legs(t, LR, 0.2 - 0.15 * b, 0.14, 0.45, -0.3);
     } else if (c.v > 0.12) {
-      const v = c.v, run = Math.max(0, Math.min(1, (v - 2.2) / 2.2)), a = Math.min(1, 0.35 + v * 0.55), stride = (0.85 + 0.45 * v) * (c.lt + c.ls) / 0.82;
-      c.phase = (c.phase + dt * v / stride) % 1; k = 24; const p = c.phase, w = 6.28318 * p;
-      leg(t, LL, p, run, a); leg(t, LR, (p + 0.5) % 1, run, a);
-      const sw = Math.cos(w + 0.2) * a, amp = 0.38 * (1 - run) + 0.72 * run;
-      arm(t, AL, sw * amp + 0.02 - 0.12 * run, 0.05 + 0.08 * run, 0.1 + 0.25 * run, -(0.22 + 0.12 * -sw) * (1 - run) - (1.5 - 0.3 * sw) * run, 0.2, 0, 0.5 + 0.6 * run, 0.35);
-      arm(t, AR, -sw * amp + 0.02 - 0.12 * run, 0.05 + 0.08 * run, 0.1 + 0.25 * run, -(0.22 + 0.12 * sw) * (1 - run) - (1.5 + 0.3 * sw) * run, 0.2, 0, 0.5 + 0.6 * run, 0.35);
-      t[HRY] = -0.1 * sw; t[HRZ] = 0.045 * Math.sin(w + 0.6) * a; t[SPZ] = -0.05 * Math.sin(w + 0.6) * a; t[SPY] = 0.08 * sw; t[CHY] = (0.12 + 0.1 * run) * sw; t[HDY] = -0.1 * sw; t[HRX] = 0.03 + 0.08 * run; t[SPX] = 0.03 + 0.09 * run; t[HDX] = -0.08 * run;
-      if (run > 0) c.air = 0.06 * run * Math.max(0, -Math.cos(2 * w + 0.6)); else c.air = 0;
+      const v = c.v, G_ = GAIT[WHO[c.id0]] || GAIT.plain, run = smooth((v - 2.3) / 2.1), L = c.lt + c.ls, sc = L / 0.82, lp = c.limp || 0, W = c.w || (c.w = {});
+      const load = c.carry === 'sack' || c.carry === 'laundry' ? 1 : 0, stride = Math.max(0.42, (0.62 + 0.5 * v) * sc * (G_[0] + (1 - G_[0]) * run) * (1 - 0.1 * load));
+      const old = c.phase; c.phase = (c.phase + dt * v / stride) % 1; const p = c.phase, w = 6.28318 * p; c.wt = (c.wt || 0) + dt; k = 16 + 120 * Math.min(1, c.wt / 0.3);
+      const half = 0.5 + 0.05 * lp; if (p < old || (old < half && p >= half)) c.step = (c.step || 0) + 1;
+      const amp = Math.min(1, 0.35 + v * 0.5); W.lift = (0.035 + 0.2 * run) * amp; W.strike = 0.34 * amp * (1 - run) + 0.02; W.push = (0.85 + 0.2 * run) * amp; W.rise = 0.52 - 0.1 * run;
+      const legd = function (hurt) { W.duty = Math.min(0.61, 0.8 * sc / stride) * (1 - 0.22 * hurt); W.travel = stride * W.duty; W.front = W.travel * (0.44 - 0.04 * run); };
+      const Hs = function () { return c.fh + 0.012 + Math.sqrt(Math.max(0.2, Math.pow(0.988 * L, 2) - W.front * W.front)); };
+      legd(0); const hip = Math.min(Hs() + 0.02 * (1 - run) - 0.022 * run, L * 0.985 + c.fh) + (1 - run) * 0.017 * amp * Math.cos(2 * w - 12.566 * 0.3) - run * 0.035 * Math.cos(2 * w - 6.283 * W.duty) - lp * 0.035 * gs(p, half + 0.2, 0.12) - 0.01 * load;
+      const lean = 0.02 + 0.1 * run + G_[4] * 0.3 - 0.05 * load; t[HRX] = lean;
+      const side = 0.02 * (1 - run * 0.7) * G_[3] * Math.sin(w + 0.35), yw = -0.1 * Math.cos(w) * amp * (1 - 0.5 * load);
+      foot(c, W, p, FT); solve(c, t, LL, FT.z, hip - FT.y, FT.f, lean, G_[1] - side / L);
+      legd(lp); foot(c, W, (p + 1 - half) % 1, FT); solve(c, t, LR, FT.z, hip - FT.y, FT.f, lean, G_[1] + side / L);
+      c.side = side; c.hipW = hip + c.hipDrop * Math.cos(lean);
+      const sw = Math.cos(w) * amp, late = Math.cos(w - 0.5) * amp, sa = (0.4 * (1 - run) + 0.72 * run) * G_[2], eb = 0.16 + G_[5];
+      arm(t, AL, sw * sa + 0.03 - 0.1 * run, 0.06 + G_[1] * 1.4 + 0.07 * run, 0.12 + 0.25 * run, -(eb + 0.2 * Math.max(0, -late) + 0.05) * (1 - run) - (1.5 - 0.28 * late) * run, 0.25, 0.06 * late, 0.45 + 0.65 * run, 0.35);
+      arm(t, AR, -sw * sa + 0.03 - 0.1 * run, 0.06 + G_[1] * 1.4 + 0.07 * run, 0.12 + 0.25 * run, -(eb + 0.2 * Math.max(0, late) + 0.05) * (1 - run) - (1.5 + 0.28 * late) * run, 0.25, -0.06 * late, 0.45 + 0.65 * run, 0.35);
+      const rl = 0.045 * G_[3] * Math.sin(w + 0.5) * amp; t[HRY] = yw; t[HRZ] = rl; t[SPZ] = -rl * 1.15 - 0.09 * lp * gs(p, half + 0.18, 0.14); t[SPY] = -yw * 0.9; t[CHY] = -yw * (1 + 0.9 * run) * G_[2]; t[HDY] = yw * 0.6; t[HDZ] = -rl * 0.3;
+      t[SPX] = 0.03 + 0.08 * run + G_[4] * 0.7 + 0.1 * lp - 0.05 * load + 0.012 * Math.cos(2 * w); t[CHX] = G_[4] * 0.6 + 0.02 * Math.cos(2 * w - 0.6); t[HDX] = -0.06 * run + 0.015 * Math.cos(2 * w - 1);
     } else {
       // standing: breathing, weight on one leg then the other, and a resting style per person
       const s = Math.max(-1, Math.min(1, sway * 1.6)), st = c.style == null ? 0 : c.style; k = 7;
@@ -231,24 +259,38 @@ window.LSPeople = function (T, opt) {
         t[HDX] = 0.07 * Math.sin(now * 2.9); t[HDY] *= 0.2;
       }
     }
+    if (c.carry && !c.fight && c.pose === 'stand' && !(c.shoot > 0) && !(c.flail > 0)) {
+      const b = c.v > 0.12 ? 0.03 * Math.cos(2 * 6.28318 * c.phase - 1) : 0.008 * br;
+      if (c.carry === 'note') arm(t, AR, -0.5 + b, 0.1, 0.35, -1.25, 0.5, 0, 0.95, 0.75);
+      else if (c.carry === 'mop') { const m = c.mop > 0 ? Math.sin(now * 5) : 0, m2 = c.mop > 0 ? Math.cos(now * 5) : 0; if (c.mop > 0) { t[SPX] += 0.2; t[CHX] += 0.08; t[HDX] += 0.25; t[HRY] += 0.2 * m; t[CHY] += 0.16 * m2; } arm(t, AR, -0.42 + 0.28 * m + b, 0.12, 0.42, -1.75 - 0.2 * m, 0.2, 0, 1.45, 0.8); arm(t, AL, -0.72 + 0.3 * m + b, 0.02, 0.5, -0.5 - 0.15 * m, 0.2, 0, 1.45, 0.8); }
+      else { const w = c.carry === 'laundry' ? 0 : 1; arm(t, AL, -0.42 + b, 0.13, 0.62, -1.42 + 0.1 * w, 0.5, -0.1, 0.45, 0.2); arm(t, AR, -0.5 + b, 0.13, 0.62, -1.3 + 0.1 * w, 0.5, -0.1, 0.45, 0.2); }
+    }
     if (c.look && !c.fight && c.pose !== 'lift' && c.pose !== 'pull' && c.pose !== 'floorwork') { // turn the head towards whoever is close
       let a = Math.atan2(c.look.x - c.x, c.look.z - c.z) - c.rot; a = Math.atan2(Math.sin(a), Math.cos(a));
       if (Math.abs(a) < 1.9) { a = Math.max(-1.05, Math.min(1.05, a)); t[HDY] = a * 0.72; t[CHY] += a * 0.2; }
     }
-    if (ground) t[HY] = c.v > 0.12 && !c.fight ? null : 0;
+    if (ground) t[HY] = 0;
+    // lean into a turn, forward when speeding up and back when slowing down
+    const walking = c.v > 0.12 && !c.fight && ground && c.hipW, dr = c.pr == null || dt <= 0 ? 0 : Math.atan2(Math.sin(c.rot - c.pr), Math.cos(c.rot - c.pr)) / dt, ac = dt > 0 ? (c.v - (c.pv || 0)) / dt : 0; c.pr = c.rot; c.pv = c.v;
+    const lz = walking ? Math.max(-0.17, Math.min(0.17, -dr * c.v * 0.014)) : 0, lx = walking ? Math.max(-0.07, Math.min(0.09, ac * 0.012)) : 0, el = Math.min(1, dt * 7);
+    c.lz = (c.lz || 0) + (lz - (c.lz || 0)) * el; c.lx = (c.lx || 0) + (lx - (c.lx || 0)) * el; root_(c); if (!walking) c.wt = 0;
     const e = 1 - Math.exp(-dt * k), eh = 1 - Math.exp(-dt * (fast ? 14 : 7));
     for (let i = 1; i < NP; i++) u[i] += (t[i] - u[i]) * (i >= HDX && i <= HDZ ? eh : e);
     // the hips follow the feet when standing or walking, and an explicit height otherwise
     c.gw = (c.gw == null ? 1 : c.gw) + ((ground ? 1 : 0) - (c.gw == null ? 1 : c.gw)) * Math.min(1, dt * 9);
     if (!ground) c.hy = c.hy == null ? t[HY] : c.hy + (t[HY] - c.hy) * (c.pose === 'pull' ? 1 : e);
-    const pl = plant(c, u) + (c.v > 2.2 ? c.air || 0 : 0); if (c.hy == null) c.hy = pl;
+    // while walking the hips follow the planned path; the planned feet meet the floor by themselves
+    c.ww = (c.ww || 0) + ((walking ? 1 : 0) - (c.ww || 0)) * Math.min(1, dt * 12); c.sx = (c.sx || 0) + ((walking ? c.side : 0) - (c.sx || 0)) * e;
+    if (walking) c.hw = c.hw == null || c.ww < 0.05 ? c.hipW : c.hw + (c.hipW - c.hw) * e;
+    const low = plant(c, u), pl = Math.max(low - 0.004, low + ((c.hw == null ? low : c.hw) - low) * c.ww); if (c.hy == null) c.hy = pl;
     u[HY] = pl * c.gw + c.hy * (1 - c.gw);
     apply(c, u);
   };
+  function root_(c) { c.root.rotation.set(c.lx, 0, c.lz); }
   function setQ(b, x, y, z) { e1.set(x, y, z, 'YXZ'); b.quaternion.setFromEuler(e1); }
   function apply(c, u) {
     const b = c.bones, h = b[B.hips], j = c.d.j;
-    h.position.set(0, u[HY], j[0][2] + u[HZ]); setQ(h, u[HRX], u[HRY], u[HRZ]);
+    h.position.set(c.sx || 0, u[HY], j[0][2] + u[HZ]); setQ(h, u[HRX], u[HRY], u[HRZ]);
     setQ(b[B.spine], u[SPX], u[SPY], u[SPZ]); setQ(b[B.chest], u[CHX], u[CHY], 0); setQ(b[B.neck], u[HDX] * 0.4 - (u[SPX] + u[CHX] + u[HRX]) * 0.35 * (Math.abs(u[HRX]) < 0.6 ? 1 : 0), u[HDY] * 0.4, u[HDZ] * 0.4); setQ(b[B.head], u[HDX] * 0.6 - (u[SPX] + u[CHX] + u[HRX]) * 0.45 * (Math.abs(u[HRX]) < 0.6 ? 1 : 0), u[HDY] * 0.6, u[HDZ] * 0.6);
     for (let s = 0; s < 2; s++) {
       const S = s ? 'R' : 'L', o = s ? AR : AL, g = s ? -1 : 1, Q = c.Q, up = Math.max(0, -u[o] - 1.2);

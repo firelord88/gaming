@@ -187,20 +187,19 @@
     return new Promise(function (res) {
       const cart = {}; ITEMS.forEach(function (i) { cart[i.k] = 0; });
       const total = function () { return ITEMS.reduce(function (s, i) { return s + cart[i.k] * i.p; }, 0); };
-      const draw = function () {
-        $('shop-rows').innerHTML = '';
-        ITEMS.forEach(function (i) {
-          const r = document.createElement('div'); r.className = 'srow';
-          r.innerHTML = '<div class="sinfo"><b></b><small></small></div><span class="sp">$' + i.p + '</span><button class="q" aria-label="less">−</button><span class="qty">' + cart[i.k] + '</span><button class="q" aria-label="more">+</button>';
-          r.querySelector('b').textContent = i.n; r.querySelector('small').textContent = i.d;
-          const bs = r.querySelectorAll('button');
-          bs[0].onclick = function () { if (cart[i.k] > 0) { cart[i.k]--; draw(); } };
-          bs[1].onclick = function () { if (total() + i.p <= S.money) { cart[i.k]++; draw(); } else G.sfx.bad(); };
-          $('shop-rows').appendChild(r);
-        });
-        $('shop-total').textContent = 'Total $' + total() + '  ·  Balance after: $' + (S.money - total());
+      const ts = {}, rows = $('shop-rows'); rows.textContent = ''; let warn = '';
+      const upd = function () {
+        const t = total(), left = S.money - t, tot = $('shop-total'); ITEMS.forEach(function (i) { ts[i.k].set(cart[i.k], left >= i.p); });
+        tot.textContent = ''; [['On your books', '$' + S.money], ['This order', '$' + t], ['Left after', '$' + left]].forEach(function (r) { const e = G.Art.el('div'); e.append(G.Art.el('span', '', r[0]), G.Art.el('b', '', r[1])); tot.appendChild(e); });
+        $('shop-warn').textContent = warn; warn = ''; $('shop-buy').textContent = t ? 'Check out · $' + t : 'Leave with nothing';
       };
-      draw(); $('shop').hidden = false;
+      ITEMS.forEach(function (i) {
+        ts[i.k] = G.Art.tile({ k: i.k, name: i.n, sub: i.d, price: '$' + i.p, own: S.inv[i.k] ? 'Have ' + S.inv[i.k] : null,
+          less: function () { if (cart[i.k] > 0) { cart[i.k]--; upd(); } },
+          more: function () { const left = S.money - total(); if (left >= i.p) cart[i.k]++; else { warn = 'You are $' + (i.p - left) + ' short for that.'; G.sfx.bad(); } upd(); } });
+        rows.appendChild(ts[i.k].el);
+      });
+      upd(); $('shop').hidden = false;
       $('shop-buy').onclick = function () {
         const t = total(); let any = false;
         ITEMS.forEach(function (i) { if (cart[i.k]) { S.inv[i.k] += cart[i.k]; any = true; } });
@@ -382,9 +381,13 @@
         adj('trust', 6); adj('heat', 3); F().briggsRefused = true;
         caption('You could write this up — there are grievance forms at the desk in your cell.', 7000);
       } else {
-        await narr(`The bag weighs almost nothing. That's the part that scares you. You walk it forty feet to E-4 and you don't breathe the whole way.`);
-        await narr(`A hand takes it through the bars. Nobody says thank you.`);
-        cash(50); adj('heat', 20); adj('trust', -6); F().mule = true;
+        await say(B, `Far wall. Bottom of the cart. Don't make a parade out of it.`);
+        const bag = { x: 10.4, y: 0.92, z: -39.75, held: false };
+        A.errand(bag, [
+          { x: 10.4, z: -38.6, fn: async function () { bag.held = true; await narr(`The bag weighs almost nothing. That's the part that scares you. E-4 is forty feet away.`); } },
+          { x: 11.4, z: -21, fn: async function () { bag.held = false; bag.x = 1e4; await narr(`You didn't breathe the whole way. A hand takes it through the bars. Nobody says thank you.`); } },
+        ], async function () { cash(50); adj('heat', 20); adj('trust', -6); F().mule = true; F().briggsDone = true; complete('briggs'); });
+        return;
       }
       F().briggsDone = true; complete('briggs'); return;
     }
@@ -1133,7 +1136,7 @@
     if (!resume) { S.done = {}; S.ap = d.ap; S.mid = false; }
     lock = null; $('timer').hidden = true;
     G.alarm = false; G.sfx.siren(false); $('red').classList.remove('on');
-    G.setSky(d.sky); daylight(); waypoint = null; A.mission = null;
+    G.setSky(d.sky); daylight(); waypoint = null; A.mission = null; G.props.errand = null; G.props.mopDone();
     G.cellDoor(!!d.lockdown || (d.n === 14 && !!S.done.cell));
     if (d.n === 14 && S.done.cell) { G.setCrowd('none'); G.placeCast({ raymond: RAY_CELL }); }
     else { G.setCrowd(d.crowd); G.placeCast(d.cast()); }

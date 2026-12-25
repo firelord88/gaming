@@ -668,7 +668,7 @@
     for (let i = 0; i < 15; i++) {
       const zone = i < 6 ? 'day' : 'yard', c = makeChar(i >= 13 ? 'g0' : 'w' + i % 8, i >= 8 && i < 13 ? 0.975 : 1), z = ZONES[zone];
       c.zone = zone; c.x = z[0] + Math.random() * (z[1] - z[0]); c.z = z[2] + Math.random() * (z[3] - z[2]); c.style = i % 5 === 1 ? 1 : i % 5 === 3 ? 2 : 0;
-      c.wait = Math.random() * 5; c.tx = c.x; c.tz = c.z; c.speed = 1.2 + Math.random() * 0.6; c.rot = 0; c.path = null;
+      c.wait = Math.random() * 5; c.tx = c.x; c.tz = c.z; c.speed = 1.15 + Math.random() * 0.5; c.sp = 0; c.rot = 0; c.path = null;
       walkers.push(c);
     }
   }
@@ -690,7 +690,7 @@
     if (!c.g.visible) return;
     if (c.frozen) { c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.rot; animChar(c, dt, false); return; }
     let moving = false;
-    if (c.wait > 0) c.wait -= dt;
+    if (c.wait > 0) { c.wait -= dt; c.sp = 0; }
     else {
       if (c.path) {
         if (!c.path.length) { c.g.visible = false; return; }
@@ -701,11 +701,13 @@
         if (c.path) c.path.shift();
         else { const z = ZONES[c.zone]; c.tx = z[0] + Math.random() * (z[1] - z[0]); c.tz = z[2] + Math.random() * (z[3] - z[2]); c.wait = 1 + Math.random() * 7; }
       } else {
-        const ox = c.x, oz = c.z;
-        c.x += dx / d * c.speed * dt; c.z += dz / d * c.speed * dt;
+        // turn first, then go: he walks where he is facing, easing in and out
+        const ox = c.x, oz = c.z, want = Math.atan2(dx, dz), off = Math.abs(Math.atan2(Math.sin(want - c.rot), Math.cos(want - c.rot)));
+        const top = c.speed * Math.max(0.12, Math.cos(Math.min(1.5, off))) * (c.path ? 1 : Math.min(1, 0.35 + d * 0.6)); c.sp += (top - c.sp) * Math.min(1, dt * 4);
+        c.rot = lerpAngle(c.rot, want, Math.min(1, dt * (c.path ? 9 : 4.5))); const f = off < 0.5 ? 0 : 1, hx = f ? Math.sin(c.rot) : dx / d, hz = f ? Math.cos(c.rot) : dz / d;
+        c.x += hx * c.sp * dt; c.z += hz * c.sp * dt;
         resolve(c, 0.3);
-        if (!c.path && Math.hypot(c.x - ox, c.z - oz) < c.speed * dt * 0.3) { c.tx = c.x; c.tz = c.z; }
-        c.rot = lerpAngle(c.rot, Math.atan2(dx, dz), Math.min(1, dt * 8));
+        if (!c.path && c.sp > 0.5 && Math.hypot(c.x - ox, c.z - oz) < c.sp * dt * 0.3) { c.tx = c.x; c.tz = c.z; }
         moving = true;
       }
     }
@@ -742,7 +744,7 @@
   }
 
   // ------------------------------------------------------------------ player
-  const player = { x: 0, z: -14, rot: Math.PI, c: null, speed: 0 };
+  const player = { x: 0, z: -14, rot: Math.PI, c: null, vx: 0, vz: 0 };
   G.player = player;
   const cam = { yaw: 0, pitch: 0.28, dist: 4.4, cur: 4.4 };
   G.cam = cam;
@@ -904,19 +906,19 @@
       ix += stick.x; iy -= stick.y;
     }
     const mag = Math.hypot(ix, iy);
-    let moving = false, run = false;
+    let moving = false, run = false, wx = 0, wz = 0;
     if (mag > 0.12) {
       const n = Math.min(1, mag); ix /= mag; iy /= mag;
-      run = keys.ShiftLeft || keys.ShiftRight || (stick.id !== null && mag > 0.92);
+      run = !G.noRun && (keys.ShiftLeft || keys.ShiftRight || (stick.id !== null && mag > 0.92));
       const sp = (run ? 5.6 * (1 + (G.S && G.S.skill ? G.S.skill.wind : 0) / 300) : 3.1) * n;
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
-      const vx = fx * iy + rx * ix, vz = fz * iy + rz * ix;
-      player.x += vx * sp * dt; player.z += vz * sp * dt;
-      player.rot = lerpAngle(player.rot, Math.atan2(vx, vz), Math.min(1, dt * 12));
-      moving = true;
-      stepAcc += dt * (run ? 3.4 : 2.3);
-      if (stepAcc > 1) { stepAcc = 0; G.sfx.step(); }
+      wx = (fx * iy + rx * ix) * sp; wz = (fz * iy + rz * ix) * sp;
     }
+    // speed builds up and falls off instead of switching on and off
+    if (player.c.fight || player.c.pose !== 'stand') player.vx = player.vz = 0;
+    const ease = 1 - Math.exp(-dt * (mag > 0.12 ? 8 : 13)); player.vx += (wx - player.vx) * ease; player.vz += (wz - player.vz) * ease;
+    const vel = Math.hypot(player.vx, player.vz); if (vel < 0.08 && mag <= 0.12) player.vx = player.vz = 0;
+    else { moving = true; player.x += player.vx * dt; player.z += player.vz * dt; if (mag > 0.12) player.rot = lerpAngle(player.rot, Math.atan2(player.vx, player.vz), Math.min(1, dt * 11)); }
     // push out of people, then world
     const push = function (c, r) {
       if (!c.g.visible) return;
@@ -928,7 +930,8 @@
     resolve(player, 0.34);
     player.c.x = player.x; player.c.z = player.z; player.c.rot = player.rot;
     player.c.g.position.set(player.x, 0, player.z); player.c.g.rotation.y = player.rot;
-    animChar(player.c, dt, moving, run ? 13 : 8.5);
+    player.c.limp = G.S && G.S.stats && G.S.stats.health < 35 ? 0.5 + (35 - G.S.stats.health) / 70 : 0;
+    animChar(player.c, dt, moving); if (player.c.step !== stepAcc) { stepAcc = player.c.step; if (moving) G.sfx.step(); }
 
     // cast
     for (const id in npcs) {
@@ -936,8 +939,8 @@
       let mv = !!c.marching;
       if (c.walkTo) {
         const dx = c.walkTo.x - c.x, dz = c.walkTo.z - c.z, d = Math.hypot(dx, dz);
-        if (d < 0.15) c.walkTo = null;
-        else { c.x += dx / d * c.walkTo.s * dt; c.z += dz / d * c.walkTo.s * dt; c.rot = lerpAngle(c.rot, Math.atan2(dx, dz), Math.min(1, dt * 10)); mv = true; }
+        if (d < 0.15) { c.walkTo = null; c.sp = 0; }
+        else { c.sp = (c.sp || 0) + (c.walkTo.s * Math.min(1, 0.4 + d) - (c.sp || 0)) * Math.min(1, dt * 6); c.x += dx / d * Math.min(d, c.sp * dt); c.z += dz / d * Math.min(d, c.sp * dt); c.rot = lerpAngle(c.rot, Math.atan2(dx, dz), Math.min(1, dt * 10)); mv = true; }
       }
       c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.rot;
       animChar(c, dt, mv, 8);

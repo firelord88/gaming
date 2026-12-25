@@ -32,6 +32,8 @@ stats (Health, Mind, Reputation, Trust, Heat) and decide which of seven endings 
 - **People** — everyone has a name and lasting stats. *Trust* is how far he trusts you, *Reliability* is how
   often he pays (hidden until you ask around or deal with him), *Temper* is how fast he swings.
   **People and debts** (or P) lists them all, with what is owed each way.
+- **Errands you can see** — pick up the bread sack in the chow hall, carry it in both arms (no running) and it
+  stays on Dee's table for the day. Mop spills until they shrink away, hold the folded note, walk the laundry bag.
 - **Also** — free throws, trading with anyone on the block or yard, meals, television, reading,
   phone calls, letters, your locker, and time with Nathan or Raymond.
 - Lockdown days keep you in the cell with floor work, cards with Raymond, and your desk.
@@ -78,6 +80,8 @@ Progress autosaves after every conversation (localStorage); there is also a Save
 - `assets/` — packed characters, textures, skies and props for the new look
 - `tools/` — the scripts that build `assets/` from the source data
 - `js/activities.js` — cards, fights, workouts, favors, trading
+- `js/art.js` — item pictures, playing cards, shop tiles, portraits
+- `js/props.js` — things carried or left lying around on errands
 - `js/ledger.js` — everyone's names and stats, lending, borrowing, collecting
 - `js/main.js` — game state, UI, and the story script
 - `vendor/three.min.js` — three.js r160 (MIT)

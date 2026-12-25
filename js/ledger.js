@@ -141,7 +141,7 @@
           ui.sheet(title); ui.line(intro);
           Object.keys(GOODS).forEach(function (g) {
             const o = GOODS[g], mine = stock(g); if (mine < o.step) return;
-            const r = document.createElement('div'); r.className = 'srow'; const info = document.createElement('div'); info.className = 'sinfo';
+            const r = document.createElement('div'); r.className = 'srow'; r.appendChild(G.Art.icon(g)); const info = document.createElement('div'); info.className = 'sinfo';
             const b = document.createElement('b'); b.textContent = o.n; const sm = document.createElement('small'); sm.textContent = (g === 'cash' ? '$' + mine : mine) + ' available' + (o.v > 1 ? ' · worth ' + o.v + ' soups each' : ''); info.append(b, sm);
             const mk = function (t, d) { const q = document.createElement('button'); q.type = 'button'; q.className = 'q'; q.textContent = t; q.setAttribute('aria-label', (d > 0 ? 'more ' : 'less ') + o.n);
               q.onclick = function () { const c = (g === k ? n : 0) + d * o.step; if (c < 0 || c > mine || c * o.v > cap) return G.sfx.bad(); k = g; n = c; draw(); }; return q; };

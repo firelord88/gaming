@@ -7,6 +7,7 @@
   const rnd = function (a, b) { return a + Math.random() * (b - a); };
   const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   const WORTH = { ramen: 1, coffee: 5, tuna: 3, soap: 4, stamps: 6 };
+  const Art = G.Art;
   const LABEL = { ramen: 'Ramen soup', coffee: 'Instant coffee', tuna: 'Tuna pouch', soap: 'Soap', stamps: 'Stamps' };
 
   G.Activities = function (x) {
@@ -49,7 +50,7 @@
       opt = opt || {};
       const cap = opt.cap || 20, put = {}, inv = S().inv;
       return new Promise(function (res) {
-        sheet(title);
+        sheet(title); $('game').className = 'store';
         const total = function () { let t = 0; for (const k in put) t += put[k] * WORTH[k]; return t; };
         const broke = A.lockerWorth() === 0;
         const draw = function () {
@@ -57,23 +58,19 @@
           if (broke) line('Your locker is empty. You can still sit down, but you put up something else.');
           else {
             line('Put up commissary. Table limit is ' + cap + ' soups\' worth.');
+            const grid = Art.el('div', 'tiles'), ts = {}; $('g-body').appendChild(grid);
+            const pot = Art.el('div', 'potline'); $('g-body').appendChild(pot);
+            const upd = function () { Object.keys(ts).forEach(function (k) { ts[k].set(put[k] || 0, (put[k] || 0) < inv[k] && total() + WORTH[k] <= cap); }); pot.textContent = ''; pot.append(Art.pile(put), Art.el('b', '', total() ? total() + ' soups\' worth on the table' : 'Nothing on the table yet')); ask(); };
             Object.keys(WORTH).forEach(function (k) {
               if (!inv[k]) return;
-              const r = document.createElement('div'); r.className = 'srow';
-              const info = document.createElement('div'); info.className = 'sinfo';
-              const b = document.createElement('b'); b.textContent = LABEL[k];
-              const sm = document.createElement('small'); sm.textContent = 'You have ' + inv[k] + ' · worth ' + WORTH[k] + (WORTH[k] === 1 ? ' soup' : ' soups') + ' each';
-              info.append(b, sm);
-              const mk = function (txt, d) {
-                const q = document.createElement('button'); q.type = 'button'; q.className = 'q'; q.textContent = txt; q.setAttribute('aria-label', (d > 0 ? 'more ' : 'less ') + LABEL[k]);
-                q.onclick = function () { const n = (put[k] || 0) + d; if (n < 0 || n > inv[k] || (d > 0 && total() + WORTH[k] > cap)) return G.sfx.bad(); put[k] = n; draw(); };
-                return q;
-              };
-              const n = document.createElement('span'); n.className = 'qty'; n.textContent = put[k] || 0;
-              r.append(info, mk('−', -1), n, mk('+', 1)); $('g-body').appendChild(r);
+              const mv = function (d) { return function () { const n = (put[k] || 0) + d; if (n < 0 || n > inv[k] || (d > 0 && total() + WORTH[k] > cap)) return G.sfx.bad(); put[k] = n; upd(); }; };
+              ts[k] = Art.tile({ k: k, name: LABEL[k], own: 'Have ' + inv[k], sub: 'Worth ' + WORTH[k] + (WORTH[k] === 1 ? ' soup' : ' soups'), less: mv(-1), more: mv(1) }); grid.appendChild(ts[k].el);
             });
-            line('On the table: ' + total() + ' soups\' worth', 'g-big');
+            upd(); return;
           }
+          ask();
+        };
+        const ask = function () {
           buttons([
             { id: 'bet', t: 'Bet it', if: total() > 0 },
             { id: 'favor', t: 'Bet a favor — lose and you work for him', if: broke && !opt.friendly && !S().favor },
@@ -119,31 +116,31 @@
     }
 
     // --------------------------------------------------------------- cards
-    const SU = ['♠', '♥', '♦', '♣'], RK = ['', '', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
     function deck() {
       const d = []; for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) d.push({ r: r, s: s });
       for (let i = d.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0, t = d[i]; d[i] = d[j]; d[j] = t; }
       return d;
     }
-    function hand(label, cards, o) {
-      o = o || {};
-      const w = document.createElement('div'); w.className = 'hand';
-      const h = document.createElement('div'); h.className = 'hlabel'; h.textContent = label; w.appendChild(h);
-      const row = document.createElement('div'); row.className = 'cards';
-      cards.forEach(function (c, i) {
-        const hide = o.hide && (o.hide === true || o.hide.indexOf(i) >= 0);
-        const el = document.createElement(o.toggle ? 'button' : 'div');
-        el.className = 'card' + (hide ? ' back' : c.s === 1 || c.s === 2 ? ' redc' : '');
-        if (!hide) { const a = document.createElement('b'); a.textContent = RK[c.r]; const b = document.createElement('i'); b.textContent = SU[c.s]; el.append(a, b); }
-        if (o.toggle) { el.type = 'button'; el.setAttribute('aria-pressed', 'false'); el.onclick = function () { o.toggle(i, el); }; }
-        row.appendChild(el);
-      });
-      w.appendChild(row); $('g-body').appendChild(w);
+    // The table: him across from you, the pot between you. Cards remember how they were last shown, so only new ones are dealt and only turned ones flip.
+    let shown = new WeakMap();
+    function table(st, who, him, me, o) {
+      o = o || {}; const body = $('g-body'); body.textContent = ''; $('game').className = 'table'; let n = 0;
+      const t = Art.el('div', 'felt' + (o.res == null ? '' : o.res > 0 ? ' win' : o.res < 0 ? ' lose' : ' push'));
+      const seat = function (cls, name, note, cards, hide, toggle) {
+        const w = Art.el('div', 'seat ' + cls), h = Art.el('div', 'who'); if (cls === 'him') h.appendChild(o.face || (o.face = Art.face(name))); const l = Art.el('span', 'nm', name); h.appendChild(l); if (note != null) h.appendChild(Art.el('span', 'note', note)); w.appendChild(h);
+        const row = Art.el('div', 'row'); cards.forEach(function (c, i) {
+          const down = !!hide && (hide === true || hide.indexOf(i) >= 0), was = shown.get(c), an = was === undefined ? 'deal' : was && !down ? 'flip' : '', e = Art.card(c, { hide: down, anim: an, order: an ? n++ : 0, button: !!toggle }); shown.set(c, down);
+          if (toggle) { e.setAttribute('aria-pressed', 'false'); e.onclick = function () { toggle(i, e); }; } row.appendChild(e);
+        }); w.appendChild(row); return w;
+      };
+      const pot = Art.el('div', 'pot'), its = {}; if (st.type === 'items') for (const k in st.items) its[k] = st.items[k] * st.mult * 2; else if (st.type !== 'none') its.ramen = 5;
+      pot.append(Art.pile(its), Art.el('span', 'plabel', stakeText(st)));
+      t.append(seat('him', who, o.himNote, him, o.hide), pot, seat('me', 'You', o.meNote, me, o.hideMe, o.toggle)); if (o.msg) { const m = Art.el('div', 'msg', o.msg); m.setAttribute('role', 'status'); t.appendChild(m); } if (n) G.sfx.step(); body.appendChild(t);
     }
     function bjVal(h) { let t = 0, a = 0; h.forEach(function (c) { if (c.r === 14) { a++; t += 11; } else t += Math.min(10, c.r); }); while (t > 21 && a) { t -= 10; a--; } return t; }
     async function twentyOne(st, who) {
       const d = deck(), me = [d.pop(), d.pop()], him = [d.pop(), d.pop()]; let first = true;
-      const draw = function (open) { $('g-body').textContent = ''; line(stakeText(st), 'g-pot'); hand(who + (open ? ' — ' + bjVal(him) : ''), him, { hide: open ? null : [0] }); hand('You — ' + bjVal(me), me); };
+      const face = Art.face(who), draw = function (open, res, msg) { table(st, who, him, me, { face: face, hide: open ? null : [0], himNote: open ? bjVal(him) : null, meNote: bjVal(me), res: res, msg: msg }); };
       sheet('TWENTY-ONE');
       while (bjVal(me) < 21) {
         draw(false);
@@ -156,7 +153,7 @@
       const m = bjVal(me);
       if (m <= 21) while (bjVal(him) < 17) him.push(d.pop());
       const h = bjVal(him), r = m > 21 ? -1 : h > 21 || m > h ? 1 : m === h ? 0 : -1;
-      draw(true); line(m > 21 ? 'You bust.' : h > 21 ? who + ' busts. You win.' : r > 0 ? 'You win, ' + m + ' to ' + h + '.' : r === 0 ? 'Push. Everybody takes their stake back.' : who + ' wins, ' + h + ' to ' + m + '.', 'g-big');
+      draw(true, r, m > 21 ? 'You bust.' : h > 21 ? who + ' busts. You win.' : r > 0 ? 'You win, ' + m + ' to ' + h + '.' : r === 0 ? 'Push. Everybody takes their stake back.' : who + ' wins, ' + h + ' to ' + m + '.');
       await buttons([{ id: 'ok', t: 'Settle up' }]);
       return r;
     }
@@ -176,33 +173,29 @@
     async function draw5(st, who) {
       const d = deck(); let me = d.splice(0, 5), him = d.splice(0, 5);
       const srt = function (h) { h.sort(function (a, b) { return b.r - a.r; }); }; srt(me);
-      const toss = {};
-      sheet('FIVE-CARD DRAW'); line(stakeText(st), 'g-pot'); hand(who, him, { hide: true });
-      hand('Your hand — tap the cards you want to throw away', me, { toggle: function (i, el) { toss[i] = !toss[i]; el.classList.toggle('toss', toss[i]); el.setAttribute('aria-pressed', String(!!toss[i])); } });
+      const toss = {}, face = Art.face(who);
+      sheet('FIVE-CARD DRAW'); table(st, who, him, me, { face: face, hide: true, meNote: 'Tap the cards you want to throw away', toggle: function (i, el) { toss[i] = !toss[i]; el.classList.toggle('toss', toss[i]); el.setAttribute('aria-pressed', String(!!toss[i])); } });
       await buttons([{ id: 'draw', t: 'Draw' }]);
       me = me.map(function (c, i) { return toss[i] ? d.pop() : c; }); srt(me);
       const n = {}; him.forEach(function (c) { n[c.r] = (n[c.r] || 0) + 1; });
       if (rank5(him)[0] < 4) { const top = Math.max.apply(null, him.map(function (c) { return c.r; })), pair = rank5(him)[0] > 0; him = him.map(function (c) { return (pair ? n[c.r] > 1 : c.r === top) ? c : d.pop(); }); }
       const mr = rank5(me), hr = rank5(him);
       if (canDouble(st) && (hr[0] >= 2 || Math.random() < 0.25)) {
-        $('g-body').textContent = ''; line(stakeText(st), 'g-pot'); hand(who, him, { hide: true }); hand('You — ' + PN[mr[0]], me);
-        line(who + ' pushes more in. "Double it."', 'g-big');
+        table(st, who, him, me, { face: face, hide: true, meNote: PN[mr[0]], msg: who + ' pushes more in. "Double it."' });
         const c = await buttons([{ id: 'call', t: 'Call. Double the bet.' }, { id: 'fold', t: 'Fold and lose what is out there' }]);
         if (c === 'fold') return -1;
         doubleUp(st);
       }
       const r = Math.sign(cmp(mr, hr));
-      $('g-body').textContent = ''; line(stakeText(st), 'g-pot'); hand(who + ' — ' + PN[hr[0]], him); hand('You — ' + PN[mr[0]], me);
-      line(r > 0 ? 'You take the pot.' : r < 0 ? who + ' takes the pot.' : 'Dead even. Split it.', 'g-big');
+      table(st, who, him, me, { face: face, himNote: PN[hr[0]], meNote: PN[mr[0]], res: r, msg: r > 0 ? 'You take the pot.' : r < 0 ? who + ' takes the pot.' : 'Dead even. Split it.' });
       await buttons([{ id: 'ok', t: 'Settle up' }]);
       return r;
     }
     async function highCard(st, who) {
       const d = deck(), a = d.pop(), b = d.pop(), r = Math.sign(a.r - b.r);
-      sheet('HIGH CARD'); line(stakeText(st), 'g-pot'); hand(who, [b], { hide: true }); hand('You', [a], { hide: true });
+      const face = Art.face(who); sheet('HIGH CARD'); table(st, who, [b], [a], { face: face, hide: true, hideMe: true });
       await buttons([{ id: 'ok', t: 'Turn them over' }]);
-      $('g-body').textContent = ''; line(stakeText(st), 'g-pot'); hand(who, [b]); hand('You', [a]);
-      line(r > 0 ? 'You win it.' : r < 0 ? who + ' wins it.' : 'Same card. Nobody pays.', 'g-big');
+      table(st, who, [b], [a], { face: face, res: r, msg: r > 0 ? 'You win it.' : r < 0 ? who + ' wins it.' : 'Same card. Nobody pays.' });
       await buttons([{ id: 'ok', t: 'Settle up' }]);
       return r;
     }
@@ -418,8 +411,16 @@
       G.cam.yaw = -Math.PI / 2; G.player.rot = Math.PI / 2;
       x.caption(G.isTouch ? 'Push the stick all the way to run. Follow the arrow.' : 'Hold Shift to run. Follow the arrow.', 5000);
     };
+    // A walk with something in your arms: go to each point in turn, then finish.
+    A.errand = function (bag, stops, done) { G.props.errand = bag; A.mission = { stops: stops, i: 0, done: done }; };
     A.tickMission = function (dt) {
       const m = A.mission; if (!m) return false;
+      if (m.stops) {
+        const q = m.stops[m.i], p = G.player; if (m.busy) return true;
+        if (!G.marker || G.marker.x !== q.x || G.marker.z !== q.z) G.setMarker({ x: q.x, z: q.z });
+        if (Math.hypot(p.x - q.x, p.z - q.z) < 1.3) { m.busy = true; x.run(async function () { await q.fn(); m.i++; m.busy = false; if (m.i >= m.stops.length) { A.mission = null; G.props.errand = null; await m.done(); } }); }
+        return true;
+      }
       const q = TRACK[m.i % TRACK.length], p = G.player; m.t -= dt;
       if (!G.marker || G.marker.x !== q[0] || G.marker.z !== q[1]) G.setMarker({ x: q[0], z: q[1] });
       $('timer').hidden = false; $('timer').textContent = 'LAP ' + (Math.floor(m.i / TRACK.length) + 1) + '/' + m.laps + '   ' + Math.max(0, Math.ceil(m.t)) + 's';
@@ -439,7 +440,7 @@
       const s = S(), vis = ['nathan', 'dom2', 'raymond', 'dee', 'cutter'].filter(function (k) { const n = G.npcs[k]; return n.g.visible && n.name !== who; });
       const opts = [
         { kind: 'mop', ask: `Dayroom detail's mine today. Now it's yours. Three spills. Mop 'em.`, text: 'Favor: mop up the spills in the dayroom', steps: [{ x: 2, z: -20, l: 'Mop the spill', n: `Bleach water and gray string. It smears before it cleans.` }, { x: 10, z: -28, l: 'Mop the spill', n: `Somebody walks straight through it. You do it again.` }, { x: -9.5, z: -31, l: 'Mop the spill', n: `Done. The floor looks exactly the same as it did.` }], pay: 4 },
-        { kind: 'haul', ask: `There's a sack of extra bread by the back tables in the chow hall. Get it to Dee's table.`, text: 'Favor: carry the bread sack to the card table', steps: [{ x: 45.5, z: 9.8, l: 'Pick up the sack', n: `Two loaves and somebody's apple. You tuck it under your shirt like everyone does.` }, { npc: 'dee', l: 'Hand over the sack', n: `Dee weighs it in one hand and nods.` }], pay: 6, heat: 2 },
+        { kind: 'haul', ask: `There's a sack of extra bread by the back tables in the chow hall. Get it to Dee's table.`, text: 'Favor: carry the bread sack to the card table', steps: [{ x: 43.6, z: 8.7, l: 'Pick up the sack', n: `Two loaves and somebody's apple. You get both arms around it and walk like it's laundry.` }, { npc: 'dee', l: 'Hand over the sack', n: `Dee weighs it in one hand and nods.` }], pay: 6, heat: 2 },
         { kind: 'watch', ask: `Stand at the block door and watch for the officer. She gets close, you whistle. That's the whole job.`, text: 'Favor: keep watch at the block door', steps: [{ x: 1, z: -14.4, l: 'Keep watch', watch: true }], pay: 8, heat: 3 },
       ];
       if (vis.length) { const k = pick(vis); opts.push({ kind: 'note', ask: `Take this to ${G.npcs[k].name}. Don't read it. Don't lose it.`, text: 'Favor: take the folded note to ' + G.npcs[k].name, steps: [{ npc: k, l: 'Hand over the note', n: `The note disappears into a palm. "You didn't give me anything." Right.` }], pay: 5, heat: 1 }); }
@@ -456,9 +457,9 @@
     A.favorLabel = function () { const f = S().favor; return f ? f.steps[f.i].l : null; };
     A.favorAct = async function () {
       const f = S().favor, s = f.steps[f.i]; let ok = true;
-      if (s.watch) ok = await lookout(); else await narr(s.n);
+      if (s.watch) ok = await lookout(); else { if (s.l === 'Mop the spill') { x.closeDialog(); await G.props.mop(s); } await narr(s.n); }
       if (!ok) { S().favor = null; const bk = Lg.byName(f.who); if (bk) Lg.trust(bk, -8); await say(f.who, `One job. You had one job.`); adj('rep', -3); if (f.debt) { S().debt += f.debt; x.hud(); } else if (!f.pay) { S().debt += 5; x.hud(); toast('You owe 5 soups', 'bad'); } return; }
-      f.i++;
+      f.i++; G.props.mopDone(); if (s.l === 'Hand over the sack') S().done.sack = true;
       if (f.i < f.steps.length) return;
       S().favor = null; const gk = Lg.byName(f.who); if (gk) Lg.trust(gk, 5); if (f.heat) adj('heat', f.heat);
       if (f.pay) { item('ramen', f.pay); toast('+' + f.pay + ' soups', 'good'); } else await narr(`Word gets back before you do. You and ${f.who} are square.`);
@@ -508,7 +509,12 @@
       a.push({ id: 'buy', t: 'Buy his ' + LABEL[sell].toLowerCase() + ' for ' + dn + ' soups', if: inv.ramen >= dn && !S().done['b_' + w.name] });
       if (!inv[buy] && (inv.ramen < dn || S().done['b_' + w.name])) { await say(w.name, `I'm paying ${up} soups for ${LABEL[buy].toLowerCase()} today. Come back when you have some.`); return; }
       await say(w.name, `Let's see what you've got.`);
-      const c = await choose(a.concat([{ id: 'no', t: 'No deal' }]));
+      sheet('TRADING WITH ' + w.name.toUpperCase()); $('game').className = 'store'; const deals = Art.el('div', 'deals'), hd = Art.el('div', 'who'); hd.append(Art.face(w.name), Art.el('span', 'nm', 'You have ' + inv.ramen + (inv.ramen === 1 ? ' soup' : ' soups'))); $('g-body').append(hd, deals);
+      const side = function (l, k, n) { const e = Art.el('div', 'side'); const p = Art.el('div', 'tpic'); p.append(Art.icon(k), Art.el('span', 'price', '×' + n)); e.append(Art.el('small', '', l), p, Art.el('b', 'tname', LABEL[k])); return e; };
+      const deal = function (ok, gk, gn, tk, tn, why) { const e = Art.el('div', 'offer' + (ok ? '' : ' no')); e.append(side('You give', gk, gn), Art.el('span', 'swap', '→'), side('You get', tk, tn)); if (!ok) e.appendChild(Art.el('p', 'why', why)); deals.appendChild(e); };
+      deal(inv[buy] > 0, buy, 1, 'ramen', up, 'You have no ' + LABEL[buy].toLowerCase() + ' to sell.');
+      deal(a[1].if, 'ramen', dn, sell, 1, S().done['b_' + w.name] ? 'He only had one. Try tomorrow.' : 'You are ' + (dn - inv.ramen) + (dn - inv.ramen === 1 ? ' soup' : ' soups') + ' short.');
+      const c = await buttons(a.concat([{ id: 'no', t: 'No deal' }])); closeSheet();
       if (c === 'sell') { item(buy, -1); item('ramen', up); toast('+' + up + ' soups', 'good'); }
       if (c === 'buy') { item('ramen', -dn); item(sell, 1); S().done['b_' + w.name] = true; toast('+1 ' + LABEL[sell].toLowerCase(), 'good'); }
     }
