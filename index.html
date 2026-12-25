@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <!--PAGE-->
 <title>Life Sentence</title>
+<meta name="claude:search" content="A 3D third-person prison life simulator and story game set in a fictional Texas unit. Walk the cellblock and yard day by day, play cards for commissary, fight, do favors, lift, run laps and make dialogue choices that shape friendships, romance and the ending. Dark, stencilled look with yellow accents.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <style>
 /* Layout: one full-viewport 3D scene; state-issue HUD stencilled over it; dialog docked at the bottom. Single dark look by design. */
@@ -47,6 +48,8 @@ button:focus-visible{outline:2px solid var(--sodium);outline-offset:2px}
 #objlist li.cur{color:var(--issue)}
 #objlist li.cur::before{border-color:var(--sodium);background:var(--sodium)}
 #objlist li.done{text-decoration:line-through;opacity:.55}
+#skills{font-size:12px;color:var(--dim);letter-spacing:.04em}
+#todo{pointer-events:auto;display:block;width:100%;margin-top:8px;padding:9px 0;background:var(--sodium);color:#17150d;border:0;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:14px}
 #mute,#save{pointer-events:auto;background:none;border:0;color:var(--dim);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:6px 0 0}
 
 #arrow{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);text-align:center;pointer-events:none;color:var(--sodium);font-weight:700;letter-spacing:.08em;font-size:13px;text-shadow:0 1px 3px #000}
@@ -116,8 +119,40 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
 .qty{width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 #shop-total{margin:12px 0;color:var(--dim);letter-spacing:.06em}
 
+#game{position:absolute;inset:0;z-index:4;background:rgba(7,8,10,.72);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#game .sheet{width:min(520px,100%);background:#191c1f;border:1px solid var(--rule);border-top:3px solid var(--sodium);padding:16px;max-height:100%;overflow-y:auto;box-sizing:border-box}
+#game h3{margin:0 0 6px;font-size:26px;letter-spacing:.1em}
+#g-btns{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.g-line{font-family:var(--prose);font-size:15px;line-height:1.45;color:#d6d1c2;margin:0 0 8px}
+.g-pot{color:var(--sodium);font-weight:600;letter-spacing:.06em;margin:0 0 8px}
+.g-big{font-weight:700;font-size:20px;letter-spacing:.03em;margin:10px 0 0}
+.hand{margin:8px 0 12px}.hlabel{font-size:15px;color:var(--dim);letter-spacing:.04em;margin-bottom:5px}
+.cards{display:flex;flex-wrap:wrap;gap:6px}
+.card{width:54px;height:76px;padding:0;background:#efe9d9;color:#1b1d1f;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s;box-sizing:border-box}
+.card b{font-size:25px;line-height:1}.card i{font-style:normal;font-size:23px;line-height:1}
+.card.redc{color:#a92a22}.card.back{background:repeating-linear-gradient(45deg,#56707c 0 5px,#3f545e 5px 10px);border:4px solid #efe9d9}
+.card.toss{transform:translateY(-9px);opacity:.45}
+.dock{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(520px,calc(100vw - 24px));box-sizing:border-box;background:rgba(14,16,18,.9);border:1px solid var(--rule);border-top:3px solid var(--sodium);padding:12px 16px;touch-action:manipulation}
+.dhead{display:flex;justify-content:space-between;font-size:20px;letter-spacing:.08em;font-variant-numeric:tabular-nums}.dhead span{color:var(--sodium);font-weight:700}
+#m-tip{font-family:var(--prose);font-size:15px;color:#d6d1c2;margin:2px 0 10px}
+#m-bar{position:relative;height:26px;background:rgba(236,231,216,.12);margin-bottom:12px}
+#m-zone{position:absolute;top:0;bottom:0;background:var(--sodium);opacity:.75}#m-mark{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:#fff}
+#m-go{width:100%;touch-action:none}
+#f-top{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start;background:var(--slab);border:1px solid var(--rule);padding:10px 12px;box-sizing:border-box}
+.fbar span{display:block;font-weight:700;font-size:17px;letter-spacing:.05em}.fbar i{display:block;height:12px;background:rgba(255,255,255,.12);margin-top:4px}.fbar i b{display:block;height:100%;background:var(--alarm)}
+.fbar i.st{height:5px}.fbar i.st b{background:var(--sodium)}.fbar.r{text-align:right}.fbar.r i b{margin-left:auto}
+#f-clock{font-weight:600;font-size:15px;color:var(--sodium);text-align:center;font-variant-numeric:tabular-nums}
+#f-msg{text-align:center;font-weight:700;font-size:20px;min-height:1.4em;margin-bottom:8px}#f-msg.good{color:var(--ok)}#f-msg.bad{color:#e8867e}#f-msg.warn{color:var(--sodium);font-size:28px;line-height:1}
+#f-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#f-btns .btn{padding:14px 4px;touch-action:none;letter-spacing:.06em}
+#f-btns kbd{font:inherit;font-size:13px;opacity:.65}.touch #f-btns kbd{display:none}
+#f-quit{display:block;margin:8px auto 0;background:none;border:0;color:var(--dim);font-size:14px;padding:8px 14px;text-decoration:underline}
+
 #stick{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border:2px solid rgba(236,231,216,.35);border-radius:50%;pointer-events:none}
 #nub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(236,231,216,.45)}
+#app:has(#game:not([hidden])) #toasts{z-index:3}
+#app:has(#fightui:not([hidden])) #caption,#app:has(#meter:not([hidden])) #caption{visibility:hidden}
+#game.two #g-btns{display:grid;grid-template-columns:1fr 1fr}#game.two .choice{padding:9px 10px;font-size:15px}
+#app:has(#fightui:not([hidden])) #hud,#app:has(#meter:not([hidden])) #hud,#app:has(#fightui:not([hidden])) #arrow{display:none}
 [hidden]{display:none!important}
 @media (max-width:560px){
   #stats{padding:6px 8px}.bar{grid-template-columns:58px 1fr 20px;font-size:10px;margin-top:3px}
@@ -142,12 +177,14 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
       <div class="bar heat"><span>Heat</span><i><b id="b-heat"></b></i><span id="v-heat"></span></div>
       <div id="money">$0</div>
       <div id="inv"></div>
+      <div id="skills"></div>
       <div id="ap"></div>
     </div>
     <div id="right" class="panel">
       <div id="daylabel">DAY 1</div>
       <div id="daytitle"></div>
       <ul id="objlist"></ul>
+      <button id="todo" type="button">Things to do</button>
       <button id="save" type="button">Save game</button> &nbsp; <button id="mute" type="button">Sound on</button>
     </div>
   </div>
@@ -176,6 +213,38 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
     </div>
   </div>
 
+  <div id="game" hidden>
+    <div class="sheet">
+      <h3 id="g-title"></h3>
+      <div id="g-body"></div>
+      <div id="g-btns"></div>
+    </div>
+  </div>
+
+  <div id="meter" class="dock" hidden>
+    <div class="dhead"><b id="m-title"></b><span id="m-count"></span></div>
+    <div id="m-tip"></div>
+    <div id="m-bar"><div id="m-zone"></div><div id="m-mark"></div></div>
+    <button id="m-go" class="btn" type="button"></button>
+  </div>
+
+  <div id="fightui" hidden>
+    <div id="f-top">
+      <div class="fbar"><span>Reed</span><i><b id="f-me"></b></i><i class="st"><b id="f-stam"></b></i></div>
+      <div id="f-clock"></div>
+      <div class="fbar r"><span id="f-name"></span><i><b id="f-him"></b></i></div>
+    </div>
+    <div class="dock">
+      <div id="f-msg" aria-live="polite"></div>
+      <div id="f-btns">
+        <button id="f-jab" class="btn" type="button">Jab <kbd>J</kbd></button>
+        <button id="f-heavy" class="btn" type="button">Heavy <kbd>K</kbd></button>
+        <button id="f-block" class="btn ghost" type="button">Block <kbd>L</kbd></button>
+      </div>
+      <button id="f-quit" type="button">Back out of it</button>
+    </div>
+  </div>
+
   <div id="fade"></div>
   <div id="card"><div id="card-big"></div><div id="card-small"></div></div>
 
@@ -189,7 +258,7 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
         <button id="new" class="btn" type="button">New sentence</button>
         <button id="cont" class="btn ghost" type="button" hidden>Continue</button>
       </div>
-      <p class="fine">Keyboard: WASD walk · drag mouse or ←/→ to look · Shift run · E interact · 1–4 choose.<br>Touch: drag the left side to walk, the right side to look, tap the yellow prompt.<br>Your game saves automatically after every conversation; use Continue to come back.<br>A work of fiction for adults. Contains prison violence, coercion and mature themes.</p>
+      <p class="fine">Keyboard: WASD walk · drag mouse or ←/→ to look · Shift run · E interact · number keys choose · T things to do.<br>Fighting: J jab · K heavy · hold L to block.<br>Touch: drag the left side to walk, the right side to look, tap the yellow prompt.<br>Your game saves automatically after every conversation; use Continue to come back.<br>A work of fiction for adults. Contains prison violence, coercion and mature themes.</p>
     </div>
   </div>
 
@@ -206,6 +275,7 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
 
 <script src="vendor/three.min.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/activities.js"></script>
 <script src="js/main.js"></script>
 <!--/PAGE-->
 </body>

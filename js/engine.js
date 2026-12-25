@@ -438,7 +438,29 @@
     if (moving) c.phase += dt * (rate || 8);
     const sw = Math.sin(c.phase) * 0.75 * c.amp;
     const t = performance.now() / 1000;
-    if (c.pose === 'sit') {
+    if (c.bar) c.bar.visible = c.pose === 'lift';
+    c.body.rotation.z = 0; c.aL.rotation.z = c.aR.rotation.z = 0; c.body.position.z = 0;
+    if (c.fight) {
+      const f = c.fight, ext = Math.sin(Math.min(1, f.p) * Math.PI), bob = Math.sin(t * 5 + c.phase) * 0.02;
+      c.body.position.y = -0.04 + bob; c.lL.rotation.x = -0.35; c.lR.rotation.x = 0.3;
+      let l = -2.0, r = -1.9; if (f.b > 0) { l -= 0.45 * f.b; r -= 0.55 * f.b; c.aL.rotation.z = 0.5 * f.b; c.aR.rotation.z = -0.5 * f.b; }
+      if (f.side) l += ext * 0.45; else r += ext * 0.35;
+      r += f.w * 2.0; c.aL.rotation.x = l; c.aR.rotation.x = r;
+      c.body.rotation.x = 0.1 + ext * 0.28 - f.w * 0.22 - f.h * 0.4; c.body.position.z = ext * 0.22 - f.h * 0.12;
+      if (f.d) { c.body.rotation.x = -1.5; c.body.position.y = 0.16; c.aL.rotation.x = c.aR.rotation.x = -0.4; c.lL.rotation.x = c.lR.rotation.x = 0; }
+    } else if (c.pose === 'lift' || c.pose === 'pull' || c.pose === 'floorwork') {
+      c.rep = Math.max(0, (c.rep || 0) - dt * 1.7); const k = Math.sin(Math.min(1, c.rep) * Math.PI);
+      c.lL.rotation.x = c.lR.rotation.x = 0; c.body.rotation.x = 0; c.body.position.y = 0;
+      if (c.pose === 'lift') {
+        const a = -1.5 - 1.5 * k; c.aL.rotation.x = c.aR.rotation.x = a;
+        if (!c.bar) c.bar = makeBar(c.body);
+        c.bar.position.set(0, c.aL.position.y - 0.6 * Math.cos(a), -0.6 * Math.sin(a));
+      }
+      else if (c.pose === 'pull') { c.body.position.y = 0.35 + 0.45 * k; c.aL.rotation.x = c.aR.rotation.x = -3.05; c.lL.rotation.x = c.lR.rotation.x = 0.5; }
+      else { c.body.rotation.x = 1.42 * k; c.body.position.y = -0.1 * k; c.aL.rotation.x = c.aR.rotation.x = -0.1 - 1.45 * k; }
+    } else if (c.shoot > 0) {
+      c.shoot = Math.max(0, c.shoot - dt * 1.4); c.aR.rotation.x = -2.7 + 0.5 * c.shoot; c.aL.rotation.x = -2.2; c.body.position.y = 0.12 * Math.sin(c.shoot * Math.PI);
+    } else if (c.pose === 'sit') {
       c.body.position.y = -0.3; c.lL.rotation.x = c.lR.rotation.x = -Math.PI / 2;
       c.aL.rotation.x = c.aR.rotation.x = -0.9 + Math.sin(t * 0.7 + c.phase) * 0.05; c.body.rotation.x = 0.08;
     } else if (c.pose === 'floor') {
@@ -534,6 +556,7 @@
   };
   function stepWalker(c, dt) {
     if (!c.g.visible) return;
+    if (c.frozen) { c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.rot; animChar(c, dt, false); return; }
     let moving = false;
     if (c.wait > 0) c.wait -= dt;
     else {
@@ -602,10 +625,11 @@
   G.input = input; G.locked = true; // locked = player control disabled
   window.addEventListener('keydown', function (e) {
     keys[e.code] = true;
+    if (G.gameKey) { if (!e.repeat) G.gameKey(e); if (e.code === 'Space') e.preventDefault(); return; }
     if (G.onKey) G.onKey(e);
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) >= 0 && !e.target.closest('button')) e.preventDefault();
   });
-  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+  window.addEventListener('keyup', function (e) { keys[e.code] = false; if (G.gameKeyUp) G.gameKeyUp(e); });
   window.addEventListener('blur', function () { for (const k in keys) keys[k] = false; });
 
   // pointer: mouse drag = look. touch: left half = move stick, right half = look
@@ -674,6 +698,7 @@
     blip: function () { tone(660, 0.06, 0.05, 'triangle'); },
     good: function () { tone(520, 0.12, 0.06, 'triangle'); tone(780, 0.16, 0.05, 'triangle', 0.09); },
     bad: function () { tone(180, 0.22, 0.09, 'sawtooth'); },
+    hit: function (hard) { noiseBurst(hard ? 0.2 : 0.12, hard ? 240 : 420, hard ? 0.7 : 0.45, 0.8); if (hard) tone(70, 0.2, 0.25); },
     clang: function () { noiseBurst(0.5, 900, 0.5, 3); tone(93, 1.6, 0.35); tone(187, 1.1, 0.18); tone(411, 0.7, 0.08); },
     siren: function (on) {
       if (!ac) return;
@@ -697,6 +722,24 @@
   G.marker = null;
   G.setMarker = function (p) { G.marker = p; beacon.visible = !!p; if (p) beacon.position.set(p.x, 0, p.z); };
 
+  // barbell held during a lifting set
+  function makeBar(parent) {
+    const g = new T.Group(), rod = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1.7, 8), L(0x9a9da0)); rod.rotation.z = Math.PI / 2; g.add(rod);
+    [-0.72, 0.72].forEach(function (x) { const w = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.09, 18), L(0x1b1c1e)); w.rotation.z = Math.PI / 2; w.position.x = x; g.add(w); });
+    parent.add(g); return g;
+  }
+
+  // basketball: one shot arcs from the free-throw spot to the rim
+  const ball = new T.Mesh(new T.SphereGeometry(0.13, 14, 10), L(0xc8672b)); ball.castShadow = true; ball.visible = false; scene.add(ball);
+  let shot = null;
+  G.shootBall = function (ok) { shot = { t: 0, ok: ok, dx: ok ? 0 : (Math.random() < 0.5 ? -0.45 : 0.35), dz: ok ? 0 : (Math.random() - 0.5) * 0.7 }; ball.visible = true; };
+  function stepBall(dt) {
+    if (!shot) return;
+    shot.t += dt * (G.fast ? 6 : 1); const k = shot.t / 0.85, x1 = 21.85 + shot.dx, z1 = 19 + shot.dz;
+    if (k < 1) ball.position.set(16.9 + (x1 - 16.9) * k, 1.95 + 1.1 * k + 2.4 * 4 * k * (1 - k) * 0.6, 19 + (z1 - 19) * k);
+    else { const q = shot.t - 0.85; ball.position.set(x1 - (shot.ok ? 0 : q * 2.2), Math.max(0.13, 3.05 - 4.9 * q * q), z1 + (shot.ok ? 0 : q * shot.dz * 3)); if (q > 1.2) { ball.visible = false; shot = null; } }
+  }
+
   // -------------------------------------------------------------------- loop
   G.alarm = false;
   G.updates = [];
@@ -719,7 +762,7 @@
     if (mag > 0.12) {
       const n = Math.min(1, mag); ix /= mag; iy /= mag;
       run = keys.ShiftLeft || keys.ShiftRight || (stick.id !== null && mag > 0.92);
-      const sp = (run ? 5.6 : 3.1) * n;
+      const sp = (run ? 5.6 * (1 + (G.S && G.S.skill ? G.S.skill.wind : 0) / 300) : 3.1) * n;
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
       const vx = fx * iy + rx * ix, vz = fz * iy + rz * ix;
       player.x += vx * sp * dt; player.z += vz * sp * dt;
@@ -743,7 +786,7 @@
     // cast
     for (const id in npcs) {
       const c = npcs[id]; if (!c.g.visible) continue;
-      let mv = false;
+      let mv = !!c.marching;
       if (c.walkTo) {
         const dx = c.walkTo.x - c.x, dz = c.walkTo.z - c.z, d = Math.hypot(dx, dz);
         if (d < 0.15) c.walkTo = null;
@@ -755,6 +798,7 @@
     }
     for (let i = 0; i < walkers.length; i++) stepWalker(walkers[i], dt);
 
+    stepBall(dt);
     // camera
     tgt.set(player.x, 1.55, player.z);
     const cp = Math.cos(cam.pitch), ox = Math.sin(cam.yaw) * cp, oy = Math.sin(cam.pitch), oz = Math.cos(cam.yaw) * cp;
