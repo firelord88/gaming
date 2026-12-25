@@ -233,94 +233,8 @@
       });
     };
 
-    // -------------------------------------------------------------- fights
-    A.foe = function (id) {
-      const P = {
-        tiny: { hp: 62, pow: 8, gap: 1.35 }, cutter: { hp: 135, pow: 15, gap: 1.25 }, rowA: { hp: 100, pow: 12, gap: 1.2 }, rowB: { hp: 95, pow: 12, gap: 1.2 },
-        duke: { hp: 60, pow: 8, gap: 1.4 }, dee: { hp: 70, pow: 9, gap: 1.35 },
-      }[id] || { hp: 75, pow: 9, gap: 1.3 };
-      return Object.assign({ c: G.npcs[id], name: G.npcs[id].name }, P);
-    };
-    A.foeWalker = function (c) { return { c: c, name: c.name, hp: 65 + c.tough * 45, pow: 7 + c.tough * 5, gap: 1.45 - c.tough * 0.25 }; };
-    function arena() {
-      const p = G.player;
-      if (p.x < -28) return [-33, 2]; if (p.x > 28) return [38, -1];
-      return p.z > -12 ? [0, 10] : [0, -29];
-    }
-    // Resolves 'win', 'lose', 'broken' (officers got there) or 'quit'.
-    A.fight = async function (o, opt) {
-      opt = opt || {};
-      x.closeDialog(); closeSheet();
-      const p = G.player, c = o.c, ar = arena(), sk = S().skill, cam = G.cam, camDist = cam.dist;
-      const old = { x: c.x, z: c.z, rot: c.rot, pose: c.pose, vis: c.g.visible };
-      c.walkTo = null; c.frozen = true; c.pose = 'stand'; c.g.visible = true;
-      let k = 0; // the nearest men make a ring
-      G.walkers.forEach(function (w) {
-        if (w === c || w.guard || !w.g.visible || k >= 6 || Math.hypot(w.x - ar[0], w.z - ar[1]) > 40 || (w.zone === 'yard') !== (ar[1] > -12)) return;
-        const a = Math.PI * (1.08 + 0.168 * k++); w.x = ar[0] + Math.cos(a) * 3.2; w.z = ar[1] + Math.sin(a) * 2.8;
-        w.rot = Math.atan2(ar[0] - w.x, ar[1] - w.z); w.frozen = true;
-      });
-      const place = function () { p.x = ar[0] - 0.62; p.z = ar[1]; p.rot = Math.PI / 2; c.x = ar[0] + 0.62; c.z = ar[1]; c.rot = -Math.PI / 2; };
-      place(); cam.yaw = 0.25; cam.pitch = 0.16; cam.dist = 3.6;
-      const mf = p.c.fight = { p: 0, w: 0, h: 0, d: 0, b: 0 }, hf = c.fight = { p: 0, w: 0, h: 0, d: 0, b: 0 };
-      const maxMe = 45 + S().stats.health * 0.55 + sk.str * 0.4; let me = maxMe, him = o.hp, stam = 100, clock = 34, cd = 0, blocking = false;
-      let st = 'wait', t = rnd(0.9, 1.4), wind = 0.7, taken = 0, over = null, heavyT = 0;
-      $('fightui').hidden = false; $('f-name').textContent = o.name;
-      const msg = function (s, cls) { $('f-msg').textContent = s; $('f-msg').className = cls || ''; };
-      msg('Block when he winds up. Hit him right after.');
-      const hurtHim = function (dmg, heavy) {
-        let d = dmg; if (st === 'open') d *= 1.7; else if (hf.b > 0.5) d *= 0.3;
-        him -= d; hf.h = 1; G.sfx.hit(heavy);
-        if (st === 'wind' && heavy) { st = 'open'; t = 0.7; hf.w = 0; msg('You beat him to it!', 'good'); } else if (st === 'open') msg('Clean hit', 'good'); else if (hf.b > 0.5) msg('He covers up');
-      };
-      const act = {
-        jab: function () { if (over || cd > 0 || blocking || stam < 10) return; stam -= 10; cd = 0.34; mf.p = 1; mf.side = 1; hurtHim(6 + sk.str * 0.09, false); },
-        heavy: function () { if (over || cd > 0 || blocking || stam < 28) { if (stam < 28) msg('You\'re gassed. Breathe.', 'bad'); return; } stam -= 28; cd = 0.95; heavyT = 0.26; mf.w = 1; },
-        blockOn: function () { blocking = true; }, blockOff: function () { blocking = false; },
-        quit: function () { if (!over) over = 'quit'; },
-      };
-      const wire = function (id, on, off) { const b = $(id); b.onpointerdown = function (e) { e.preventDefault(); on(); }; b.onpointerup = b.onpointerleave = b.onpointercancel = off || null; b.onclick = function (e) { if (e.detail === 0) { on(); if (off) setTimeout(off, 500); } }; };
-      wire('f-jab', act.jab); wire('f-heavy', act.heavy); wire('f-block', act.blockOn, act.blockOff); wire('f-quit', act.quit);
-      G.gameKey = function (e) { if (e.code === 'KeyJ' || e.key === '1') act.jab(); if (e.code === 'KeyK' || e.key === '2') act.heavy(); if (e.code === 'KeyL' || e.key === '3' || e.code === 'Space') act.blockOn(); return true; };
-      G.gameKeyUp = function (e) { if (e.code === 'KeyL' || e.key === '3' || e.code === 'Space') act.blockOff(); };
-      const res = await new Promise(function (done) {
-        const tickF = function (dt0) {
-          const dt = dt0 * (G.fast ? 6 : 1);
-          place(); clock -= dt; cd -= dt; stam = clamp(stam + dt * (blocking ? 6 : 17 + sk.wind * 0.12), 0, 100);
-          mf.b += ((blocking ? 1 : 0) - mf.b) * Math.min(1, dt * 14);
-          [mf, hf].forEach(function (f) { f.p = Math.max(0, f.p - dt * 4); f.h = Math.max(0, f.h - dt * 4); });
-          if (heavyT > 0) { heavyT -= dt; if (heavyT <= 0) { mf.w = 0; mf.p = 1; mf.side = 0; hurtHim(15 + sk.str * 0.2, true); } }
-          t -= dt;
-          if (st === 'wait' && t <= 0) { st = 'wind'; hf.b = 0; wind = rnd(0.5, 0.85) * (o.gap / 1.3); t = wind; msg('BLOCK!', 'warn'); }
-          else if (st === 'wind') { hf.w = 1 - t / wind; if (t <= 0) {
-            hf.w = 0; hf.p = 1; hf.side = Math.random() < 0.5 ? 1 : 0; let d = o.pow * rnd(0.85, 1.25);
-            if (blocking && stam > 8) { d *= 0.15; stam -= 9; st = 'open'; t = 0.85; msg('Blocked. Hit him now!', 'good'); G.sfx.hit(false); }
-            else { st = 'rec'; t = 0.45; mf.h = 1; msg('He caught you', 'bad'); G.sfx.hit(true); }
-            me -= d; taken += d; } }
-          else if ((st === 'open' || st === 'rec') && t <= 0) { st = 'wait'; t = rnd(0.5, 1.1) * o.gap; hf.b = Math.random() < 0.3 ? 1 : 0; }
-          $('f-me').style.width = clamp(me / maxMe * 100, 0, 100) + '%'; $('f-him').style.width = clamp(him / o.hp * 100, 0, 100) + '%'; $('f-stam').style.width = stam + '%';
-          $('f-clock').textContent = 'Officers in ' + Math.max(0, Math.ceil(clock)) + 's';
-          if (!over) { if (him <= 0) over = 'win'; else if (me <= 0) over = 'lose'; else if (clock <= 0) over = 'broken'; }
-          if (over) { G.updates.splice(G.updates.indexOf(tickF), 1); done(over); }
-        };
-        G.updates.push(tickF);
-      });
-      $('fightui').hidden = true; G.gameKey = G.gameKeyUp = null; mf.w = mf.b = hf.w = hf.b = 0;
-      if (res === 'win') hf.d = 1; if (res === 'lose') mf.d = 1;
-      await x.sleep(900);
-      const hurt = Math.round(clamp(taken / maxMe, 0, 1) * 12);
-      F().fights = F().fights || { w: 0, l: 0 };
-      if (res === 'win') { F().fights.w++; await narr(pick([`He goes down and stays there. Nobody cheers. They just start walking, fast, in every direction.`, `It's over before your hands start hurting. Then they start hurting.`, `He looks up at you like he's doing the math again. You're gone before he finishes it.`])); if (hurt) adj('health', -hurt); adj('rep', 6); adj('heat', 5); skill('str', 0.5); }
-      if (res === 'lose') { F().fights.l++; await narr(pick([`The floor comes up. Somebody says your name, then somebody says "leave him."`, `You taste metal. By the time you can see straight, everybody is somewhere else.`])); adj('health', -Math.max(8, hurt)); adj('rep', opt.why === 'table' ? 1 : -2); adj('heat', 4); }
-      if (res === 'broken') { await narr(`"ON THE GROUND!" Boots, a radio, a knee in your back. Officers got here before either of you finished it. That's a disciplinary case for both of you.`); if (hurt) adj('health', -hurt); adj('heat', 11); adj('rep', 2); if (S().stats.heat > 40) x.cash(-Math.min(S().money, 10)); }
-      if (res === 'quit') { await narr(`You put your hands down and back out of the ring. Somebody laughs. You still have all your teeth.`); if (hurt) adj('health', -hurt); adj('rep', -4); adj('heat', 1); }
-      S().done.fought = true; A.ledger.onFight(c);
-      p.c.fight = c.fight = null; c.frozen = false; cam.dist = camDist;
-      c.x = old.x; c.z = old.z; c.rot = old.rot; c.pose = old.pose; if (!old.vis) c.g.visible = false;
-      G.walkers.forEach(function (w) { w.frozen = false; w.tx = w.x; w.tz = w.z; w.wait = rnd(0, 2); });
-      p.z += 0.8; x.closeDialog();
-      return res;
-    };
+    G.Fight(x, A, skill);
+    const Jb = A.jobs = G.Jobs(x, A);
     const F = function () { return S().flags; };
 
     // -------------------------------------------------------- timing meter
@@ -574,7 +488,7 @@
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);
       const L = lk ? [['Work out on the cell floor', -14, -28.9], ['Cards or a talk with Raymond', n.raymond.x, n.raymond.z], ['Desk and locker', -16.9, -26.1]] : [
         ['Eat a tray', 44.5, 0, !S().done.ate], ['Cards at Dee\'s table', n.dee.x, n.dee.z, vis('dee')], ['Lift weights', -19, 21.4], ['Pull-ups', -20, 9], ['Run laps', -4, -5], ['Shoot hoops', 16.5, 19],
-        ['Find Nathan', n.nathan.x, n.nathan.z, vis('nathan')], ['Find Raymond', n.raymond.x, n.raymond.z, vis('raymond')], ['Call home ($3)', 7.1, -13.4], ['Read in the library', -40, -6.4], ['Watch television', 0, -40],
+        ['Work: cook (pays cash)', 46.2, -2.6, Jb.can()], ['Work: dishes (pays cash)', 46.2, 4.4, Jb.can()], ['Work: laundry (pays cash)', 9, -38.6, Jb.can()], ['Work: library cart (pays cash)', -36.6, -2.2, Jb.can()], ['Find Nathan', n.nathan.x, n.nathan.z, vis('nathan')], ['Find Raymond', n.raymond.x, n.raymond.z, vis('raymond')], ['Call home ($3)', 7.1, -13.4], ['Read in the library', -40, -6.4], ['Watch television', 0, -40],
         ['Desk and locker', -16.9, -26.1], ['Your bunk', -16.3, -28.6]];
       const owe = lk ? [] : Lg.places();
       sheet('THINGS TO DO'); $('game').className = 'two';

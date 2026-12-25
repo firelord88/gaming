@@ -663,7 +663,7 @@
       if (D() < 5) return;
       const c = await choose([{ id: 'n', t: `Leave` }].concat(A.ledger.opts(id), [{ id: 'y', t: `Don't leave (fight)` }]));
       if (await A.ledger.open(id, c)) return;
-      if (c === 'y') await spend(async function () { const r = await A.fight(A.foe(id)); if (r !== 'quit') F().enemy = true; });
+      if (c === 'y') await spend(async function () { await A.fight(A.foe(id)); F().enemy = true; });
     };
   };
   talk.rowA = soldier('rowA'); talk.rowB = soldier('rowB');
@@ -693,8 +693,8 @@
       });
     });
     const fixed = function (x, z, r, label, act) { things.push({ pos: function () { return { x: x, z: z }; }, r: r, label: label, act: act }); };
-    Object.keys(JOBS).forEach(function (k) {
-      fixed(JOBS[k].at.x, JOBS[k].at.z, 2.0, function () { return !lock && S.job === k && cur().free && !S.done.shift ? 'Start your shift' : null; }, shift);
+    Object.keys(A.jobs.SITES).forEach(function (k) {
+      const q = A.jobs.SITES[k]; fixed(q[0], q[1], 2.0, function () { return lock ? null : A.jobs.label(k); }, function () { return A.jobs.open(k); });
     });
     fixed(38, -4.6, 2.0, function () { return lock ? null : 'Commissary window'; }, talk.clerk);
     fixed(BUNK.x, BUNK.z, 1.7, function () { return lock ? null : allDone() ? 'Lie down — end the day' : 'Your bunk'; }, bunk);
@@ -812,16 +812,10 @@
   const isStoreDay = function (n) { return n % 7 === 3; };
   const briggsGone = function () { return !!(F().grievance || F().toldTruth); };
   const JOBS = {
-    library: { at: { x: -36.6, z: -2.2 }, text: 'Work your shift on the library cart' },
-    kitchen: { at: { x: 36, z: 1.5 }, text: 'Work your shift in the kitchen' },
-    laundry: { at: { x: 9, z: -38.6 }, text: 'Work your shift pressing whites (laundry carts, back of the dayroom)' },
+    library: { at: { x: -36.6, z: -2.2 }, text: 'Work a shift on the library cart' },
+    kitchen: { at: { x: 46.2, z: -2.6 }, text: 'Work a shift in the kitchen (cook or dishes)' },
+    laundry: { at: { x: 9, z: -38.6 }, text: 'Work a shift in the laundry (back of the dayroom)' },
   };
-  async function shift() {
-    if (S.job === 'library') { await narr(`Three hours pushing the cart cell to cell. Men who never speak to you on the yard ask, quietly, if you've got anything good.`); adj('mind', 2); S.bond.nathan = Math.min(100, S.bond.nathan + 1); }
-    if (S.job === 'kitchen') { await narr(`Up at three-thirty. Four hundred trays. You eat standing up at the steam table before anyone else is awake.`); adj('health', 2); }
-    if (S.job === 'laundry') { await narr(`Steam, bleach, and a line of men who pay two soups for a crease you could cut yourself on.`); item('ramen', 2); toast('+2 soups', 'good'); }
-    complete('shift'); tick();
-  }
   const pick = function (a) { return a[(Math.random() * a.length) | 0]; };
   const MORNINGS = [
     `Count clears at 5:40. Chow is pancakes that could patch a tire.`,

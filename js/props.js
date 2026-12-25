@@ -92,4 +92,20 @@
     else if (hold === 'note') { o.position.set(b.x + 0.012, b.y + 0.045, b.z + 0.03); o.rotation.set(-0.5, 0.2, 0.1); }
     else { d.copy(b).sub(a).normalize(); d.x *= 0.45; d.z = Math.max(-0.5, Math.min(d.z, -0.25)); d.y = Math.max(d.y, 0.85); d.normalize(); const n = Math.min(1.35, (a.y - 0.02) / d.y); o.position.copy(a).addScaledVector(d, -n); o.quaternion.setFromUnitVectors(UP, d); }
   });
+
+  // the kitchen range and the dish sink stand in the chow hall all the time
+  (function () {
+    const steel = mat(0xa3abaf, 0.35, { metalness: 0.55 }), dark = mat(0x2a2f32, 0.6), pot = mat(0x8d969a, 0.3, { metalness: 0.7 }), g = new T.Group(), B = function (w, h, d, x, y, z, k) { return mesh(new T.BoxGeometry(w, h, d), k || steel, x, y + h / 2, z, g); };
+    const Y = function (r, h, x, y, z, k, r2) { return mesh(new T.CylinderGeometry(r, r2 || r, h, 28), k || pot, x, y + h / 2, z, g); };
+    B(0.72, 0.86, 2.1, 47.55, 0.06, -2.6); B(0.76, 0.05, 2.14, 47.55, 0.92, -2.6, dark); B(0.06, 0.6, 2.14, 47.9, 0.95, -2.6); B(0.6, 0.06, 1.95, 47.57, 0, -2.6, dark);
+    [-3.32, -2.72].forEach(function (z) { Y(0.22, 0.27, 47.5, 0.97, z); Y(0.2, 0.01, 47.5, 1.215, z, mat(z < -3 ? 0xe6cf8a : 0x7c3f28, 0.8)); [-1, 1].forEach(function (s) { const h = mesh(new T.TorusGeometry(0.045, 0.01, 8, 16), dark, 47.5, 1.16, z + s * 0.245, g); h.rotation.y = Math.PI / 2; }); });
+    B(0.5, 0.035, 0.78, 47.5, 0.97, -2.0, mat(0x3a4043, 0.4, { metalness: 0.5 })); [-3.4, -3, -2.6, -2.2, -1.8].forEach(function (z) { const k = Y(0.032, 0.03, 47.17, 0.77, z, dark); k.rotation.z = Math.PI / 2; }); [-3.1, -2.1].forEach(function (z) { B(0.02, 0.44, 0.84, 47.185, 0.2, z, mat(0x8d969a, 0.4, { metalness: 0.5 })); const h = Y(0.012, 0.7, 47.15, 0.25, z, pot); h.rotation.x = Math.PI / 2; });
+    B(0.9, 0.3, 2.3, 47.5, 2.25, -2.6); // hood
+    // sink: a deep tub, a tap and a rack of trays
+    B(0.7, 0.05, 2.2, 47.55, 0.55, 4.4); B(0.05, 0.38, 2.2, 47.2, 0.56, 4.4); B(0.05, 0.5, 2.2, 47.9, 0.56, 4.4); [3.32, 4.35, 5.48].forEach(function (z) { B(0.68, 0.36, 0.05, 47.55, 0.56, z); }); [3.36, 5.44].forEach(function (z) { [47.25, 47.86].forEach(function (x) { Y(0.025, 0.56, x, 0, z, pot); }); });
+    const wt = B(0.62, 0.01, 0.98, 47.55, 0.84, 3.84, mat(0x9fc4cc, 0.08)); wt.castShadow = false; Y(0.02, 0.42, 47.82, 0.95, 3.84); const sp = Y(0.017, 0.3, 47.68, 1.21, 3.84); sp.rotation.z = Math.PI / 2;
+    for (let i = 0; i < 7; i++) { const t = B(0.36, 0.3, 0.022, 47.55, 0.66, 4.5 + i * 0.13, m('traytan', 0xb98f63, 0.6)); t.rotation.x = 0.14; }
+    G.scene.add(g);
+    [[-2.6, 1.07], [4.4, 1.12]].forEach(function (q) { G.colliders.push({ minX: 47.16, maxX: 48, minY: 0, maxY: 1, minZ: q[0] - q[1], maxZ: q[0] + q[1] }); });
+  })();
 })();

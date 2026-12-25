@@ -189,13 +189,17 @@ window.LSPeople = function (T, opt) {
       if (f.d) {
         ground = false; k = 7; t[HY] = 0.13; t[HRX] = -1.5; t[HZ] = -0.25; t[SPX] = 0.1; t[HDX] = -0.05; t[HDY] = 0.5; arm(t, AL, -0.35, 0.9, 0, -0.5, 0, 0, 0.5); arm(t, AR, -0.1, 0.55, 0, -0.9, 0, 0, 0.4); legs(t, LL, -0.75, 0.15, 1.25, 0.2, 0.3); legs(t, LR, -0.12, 0.18, 0.2, 0.3, 0.4);
       } else {
-        const j = f.side ? ext : 0, x = f.side ? 0 : ext, w = f.w;
-        t[HRY] = -0.42 + 0.5 * x - 0.12 * j - 0.22 * w; t[HRX] = 0.1; t[SPX] = 0.1 + 0.1 * (j + x) - 0.35 * f.h + 0.1 * b; t[CHX] = 0.08 - 0.25 * f.h; t[CHY] = -0.1 + 0.42 * x - 0.3 * j - 0.4 * w; t[HDX] = 0.08 + 0.12 * b - 0.4 * f.h; t[HDY] = 0.42 - 0.3 * x + 0.35 * j + 0.5 * w; t[HDZ] = 0.25 * f.h;
-        t[HZ] = 0.16 * (j + x) - 0.14 * f.h - 0.05 * w;
-        const L1 = function (a, z, y, m) { return a + (z - a) * y + (m || 0); };
-        arm(t, AL, L1(L1(-0.75, -1.98, j), -1.35, b), L1(0.22, 0.02, j) - 0.12 * b, 0.25, L1(L1(-2.15, -0.1, j), -2.45, b), L1(0.5, 1.4, j), 0, 1.55, 0.9);
-        arm(t, AR, L1(L1(L1(-0.6, -2.02, x), 0.45, w), -1.25, b), L1(0.2, 0.0, x) + 0.25 * w - 0.12 * b, 0.25, L1(L1(L1(-2.3, -0.08, x), -1.9, w), -2.5, b), L1(0.5, 1.4, x), 0, 1.55, 0.9);
-        const cr = 0.06 * bob + 0.12 * b; legs(t, LL, -0.55 - cr, 0.1, 0.55 + cr * 1.6, -0.02, 0.1); legs(t, LR, 0.28 - cr, 0.12, 0.5 + cr * 1.6, -0.36, 0.55);
+        // lead hand: jab and hook. rear hand: cross and body shot. w winds up, ext throws.
+        const mv = f.mv || (f.side ? 'jab' : 'cross'), W = f.w || 0, J = mv === 'jab' ? ext : 0, X = mv === 'cross' ? ext : 0, K = mv === 'hook' ? ext : 0, Bd = mv === 'body' ? ext : 0;
+        const wl = f.side ? W * (mv === 'hook' ? 1 : 0.35) : 0, wr = f.side ? 0 : W, sl = f.s || 0, ti = f.tired || 0, fw = f.fw || 0, lt = f.lt || 0, low = Math.max(Bd, mv === 'body' ? W * 0.7 : 0), R = Math.max(X, Bd);
+        t[HRY] = -0.42 + 0.5 * R - 0.12 * J - 0.34 * K - 0.2 * wr + 0.3 * wl; t[HRX] = 0.1 + 0.12 * low; t[SPX] = 0.12 + 0.1 * (J + X + K) - 0.35 * f.h + 0.1 * b + 0.36 * low + 0.1 * ti; t[CHX] = 0.1 - 0.22 * f.h + 0.06 * ti; t[CHY] = -0.1 + 0.42 * R - 0.3 * J - 0.62 * K - 0.36 * wr + 0.42 * wl;
+        t[HDX] = 0.1 + 0.12 * b - 0.4 * f.h - 0.25 * low; t[HDY] = 0.42 - 0.3 * R + 0.35 * J + 0.62 * K + 0.42 * wr - 0.4 * wl; t[HDZ] = 0.25 * f.h; t[HZ] = 0.16 * (J + X + K) + 0.1 * Bd - 0.14 * f.h - 0.05 * W; t[HRZ] = 0.1 * sl; t[SPZ] = -0.42 * sl; if (Math.abs(sl) > 0.02) t[SPX] += 0.16 * Math.abs(sl);
+        const L1 = function (a, z, y) { return a + (z - a) * y; }, dr = 0.22 * ti;
+        arm(t, AL, L1(L1(L1(L1(-0.78 + dr, -1.98, J), -1.42, K), -0.62, wl), -1.35, b), L1(L1(L1(0.2, 0.02, J), 1.12, K), 0.75, wl) - 0.12 * b, L1(0.25, 0.75, K), L1(L1(L1(L1(-2.15, -0.1, J), -1.35, K), -1.7, wl), -2.45, b), L1(0.5, 1.4, Math.max(J, K)), 0, 1.55, 0.9);
+        arm(t, AR, L1(L1(L1(L1(-0.62 + dr, -2.02, X), -1.45, Bd), 0.4, wr), -1.25, b), L1(0.18, 0.02, R) + 0.28 * wr - 0.12 * b, 0.25, L1(L1(L1(L1(-2.3, -0.08, X), -0.55, Bd), -1.95, wr), -2.5, b), L1(0.5, 1.4, R), 0, 1.55, 0.9);
+        // small quick steps that follow the way he is moving
+        const sp = Math.min(1, Math.hypot(fw, lt) / 1.6); c.fph = (c.fph || 0) + dt * (2.2 + 5.5 * sp) * (sp > 0.06 ? 1 : 0); const s1 = Math.sin(c.fph * 3), s2 = Math.sin(c.fph * 3 + Math.PI), l1 = Math.max(0, Math.cos(c.fph * 3)), l2 = Math.max(0, Math.cos(c.fph * 3 + Math.PI)), fa = 0.17 * Math.max(-1, Math.min(1, fw / 1.4)), la = 0.13 * Math.max(-1, Math.min(1, lt / 1.4));
+        const cr = 0.05 * bob * (1 - sp) + 0.12 * b + 0.26 * low + 0.2 * Math.abs(sl) + 0.05 * ti; legs(t, LL, -0.55 - cr - fa * s1 - 0.22 * l1 * sp, 0.12 - la * s1, 0.55 + cr * 1.7 + 0.5 * l1 * sp, -0.02 - 0.2 * l1 * sp, 0.1); legs(t, LR, 0.28 - cr - fa * s2 - 0.22 * l2 * sp, 0.14 + la * s2, 0.5 + cr * 1.7 + 0.5 * l2 * sp, -0.36 + 0.1 * l2 * sp, 0.55);
       }
     } else if (c.pose === 'lift') {
       c.rep = Math.max(0, (c.rep || 0) - dt * 1.7); const r = Math.sin(Math.min(1, c.rep) * Math.PI); k = 22;
@@ -265,6 +269,13 @@ window.LSPeople = function (T, opt) {
       else if (c.carry === 'mop') { const m = c.mop > 0 ? Math.sin(now * 5) : 0, m2 = c.mop > 0 ? Math.cos(now * 5) : 0; if (c.mop > 0) { t[SPX] += 0.2; t[CHX] += 0.08; t[HDX] += 0.25; t[HRY] += 0.2 * m; t[CHY] += 0.16 * m2; } arm(t, AR, -0.42 + 0.28 * m + b, 0.12, 0.42, -1.75 - 0.2 * m, 0.2, 0, 1.45, 0.8); arm(t, AL, -0.72 + 0.3 * m + b, 0.02, 0.5, -0.5 - 0.15 * m, 0.2, 0, 1.45, 0.8); }
       else { const w = c.carry === 'laundry' ? 0 : 1; arm(t, AL, -0.42 + b, 0.13, 0.62, -1.42 + 0.1 * w, 0.5, -0.1, 0.45, 0.2); arm(t, AR, -0.5 + b, 0.13, 0.62, -1.3 + 0.1 * w, 0.5, -0.1, 0.45, 0.2); }
     }
+    if (c.crowd > 0 && !c.fight && c.pose === 'stand') { // the circle: shouting, pumping a fist, shoving men back in
+      const q = Math.min(1, c.crowd), m = Math.floor(c.seed) % 3, u1 = Math.sin(now * (5 + m)), u2 = Math.sin(now * 3.1 + m); k = 12; t[SPX] = 0.1 + 0.07 * u2 * q; t[HRZ] = 0.05 * u2; t[HDX] = -0.05; t[HDY] = 0.15 * u2; legs(t, LL, -0.2, 0.1, 0.25, -0.05, 0.16); legs(t, LR, 0.05, 0.12, 0.2, -0.2, 0.25);
+      if (c.shove > 0.05) { const z = Math.sin(Math.min(1, c.shove) * Math.PI); k = 24; t[SPX] = 0.35 * z; arm(t, AL, -1.45, 0.08, 0.1, -1.4 + 1.3 * z, 0.4, 0.9, 0.2, 0.1); arm(t, AR, -1.45, 0.08, 0.1, -1.4 + 1.3 * z, 0.4, 0.9, 0.2, 0.1); }
+      else if (m === 0) { arm(t, AR, -2.35 - 0.35 * u1 * q, 0.22, 0.2, -0.9 + 0.55 * u1 * q, 0, 0, 1.5, 0.8); arm(t, AL, -0.35, 0.16, 0.2, -1.1, 0, 0, 1.2, 0.5); }
+      else if (m === 1) { arm(t, AR, -1.05 - 0.3 * u1 * q, 0.2, 0.3, -1.5 + 0.3 * u1, 0, 0, 0.9, 0.3); arm(t, AL, -0.95 + 0.3 * u1 * q, 0.2, 0.3, -1.5 - 0.3 * u1, 0, 0, 0.9, 0.3); }
+      else { const z = c.crowd > 1 ? 1 : 0; arm(t, AL, L2(-1.35, -2.3, z), 0.35 - 0.2 * z, 0.75, -1.9 + 0.6 * z, 0, 0, 0.4, 0.2); arm(t, AR, L2(-1.35, -2.2, z), 0.35 - 0.2 * z, 0.75, -1.9 + 0.6 * z, 0, 0, 0.4, 0.2); }
+    }
     if (c.look && !c.fight && c.pose !== 'lift' && c.pose !== 'pull' && c.pose !== 'floorwork') { // turn the head towards whoever is close
       let a = Math.atan2(c.look.x - c.x, c.look.z - c.z) - c.rot; a = Math.atan2(Math.sin(a), Math.cos(a));
       if (Math.abs(a) < 1.9) { a = Math.max(-1.05, Math.min(1.05, a)); t[HDY] = a * 0.72; t[CHY] += a * 0.2; }
@@ -287,6 +298,7 @@ window.LSPeople = function (T, opt) {
     apply(c, u);
   };
   function root_(c) { c.root.rotation.set(c.lx, 0, c.lz); }
+  const L2 = function (a, b, y) { return a + (b - a) * y; };
   function setQ(b, x, y, z) { e1.set(x, y, z, 'YXZ'); b.quaternion.setFromEuler(e1); }
   function apply(c, u) {
     const b = c.bones, h = b[B.hips], j = c.d.j;

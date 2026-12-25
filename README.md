@@ -21,7 +21,10 @@ stats (Health, Mind, Reputation, Trust, Heat) and decide which of seven endings 
 
 - **Cards** — twenty-one, five-card draw and high card, betting soups, coffee, tuna, soap or stamps.
   With an empty locker you can bet a favor, your fists, or credit instead.
-- **Fights** — jab, heavy and block against a stamina bar, until someone drops or officers arrive.
+- **Fights** — the camera locks behind Stefan and a circle of inmates closes around both men. Circle, block, dodge
+  and throw jabs, crosses, hooks and body shots. It ends when someone's HP hits 0 or the guards break it up.
+- **Jobs** — from Day 8, one shift a day for cash: cook, dishes, laundry or the library cart. $3 to $12 by how well you
+  do, with raises for good work and $2 extra for the job on your card. A shift that goes badly wrong pays $1.
 - **Favors** — mop, carry, pass a note, or keep watch, for soups or to clear a debt.
 - **Training** — weights, pull-ups, floor work and timed laps raise Strength and Wind, which make
   you hit harder, last longer and run faster.
@@ -53,7 +56,8 @@ Open `index.html` in a browser (no build step, no server needed), or serve the f
 | Choose | number keys or click | tap |
 | Things to do | T | tap the yellow button |
 | People and debts | P | tap the button |
-| Fight | J jab, K heavy, hold L to block | tap the buttons |
+| Fight | WASD circle, J jab, K cross, U hook, I body, hold L to block, Space dodge | left side to move, tap the buttons |
+| Kitchen | 1–4 pick a station, A/D heat, S stir or flip, Z/X/C season, E take off, Space next step | tap |
 
 ## Graphics: New and Classic
 
@@ -79,7 +83,9 @@ Progress autosaves after every conversation (localStorage); there is also a Save
 - `js/engine-classic.js` — original look, same interface as `engine.js`
 - `assets/` — packed characters, textures, skies and props for the new look
 - `tools/` — the scripts that build `assets/` from the source data
-- `js/activities.js` — cards, fights, workouts, favors, trading
+- `js/fight.js` — fights: circle, camera, opponents
+- `js/jobs.js` — prison jobs, pay and raises
+- `js/activities.js` — cards, workouts, favors, trading
 - `js/art.js` — item pictures, playing cards, shop tiles, portraits
 - `js/props.js` — things carried or left lying around on errands
 - `js/ledger.js` — everyone's names and stats, lending, borrowing, collecting
