@@ -1334,6 +1334,32 @@
     if (busy || lock || A.mission) return toast("Can't save in the middle of this", 'bad');
     toast(save() ? 'Game saved — use Continue on the title screen' : 'This browser is blocking saves', save() ? 'good' : 'bad');
   });
+  // cheats: money, skipping days, and a job for anyone who skipped the day they are handed out
+  $('cheats').addEventListener('click', async function () {
+    if ($('hud').hidden) return;
+    if (busy || lock || A.mission) return toast('Finish what you are doing first', 'bad');
+    let day = 0;
+    await run(function () {
+      return new Promise(function (done) {
+        const body = $('g-body'), box = $('g-btns'), close = function () { G.gameKey = null; $('game').hidden = true; done(); };
+        const add = function (text, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = text; b.onclick = function () { G.sfx.blip(); fn(); }; box.appendChild(b); };
+        const draw = function () {
+          $('game').className = 'slip'; $('g-title').textContent = 'CHEATS'; body.textContent = box.textContent = '';
+          const p = document.createElement('p'); p.className = 'g-line'; p.textContent = 'Day ' + S.day + ' · $' + S.money + '. Skipped days don\'t happen, and skipping saves over your game.'; body.appendChild(p);
+          add('Add $100', function () { cash(100); draw(); }); add('Add $1,000', function () { cash(1000); draw(); });
+          if (S.day > 8 && !S.job) [['kitchen', 'kitchen'], ['laundry', 'laundry'], ['library', 'library']].forEach(function (j) { add('Give me the ' + j[1] + ' job', function () { S.job = j[0]; toast('You work in the ' + j[1] + ' now', 'good'); draw(); }); });
+          if (S.day < 365) add('Skip to day ' + (S.day + 1), function () { day = S.day + 1; close(); });
+          const form = document.createElement('form'), lab = document.createElement('label'), inp = document.createElement('input'), go = document.createElement('button');
+          form.className = 'goday'; lab.textContent = 'Go to day'; inp.type = 'number'; inp.min = 1; inp.max = 365; inp.required = true; inp.placeholder = '1–365'; go.className = 'btn'; go.textContent = 'Go'; lab.appendChild(inp); form.append(lab, go);
+          form.onsubmit = function (e) { e.preventDefault(); const n = Math.round(Number(inp.value)); if (n >= 1 && n <= 365) { day = n; close(); } }; box.appendChild(form);
+          add('Close', close);
+        };
+        G.gameKey = function (e) { if (e.code === 'Escape') close(); return true; };
+        $('game').hidden = false; draw();
+      });
+    });
+    if (day && !endingShown) { S.day = day; await startDay(false); }
+  });
   window.addEventListener('pagehide', function () { if (!busy) save(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && !busy) save(); });
   G.boot();

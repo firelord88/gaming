@@ -37,6 +37,7 @@ stats (Health, Mind, Reputation, Trust, Heat) and decide which of seven endings 
   **People and debts** (or P) lists them all, with what is owed each way.
 - **Errands you can see** — pick up the bread sack in the chow hall, carry it in both arms (no running) and it
   stays on Dee's table for the day. Mop spills until they shrink away, hold the folded note, walk the laundry bag.
+- **Cheats** — the Cheats button under the day panel adds money, skips days and hands out a job.
 - **Also** — free throws, trading with anyone on the block or yard, meals, television, reading,
   phone calls, letters, your locker, and time with Nathan or Raymond.
 - Lockdown days keep you in the cell with floor work, cards with Raymond, and your desk.
