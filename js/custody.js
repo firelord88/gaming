@@ -35,7 +35,7 @@
       if (sev >= 3) return C.toSeg(10);
       if (sum >= 4) { c.cases.forEach(function (k) { k.used = 1; }); const i = ORDER.indexOf(c.lv); if (c.lv === 'SEG') c.until += 4; else if (i >= 4) C.toSeg(8); else c.next = ORDER[Math.max(3, i + 1)]; }
     };
-    C.toSeg = function (days) { const c = cust(); if (c.lv === 'SEG') { c.until += Math.ceil(days / 2); return; } c.next = 'SEG'; c.segDays = days; };
+    C.toSeg = function (days) { const c = cust(); if (c.lv === 'SEG') { c.until = Math.max(c.until + 2, S().day + days); return; } c.segDays = c.next === 'SEG' ? Math.max(c.segDays || 0, days) : days; c.next = 'SEG'; };
     // heat at 100 no longer ends the story: it moves you to seg. Returns true if you move this minute.
     C.overheat = async function () {
       if (S().stats.heat < 100) return false; S().stats.heat = 60; C.toSeg(10); const c = cust();
@@ -44,6 +44,8 @@
       await narr(`Cuffs, shackles, a slow walk down the main hall with everybody facing the wall. A steel door, a slot, a slab. Administrative segregation.`);
       C.enter(true); return true;
     };
+    // taken straight to seg from wherever you are
+    C.seize = async function () { const c = cust(); if (!x.cur().free || c.lv === 'SEG') return; c.lv = 'SEG'; c.next = null; c.until = S().day + (c.segDays || 10); c.since = S().day; await x.fade(true); C.enter(true); await x.fade(false); };
     // each morning: moves up or down
     C.morning = function () {
       const c = cust(), d = S().day, clean = d - c.since; let msg = null; count = roll = null; S().done.out = null;
@@ -53,7 +55,7 @@
       else if (c.next) go(c.next, c.next === 'G4' ? `Classification pulled your card. You're G4 now: B-Block, the hoe squad every morning, and a door that opens when they say so.` : `Classification again. G5. You eat, sleep and wash in one cell, and the dayroom is something you hear.`);
       else if (c.lv === 'SEG' && d >= c.until) go('G5', `The slot opens and it isn't food. "Pack it up. You're going back to B-Block." G5, but there are voices there.`);
       else if (c.lv === 'G5' && clean >= 8) go('G4', `Eight clean days. Classification bumps you to G4. Fields in the morning, dayroom after one.`);
-      else if (c.lv === 'G4' && clean >= 8) go('G3', `Your name is on the move sheet: G3, back to A-Block. Raymond kept your bunk. He won't say how.`);
+      else if (c.lv === 'G4' && clean >= 8 && !(S().blood && S().blood.flag)) go('G3', `Your name is on the move sheet: G3, back to A-Block. Raymond kept your bunk. He won't say how.`);
       else if (c.lv === 'G3' && clean >= 12) go('G2', `Twelve days without a case. Your card says G2 now. Nothing changes today. It's the direction that matters.`);
       else if (c.lv === 'G2' && clean >= 20 && S().stats.trust >= 35 && (!A.crews.member() || A.crews.member() === 'deacons')) go('G1', `"Reed, get your property." G1. The dorm: eighty men, no bars, and a dayroom you can walk into whenever you like. Sign out before you go anywhere.`);
       const due = c.ssi.filter(function (q) { return q.d <= d; }); c.ssi = c.ssi.filter(function (q) { return q.d > d; }); due.forEach(function (q) { x.item('ramen', q.n); x.toast('Junebug brought back ' + q.n + ' soups', 'good'); });
@@ -142,7 +144,7 @@
       if (roll.t <= 0) { roll.open = !roll.open; roll.t = roll.open ? 13 : 32; G.setDoor('B', null, roll.open); G.sfx.clang(); seen = null; if (roll.open) x.caption('"In and out! In and out!" The doors roll.', 3500); else if (typeof at === 'number') x.caption('The door shuts behind you. You are in another man\'s cell until the next roll. Watch for the officer.', 5500); }
       t.hidden = false; t.className = 'calm'; t.textContent = roll.open ? 'DOORS OPEN ' + Math.ceil(roll.t) + 's' : 'DOORS ROLL IN ' + Math.ceil(roll.t) + 's';
       if (typeof at === 'number' && !roll.open && seen !== 'done') {
-        const g = cop('B-Block floor'), d = Math.hypot(g.x - p.x, g.z - p.z);
+        const g = cop('B-Block floor'), d = g.on === false ? 99 : Math.hypot(g.x - p.x, g.z - p.z);
         if (d < 9 && !seen) { seen = 'near'; x.caption('Keys. Boots. He is coming down the run.', 3000); }
         if (d < 4.6) { if (hid > 0) { seen = 'done'; x.toast('He walked right past', 'good'); adj('rep', 1); } else { seen = 'done'; x.run(async function () { await say(g.name, `Reed. That's not your house.`); await narr(`He writes it standing up, on the door frame, without hurrying.`); C.case('In another man\'s cell', 1); C.enter(true); }); } }
       }
@@ -253,11 +255,11 @@
     };
     // which entries of "Things to do" you can actually reach
     C.plan = function (list) {
-      const l = C.eff(), h = C.home(), own = [['Desk and locker', h.desk.x, h.desk.z], ['Work out on the floor', h.floor.x, h.floor.z], ['Your bunk', h.bunk.x, h.bunk.z]];
+      const l = C.eff(), h = C.home(), own = [['Desk and lock box', h.desk.x, h.desk.z], ['Work out on the floor', h.floor.x, h.floor.z], ['Your bunk', h.bunk.x, h.bunk.z]];
       if (l === 'G4') return S().done.fields ? [['Eat a tray', -33, -17, !S().done.ate], ['Bishop\'s table: dominoes, spades, chess, cards', -43, -22.5], ['Watch television', -38, -40], ['Call home ($3)', -30.9, -13.4], ['Shower', -45.73, -41], ['Slip into Lefty\'s cell for a tattoo (when the doors roll)', -53.6, -39], ['Slip into Rook\'s cell for chess (when the doors roll)', -22.4, -33]].concat(own) : [['Work your row', 0, 37]];
       if (C.locked()) return [['The cell door: eat, talk, fish, act up', h.door.x, h.door.z]].concat(own);
       const more = [['Marcus\'s table: dominoes, spades, chess, cards', 24, -13.9, l === 'G1'], ['Take a shower', -7.73, -41, l !== 'G1' && !S().done.shower], ['See the nurse', -53.9, 0.6, !S().done.nurse], ['Visit with your sister', -59, 6.7, !S().done.visit && [1, 2].indexOf((S().day + 4) % 7) >= 0 && !!S().flags.family], ['Barber', 52, 8], ['Work: SSI porter on B-Block (pays cash)', -38, -11, A.jobs.can()]];
-      return A.crews.places().concat(list).filter(function (q) { return q[0] !== 'Your bunk' && q[0] !== 'Desk and locker'; }).concat(more, own);
+      return A.crews.places().concat(list).filter(function (q) { return q[0] !== 'Your bunk' && q[0] !== 'Desk and lock box'; }).concat(more, own);
     };
     C.debug = { count: function () { return count; }, setCount: function (t) { count = { t: t, said: false }; }, roll: function () { return roll; }, where: where };
     return C;

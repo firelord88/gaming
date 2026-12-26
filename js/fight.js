@@ -22,6 +22,7 @@
     dee: { hp: 96, pow: 11.5, spd: 1.15, aggr: 0.5, guard: 0.45, dodge: 0.12, combo: 0.25, pref: 1.37, like: [3, 2, 2, 1], tip: 'He waits for your mistake. Go to the body.' },
   };
   const PLAIN = { hp: 96, pow: 11.5, spd: 1.02, aggr: 0.62, guard: 0.22, dodge: 0.08, combo: 0.25, pref: 1.32, like: [3, 2, 1, 1], tip: 'Hands up. Watch his shoulders.' };
+  MOVE.stick = { reach: 1.3, dmg: 46, st: 22, wind: 0.26, rec: 0.7, thru: 0.45, left: 0, tell: 0.6 }; // the shank
   const RING = 3.02, NAMES = ['jab', 'cross', 'hook', 'body'];
 
   // ---------------------------------------------------------------- noise
@@ -84,7 +85,7 @@
       const maxMe = 45 + S().stats.health * 0.55 + sk.str * 0.4;
       const me = { a: p, f: mf, hp: maxMe * (opt.start || 1), max: maxMe, stam: 100, st: 'idle', t: 0, mv: null, kx: 0, kz: 0, inv: 0, cd: 0, pow: 10 * (1 + sk.str / 130), spd: 1 };
       const him = { a: c, f: hf, hp: o.hp, max: o.hp, stam: 100, st: 'idle', t: 0, mv: null, kx: 0, kz: 0, inv: 0, cd: 0, pow: o.pow, spd: o.spd, think: 1.5, side: 1, sideT: 1, blockT: 0, wise: 0, answer: false };
-      let clock = team ? 999 : rnd(46, 66), warned = false, over = null, blocking = false, blockAt = -9, time = 0, ready = 1.5, stop = 0, shake = 0, taken = 0, camA = a0, said = 0, wantDodge = false, dodgeCd = 0, queued = null;
+      let clock = team ? 999 : rnd(46, 66), warned = false, over = null, blocking = false, blockAt = -9, time = 0, ready = 1.5, stop = 0, shake = 0, taken = 0, camA = a0, said = 0, dodgeCd = 0, queued = null, stuck = false; const blade = A.blood.armed() && !opt.crewIn; $('f-shank').hidden = !blade;
       const held = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, canvas = $('scene');
       const msg = function (s, cls) { const m = $('f-msg'); m.textContent = s; m.className = cls || ''; said = time; };
       $('f-name').textContent = o.name; $('f-you').textContent = S().me.last; $('f-clock').textContent = ''; $('f-top').classList.remove('hot'); msg(team ? 'The door rolls.' : 'The circle closes.');
@@ -92,12 +93,12 @@
       show(); $('fightui').hidden = false;
 
       const dist = function () { return Math.hypot(c.x - p.x, c.z - p.z); }, toward = function (u, v) { const dx = v.a.x - u.a.x, dz = v.a.z - u.a.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; };
-      function start(u, name) { const m = MOVE[name]; u.st = 'wind'; u.mv = name; u.f.mv = name; u.f.side = m.left; u.t = u.wind = u === me ? m.wind : m.tell / u.spd * rnd(0.9, 1.15); u.stam = Math.max(0, u.stam - m.st * (u === me ? 1 : 0.85)); }
+      function start(u, name) { const m = MOVE[name]; u.st = 'wind'; u.mv = name; u.f.mv = name === 'stick' ? 'body' : name; u.f.side = m.left; u.t = u.wind = u === me ? m.wind : m.tell / u.spd * rnd(0.9, 1.15); u.stam = Math.max(0, u.stam - m.st * (u === me ? 1 : 0.85)); }
       const punch = function (name) {
         if (over || ready > 0) return; const m = MOVE[name];
         if (me.st !== 'idle' || blocking) { if (!blocking && me.st === 'rec' && me.t < 0.16) queued = name; return; }
         if (me.stam < m.st) { msg('You are gassed. Breathe.', 'bad'); return; }
-        start(me, name);
+        start(me, name); if (name === 'stick') { stuck = true; msg('The shank is out.', 'warn'); }
         him.wise = Math.min(3, him.wise + 1); // throw nothing but punches and he starts reading them
         if (him.st === 'idle') { const gd = o.guard + 0.17 * Math.max(0, him.wise - 1), r = Math.random() * (him.stam < 25 ? 1.6 : 1); if (r < gd) { him.blockT = rnd(0.3, 0.55); him.answer = Math.random() < 0.65; } else if (r < gd + o.dodge && him.stam > 15) { him.st = 'dodge'; him.t = 0.34; him.inv = 0.3; him.stam -= 10; him.dir = Math.random() < 0.5 ? 1 : -1; } }
       };
@@ -186,9 +187,9 @@
       // controls
       const wire = function (id, on, off) { const b = $(id); b.onpointerdown = function (e) { if (e.preventDefault) e.preventDefault(); b.classList.add('down'); on(); }; b.onpointerup = b.onpointerleave = b.onpointercancel = function () { b.classList.remove('down'); if (off) off(); }; b.onclick = function (e) { if (e.detail === 0) { on(); if (off) setTimeout(off, 500); } }; };
       const g1 = function () { guard(true); }, g0 = function () { guard(false); };
-      NAMES.forEach(function (n) { wire('f-' + n, function () { punch(n); }); }); wire('f-block', g1, g0); wire('f-dodge', dodge);
+      NAMES.forEach(function (n) { wire('f-' + n, function () { punch(n); }); }); wire('f-shank', function () { if (blade) punch('stick'); }); wire('f-block', g1, g0); wire('f-dodge', dodge);
       const KEY = { KeyJ: 'jab', Digit1: 'jab', KeyK: 'cross', Digit2: 'cross', KeyU: 'hook', Digit3: 'hook', KeyI: 'body', Digit4: 'body' };
-      G.gameKey = function (e) { held[e.code] = true; if (KEY[e.code]) punch(KEY[e.code]); if (e.code === 'KeyL' || e.code === 'Digit5') guard(true); if (e.code === 'Space' || e.code === 'Digit6') { e.preventDefault(); dodge(); } return true; };
+      G.gameKey = function (e) { held[e.code] = true; if (KEY[e.code]) punch(KEY[e.code]); if (e.code === 'KeyO' && blade) punch('stick'); if (e.code === 'KeyL' || e.code === 'Digit5') guard(true); if (e.code === 'Space' || e.code === 'Digit6') { e.preventDefault(); dodge(); } return true; };
       G.gameKeyUp = function (e) { held[e.code] = false; if (e.code === 'KeyL' || e.code === 'Digit5') guard(false); };
       const clear = function () { for (const k in held) held[k] = false; stick.id = null; stick.x = stick.y = 0; guard(false); };
       const sd = function (e) { if (e.pointerType !== 'touch' || stick.id !== null || e.clientX > window.innerWidth * 0.45) return; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0; };
@@ -217,6 +218,7 @@
       if (res === 'lose' && !team) { fl.fights.l++; await narr(pick([`The floor comes up. Somebody says your name, then somebody says "leave him."`, `You taste metal. By the time you can see straight, the circle is gone.`])); adj('health', -Math.max(8, hurt)); adj('rep', opt.why === 'table' ? 1 : -2); adj('heat', 4); }
       if (res === 'broken') { await narr(`"ON THE GROUND!" Boots, a radio, a knee in your back. The officers came through the circle before either of you finished it. That's a disciplinary case for both of you.`); if (hurt) adj('health', -hurt); adj('heat', 11); adj('rep', 2); if (S().stats.heat > 40) x.cash(-Math.min(S().money, 10)); if (x.cur().free) A.custody.case('Fighting', 1); }
       S().done.fought = true; if (!team) { A.ledger.onFight(c); A.crews.onFight(c, opt); }
+      if (stuck) await A.blood.fight(c, res === 'win');
       x.closeDialog(); fade.classList.add('on'); await x.sleep(420);
       G.updates.splice(G.updates.indexOf(after), 1); crowdOff(); A.bout = null; p.c.fight = c.fight = null; cam.dist = keepDist; cam.pitch = 0.2;
       c.x = back.x; c.z = back.z; c.rot = back.rot; c.pose = back.pose; c.g.visible = back.vis; c.y = back.y; if (back.on != null) c.on = back.on; riot(c, false); c.frozen = back.frozen; if ('tx' in c) { c.tx = c.x; c.tz = c.z; c.wait = 2; } scatter(ring); cops.forEach(function (g) { g.c.x = g.x; g.c.z = g.z; g.c.rot = g.rot; g.c.g.visible = g.vis; g.c.frozen = g.frozen; });

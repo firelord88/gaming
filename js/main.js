@@ -67,7 +67,7 @@
     if (S.inv.tuna) inv.push(S.inv.tuna + ' tuna'); if (S.inv.soap) inv.push('soap'); if (S.inv.stamps) inv.push(S.inv.stamps + ' stamps');
     if (A && A.store && A.store.count()) inv.push(A.store.count() + ' other things'); if (S.debt) inv.push('OWES ' + S.debt + ' soups');
     $('skills').textContent = 'Strength ' + Math.floor(S.skill.str) + ' · Wind ' + Math.floor(S.skill.wind);
-    $('inv').textContent = inv.join(' · ') || 'Nothing in your locker';
+    $('inv').textContent = inv.join(' · ') || 'Nothing in your lock box';
     const d = cur();
     $('daylabel').textContent = 'DAY ' + d.n; $('daytitle').textContent = d.title;
     $('ap').textContent = (d.free ? CLOCK[Math.max(0, Math.min(6, 6 - S.ap))] + '  ' : '') + (S.ap > 0 ? '●'.repeat(S.ap) + '○'.repeat(Math.max(0, d.ap - S.ap)) : 'Day is done');
@@ -653,7 +653,7 @@
     fixed(38, -4.6, 2.0, function () { return lock ? null : 'Commissary window'; }, talk.clerk);
     const at = function (k, r, label, act) { things.push({ pos: function () { return A.custody.home()[k]; }, r: r, label: label, act: act }); };
     at('bunk', 1.7, function () { return lock ? null : allDone() ? 'Lie down — end the day' : 'Your bunk'; }, bunk);
-    at('desk', 1.3, function () { return lock ? null : 'Desk and locker'; }, desk);
+    at('desk', 1.3, function () { return lock ? null : 'Desk and lock box'; }, desk);
     [[7.1, -13.4], [-30.9, -13.4], [43, -16.5]].forEach(function (q) { fixed(q[0], q[1], 1.7, function () { return lock ? null : 'Use the phone ($3)'; }, async function () {
       if (S.money < 3) { await narr(`Calls cost money. You don't have it.`); return; }
       await spend(async function () {
@@ -689,7 +689,7 @@
       { id: 'slip', t: 'Fill out a commissary slip', if: A.store.storeDay() && !A.store.ordered() && !lock && ['G4', 'G5', 'SEG'].indexOf(A.custody.eff()) >= 0 },
       { id: 'games', t: 'Get the board out', if: S.ap > 0 && A.store.has(/^Chess Set|^Domino$/) },
       { id: 'stash', t: 'Your hiding place' },
-      { id: 'locker', t: `Open your locker` },
+      { id: 'locker', t: `Open your lock box` },
       { id: 'no', t: `Leave it.` },
     ]);
     if (c === 'slip') return A.store.slip(); if (c === 'games') return A.store.games(); if (c === 'locker') return A.store.locker(); if (c === 'ink') return A.ink.work(); if (c === 'stash') return A.crews.stash();
@@ -1112,7 +1112,7 @@
     await fade(false);
     busy = false;
     if (resume) { objectives(); G.locked = false; toast('Save loaded', 'good'); return; }
-    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) await A.crews.morning(); objectives(); });
+    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); } objectives(); });
     if (endingShown) return;
     S.mid = true; save();
   }
@@ -1154,6 +1154,10 @@
       `One year. You have eleven stitches, four good stories and a chair at every dice game on the unit.`,
       `The Boys are loud, and they love you, and any one of them would sell you for a carton on a bad day. You'd probably do the same. That's the joke, and everybody gets it.`,
       `You laugh all the time now. It's the only thing in here that sounds the same as it did outside.`]],
+    capital: ['DEATH ROW', [
+      `They move you to the Polunsky Unit in a white van with no windows. Your new cell is six feet by ten, with a door that has never once been left open.`,
+      `There's a date. It moves twice, and then it stops moving. Your sister comes. Neither of you can find anything to say, so you talk about her dog.`,
+      `You came in with a life sentence and thought that was the end of what they could take. On the last night, somebody asks if you have a statement. You think of a name, and you say it out loud, so that it's said by you at least once.`]],
     ledger: ['THE LEDGER', [
       `You made it through the first year, and you owe for every day of it.`,
       `The number never went down. It doesn't work like that. Your store bag goes straight from the window to the table; your sister's money has other men's names on it before it lands.`,
@@ -1173,6 +1177,7 @@
       if (S.bond.raymond >= 18) paras.push(`Raymond says you're the first cellmate in nineteen years he hasn't asked to have moved. From Raymond, that is practically a wedding toast.`);
       if (S.word >= 80) paras.push(`Men lend to you without counting it twice. In a place where everything is taken, your word is a thing you made.`);
       if (F().family) paras.push(`Your sister still writes. You still write back. A piece of you lives in an envelope, travelling.`);
+      if (A.blood.epitaph()) paras.push(A.blood.epitaph());
       if (S.job === 'library') paras.push(`You push the book cart on Tuesdays and Thursdays. Men who would never speak to you on the yard ask, quietly, if you've got anything good.`);
       paras.push(`That evening you look at the cell door, and for the first time you understand. You're serving a life sentence. You don't have to let prison take the person you are.`);
     } else { title = ENDINGS[kind][0]; paras = ENDINGS[kind][1]; }
@@ -1349,10 +1354,10 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden && !busy) save(); });
   G.boot();
   A = G.Activities({ S: function () { return S; }, say: say, narr: narr, choose: choose, closeDialog: closeDialog, adj: adj, item: item, cash: cash, toast: toast, hud: hud, spend: spend, run: run,
-    pick: pick, objectives: objectives, caption: caption, sleep: sleep, cur: cur, me: me, fade: fade, light: daylight, sync: sync, lock: function () { return !!lock; }, waypoint: function () { return waypoint; }, remake: remake });
+    pick: pick, objectives: objectives, caption: caption, sleep: sleep, cur: cur, me: me, fade: fade, light: daylight, sync: sync, lock: function () { return !!lock; }, waypoint: function () { return waypoint; }, remake: remake, ending: ending });
   buildThings();
   S = newState(); G.S = S;
   (function () { const sv = loadSave(); $('cont').hidden = !sv; if (sv) $('cont').textContent = 'Continue · Day ' + sv.day; })();
   // test hooks
-  G.debug = { state: function () { return S; }, goto: function (i) { S.day = i; return startDay(false); }, advance: advance, busy: function () { return busy; }, ending: ending, A: A };
+  G.debug = { state: function () { return S; }, goto: function (i) { S.day = i; return startDay(false); }, advance: advance, busy: function () { return busy; }, ending: ending, run: run, A: A };
 })();

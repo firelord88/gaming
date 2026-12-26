@@ -1,0 +1,83 @@
+/* LIFE SENTENCE — weapons, attacks and what comes after. A shank here is a story object with a price and a risk;
+   nothing says what it is made of or how. The weight is on the consequences: investigations, revenge, trials, sleep. */
+(function () {
+  'use strict';
+  const G = window.G, clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  G.Blood = function (x, A) {
+    const S = x.S, B = {}, narr = x.narr, say = x.say, choose = x.choose, adj = x.adj, p = G.player;
+    const st = B.state = function () { const s = S(); return s.blood || (s.blood = { dead: {}, kills: 0, hurt: 0, inq: null, proven: 0, flag: false, trial: 0, last: 0, foe: null, known: 0 }); };
+    const crew = function () { return A.crews.state(); }, stash = function () { return crew().stash; }, day = function () { return S().day; }, name = function (k) { return A.ledger.nameOf(k); };
+    B.armed = function () { return !!S().done.armed && stash().shank > 0; };
+    B.lose = function () { stash().shank = Math.max(0, stash().shank - 1); S().done.armed = false; };
+    B.dead = function (k) { return !!st().dead[k]; };
+    const same = function (w) { return w.g.visible && Math.abs((w.y || 0) - p.y) < 1.2; };
+    const eyesOn = function (t) { return G.walkers.filter(function (w) { return w !== t && !w.guard && same(w) && Math.hypot(w.x - p.x, w.z - p.z) < 9; }).length; };
+    const badge = function (t) { let m = 99; G.walkers.forEach(function (w) { if (w !== t && w.guard && same(w)) m = Math.min(m, Math.hypot(w.x - p.x, w.z - p.z)); }); return m; };
+
+    // ------------------------------------------------------------- the menus
+    B.opts = function (k) { const w = /^w/.test(k) ? G.walkers[+k.slice(1)] : null; return w && !w.guard && B.armed() && x.cur().free ? [{ id: 'B_hit', t: 'Use the shank on him' }] : []; };
+    B.act = async function (k) {
+      const w = G.walkers[+k.slice(1)], n = eyesOn(w), o = badge(w), q = A.crews.of(k);
+      await narr(`${name(k)} is talking. You aren't listening. ${o < 11 ? 'There is an officer close enough to hear a shoe squeak.' : n > 4 ? `There are ${n} men who would have to see nothing.` : n ? 'Hardly anybody is looking this way.' : 'Nobody is looking. Nobody at all.'}`);
+      const c = await choose([{ id: 'n', t: 'Keep your hand in your pocket and walk on' }, { id: 'y', t: 'Do it' }]); if (c !== 'y') { await narr(`Your hand is shaking. He never knows.`); return; }
+      const h = await A.meter({ title: 'NOW', tip: 'Press in the yellow.', label: 'Now', tries: 3, zone: 0.2, speed: 3.5, good: 'Closer.', bad: 'He shifts his weight.' });
+      if (h === 0) { await say(name(k), `What's in your hand? What's in your hand!`); await A.fight(A.foeWalker(w), { why: 'debt' }); if (!st().inq) open(k, 'tried', 30 + n * 5); return; }
+      let dead = false; if (h >= 2) { await narr(`He goes down on one knee, looking surprised more than anything.`); const e = await choose([{ id: 's', t: 'Stop. Walk away.' }, { id: 'k', t: 'Finish it' }]); dead = e === 'k'; } else await narr(`He twists. It catches him along the ribs, and he's gone, yelling.`);
+      await after(k, dead, { seen: n, badge: o < 11 }); if (q && q !== crew().in) crew().std[q] = Math.min(crew().std[q], dead ? 0 : 8);
+    };
+    // a fight in which the shank came out
+    B.fight = async function (c, won) { const k = c.lk || c.id; if (c.guard || c.route) return B.officerHurt(c.name, won && Math.random() < 0.35); if (!won) { open(k, 'hurt', 70); return; } const dead = Math.random() < 0.4; await narr(dead ? `He doesn't get up. The circle understands it before you do. Then there isn't a circle.` : `He's holding his side, and there's a lot of it. Somebody is shouting for a nurse.`); await after(k, dead, { seen: 9, badge: false }); };
+
+    async function after(k, dead, o) {
+      const b = st(), m = S().men[k], d = day(), npc = !/^w/.test(k); b.last = d; const w = npc ? null : G.walkers[+k.slice(1)];
+      if (dead && !npc) { b.dead[k] = d; b.kills++; m.hole = 9999; if (S().loans) S().loans = S().loans.filter(function (l) { return l.who !== k; }); } else { b.hurt++; if (m) { m.hole = d + 9 + (Math.random() * 8 | 0); m.t = 0; } } if (w) { w.g.visible = false; if (w.on) w.on = false; } A.crews.dress();
+      const q = A.crews.of(k); b.foe = q || 'friends'; b.known = clamp(b.known + (dead ? 40 : 18), 0, 100); adj('rep', dead ? 16 : 8); adj('mind', dead ? -18 : -8); adj('heat', dead ? 14 : 8); S().bond.nathan = Math.max(-20, S().bond.nathan - (dead ? 14 : 5)); S().bond.raymond = Math.max(-20, S().bond.raymond - (dead ? 6 : 2));
+      if (o.badge) { await narr(`"DROP IT! DROP IT!" You're on your face before you hear the end of it.`); B.lose(); await proven(k, dead ? 'killed' : 'hurt', true); return; }
+      let ev = 18 + o.seen * 6 - S().stats.rep / 5; const c = await choose([{ id: 'dump', t: 'Get rid of it. Down the first drain you pass.' }, { id: 'crew', t: 'Pass it to your crew', if: !!crew().in && crew().in !== 'deacons' }, { id: 'keep', t: 'Keep it. You might need it.' }]); if (c === 'dump') { B.lose(); ev -= 10; } if (c === 'crew') { B.lose(); ev -= 20; } if (c === 'keep') ev += 14;
+      open(k, dead ? 'killed' : 'hurt', ev); await narr(dead ? `The sirens go up. Every door on the unit slams inside of a minute. You sit on your bunk with your hands between your knees, and you count them. Two. Still two.` : `The alarm goes. Everybody down, everybody quiet. When they let you up, you walk back to your cell with everyone else and look at the same floor they do.`);
+      S().ap = 0; x.light(); A.custody.enter(true);
+    }
+    function open(k, kind, ev) { const b = st(); b.inq = { k: k, kind: kind, ev: clamp(ev, 6, 95), d: day(), due: day() + 2 + (Math.random() * 3 | 0), asked: false }; x.objectives(); }
+    async function proven(k, kind, red) {
+      const b = st(); b.inq = null; b.proven++; const dead = kind === 'killed', who = name(k);
+      if (dead) { b.flag = true; await narr(red ? `They read it to you in the infirmary while a nurse washes your hands. Murder. ${who}.` : `Two investigators in ties. A folder. A photograph of ${who} that you don't look at. "We have three statements and your shirt." Murder.`); S().murders = (S().murders || 0) + 1; if (S().murders >= 2) return capital(`the second man`); await narr(`They can't give you more time than all of it. They can only choose what kind. Forty days in seg, and a mark on your card that keeps you in closed custody for as long as you're here.`); A.custody.case('Murder', 3); A.custody.toSeg(40); await A.custody.seize(); }
+      else { await narr(red ? `Aggravated assault, with six witnesses who are paid to be witnesses.` : `The folder is thin, but it's enough. Aggravated assault on ${who}. He signed it with his left hand.`); A.custody.case('Assault with a weapon', 3); A.custody.toSeg(18); await A.custody.seize(); }
+    }
+    async function capital(what) { const b = st(); b.trial = day() + 14; b.flag = true; A.custody.case('Capital murder', 3); A.custody.toSeg(60); await narr(`The district attorney drives out from the county seat. In Texas there is one more thing they can do to a man who already has life, and they are going to ask a jury for it. Because of ${what}.`); await A.custody.seize(); x.caption('Your trial is in 14 days. You will spend them in seg.', 7000); }
+
+    // -------------------------------------------------------------- officers
+    B.copOpts = function (n) { return n !== 'Officer Briggs' && x.cur().free && !A.custody.locked() ? [{ id: 'swing', t: 'Swing on him (this ends in seg)' }, { id: 'stick', t: 'Use the shank on him (there is no way back from this)', if: B.armed() }] : []; };
+    B.cop = async function (n, kind) {
+      const w = G.walkers.find(function (q) { return q.name === n; }); if (!w) return; if (kind === 'swing') { const c = await choose([{ id: 'n', t: 'Unclench your fist' }, { id: 'y', t: 'Swing' }]); if (c !== 'y') return; await narr(`He gets his hand to his radio before he gets it to his face.`); const r = await A.fight({ c: w, name: n, hp: 100, pow: 13, spd: 1.02, aggr: 0.7, guard: 0.3, dodge: 0.04, combo: 0.35, pref: 1.32, like: [3, 3, 2, 1], tip: 'The others are already running.' }, { team: true }); await narr(r === 'win' ? `He's down for about as long as it takes six more to arrive.` : `You never had a chance, and that was never the point.`); adj('health', -14); adj('rep', r === 'win' ? 10 : 5); A.custody.case('Assault on staff', 3); A.custody.toSeg(20); await A.custody.seize(); return; }
+      const c = await choose([{ id: 'n', t: 'Walk away' }, { id: 'y', t: 'Do it' }]); if (c !== 'y') { await narr(`He says "keep moving," the way he always does. You keep moving.`); return; }
+      const h = await A.meter({ title: 'NOW', tip: 'Press in the yellow.', label: 'Now', tries: 3, zone: 0.17, speed: 3.7, good: 'Closer.', bad: 'He turns his shoulder.' }); await B.officerHurt(n, h >= 3); await A.custody.seize();
+    };
+    B.officerHurt = async function (n, dead) {
+      const b = st(), c = crew(); B.lose(); c.cops[n] = Object.assign(c.cops[n] || { r: 0 }, { gone: true, on: false, load: null, back: day() + 7 }); b.last = day(); b.known = 100; adj('heat', 25); adj('rep', dead ? 14 : 10); adj('mind', dead ? -22 : -12); adj('health', -22);
+      if (dead) { b.kills++; await narr(`He had a daughter who played softball. You know because he told you once, on a slow night, through the bars. Every officer on the unit is running, and none of them are shouting.`); await capital(n); } else { await narr(`He lives. You find that out four days later, from the way they stop coming into your cell at night. Aggravated assault on a public servant. Your card will say it forever.`); b.flag = true; A.custody.case('Stabbing an officer', 3); A.custody.toSeg(45); }
+    };
+
+    // ------------------------------------------------------- every morning
+    // Resolves true if the day should not go on as usual.
+    B.morning = async function () {
+      const b = st(), d = day(), q = b.inq; if (b.known) b.known = Math.max(b.kills ? 35 : 0, b.known - 1);
+      if (b.trial && d >= b.trial) { await narr(`The jury is out for fifty minutes.`); x.ending('capital'); return true; }
+      if (b.kills && d - b.last > 0 && (d - b.last <= 10 || Math.random() < 0.06)) { adj('mind', -2); if (Math.random() < 0.5) await narr(x.pick([`You dream about the look on his face. He was only surprised.`, `You wash your hands until the officer asks you what you're doing.`, `Somebody laughs down the tier, and for one second it's his laugh.`, `You wake up on one knee, on the floor, and you don't know how long you've been there.`])); }
+      if (q) {
+        if (!q.asked && d > q.d) {
+          q.asked = true; await narr(`Internal Affairs has a room with a table and no clock. "${name(q.k)}. Tell me where you were."`); const c = await choose([{ id: 'q', t: 'Say nothing at all' }, { id: 'a', t: '"In my cell. Ask Raymond."' }, { id: 's', t: 'Give them somebody else\'s name' }, { id: 'c', t: 'Tell the truth' }]);
+          if (c === 'a') { if (S().bond.raymond >= 14 && A.custody.home().house === 'blk') { q.ev -= 18; S().bond.raymond -= 5; await narr(`Raymond tells them you never left your bunk. He doesn't speak to you for two days.`); } else { q.ev += 10; await narr(`They asked him before they asked you.`); } } if (c === 's') { q.ev -= 14; adj('rep', -10); adj('trust', -10); await narr(`You watch the pen write a name that isn't yours. A man goes to seg that night, and he knows who put him there.`); } if (c === 'c') { adj('mind', 10); await narr(`It takes four minutes to say. It's the lightest you've felt in a week.`); await proven(q.k, q.kind); return false; } if (c === 'q') await narr(`"That's fine," the investigator says. "Everybody's quiet on the first day."`);
+        } else if (d >= q.due) { if (Math.random() * 100 < q.ev) await proven(q.k, q.kind); else { b.inq = null; await narr(`The investigation closes without a name on it. Forty men saw nothing. You know what that cost them, and so do they.`); adj('heat', -5); } x.objectives(); return false; }
+      }
+      if (b.foe && d - b.last > 1 && !A.custody.locked() && Math.random() < 0.14) { // somebody loved him
+        const f = b.foe, men = f === 'friends' ? [] : A.crews.data[f].men; const t = G.walkers.find(function (w) { return !w.guard && w.g.visible && !w.y && !w.frozen && w.lk && !B.dead(w.lk) && (f === 'friends' ? !A.crews.of(w.lk) : men.indexOf(w.lk) >= 0); }); if (!t) return false; b.foe = Math.random() < 0.5 ? null : f;
+        await narr(x.pick([`The dayroom goes quiet in one corner. You notice a half second too late.`, `Somebody bumps you in the doorway and doesn't say excuse me.`])); const c = await choose([{ id: 'turn', t: 'Turn into him' }, { id: 'run', t: 'Run for the officer\'s desk' }]); if (c === 'run') { adj('rep', -10); adj('health', -9); await narr(`It catches your back, not your kidney. The officer writes it up as a fall.`); } else { const cut = 20 + (Math.random() * 14 | 0) - Math.round(S().skill.str / 5); adj('health', -Math.max(8, cut)); await say(t.name, `That's for him.`); if (S().stats.health > 0) await A.fight(A.foeWalker(t), { why: 'debt' }); }
+      }
+      return false;
+    };
+    B.today = function () { const b = st(), a = []; if (b.trial) a.push('Your trial is in ' + Math.max(0, b.trial - day()) + ' days'); if (b.inq) a.push('Investigators are asking about ' + name(b.inq.k) + '. Keep your head down'); if (B.armed()) a.push('You are carrying a shank'); return a; };
+    B.greet = function () { const b = st(); return b.known >= 35 ? x.pick([`...`, `I don't want any trouble, Reed.`, `We're good. Right? We're good.`, `I didn't see anything. I never do.`]) : null; };
+    B.epitaph = function () { const b = st(), n = Object.keys(b.dead).length; return n ? `You carry ${n === 1 ? name(Object.keys(b.dead)[0]) : n + ' men'} with you. ${n === 1 ? 'He' : 'They'} had people, too. Somewhere there's a phone that stopped ringing on Sundays. Of everything this place took, that's the part you gave it.` : null; };
+    return B;
+  };
+})();
