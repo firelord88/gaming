@@ -47,6 +47,8 @@ catwalks at the back join the two sides.
 - **Violence** — a shank is a story object with a price and a risk, never instructions. Carry one, use it in a fight, on
   a man or on an officer. Then come investigators, revenge, bad dreams, seg, and for a second murder or a dead officer, a
   capital trial. The dead stay dead.
+- **Pull** — pay a hothead or a crew leader to hurt or kill a man (or hurt an officer), or use your name or rank instead of
+  money. Get someone to take the blame for an investigation or a case, then keep his books filled or he may talk.
 - **Snitching** — tell an officer, or drop a kite at your desk. Trade what you know (or a lie) for lower heat, a dropped
   case, cash, better custody or time off seg. Work for the lieutenant and wear a wire. Word gets around: whispers, a
   paperwork check, attacks, no crew, protective custody, and an ending of its own.
