@@ -6,7 +6,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const rnd = function (a, b) { return a + Math.random() * (b - a); };
   const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-  const WORTH = { ramen: 1, coffee: 5, tuna: 3, soap: 4, stamps: 6 };
+  const WORTH = { ramen: 1, coffee: 12, tuna: 5, soap: 4, stamps: 6 }; // in soups, at commissary prices
   const Art = G.Art;
   const LABEL = { ramen: 'Ramen soup', coffee: 'Instant coffee', tuna: 'Tuna pouch', soap: 'Soap', stamps: 'Stamps' };
 
@@ -20,7 +20,7 @@
     function gain(key, stat, n) { const f = [1, 0.5, 0.25][(S().done['n_' + key] || 1) - 1] || 0, v = Math.round(n * f); if (v) adj(stat, v); }
     A.bump = bump; A.gain = gain;
     function skill(k, n) {
-      const s = S().skill, was = Math.floor(s[k]); s[k] = clamp(s[k] + n, 0, 100);
+      const s = S().skill, was = Math.floor(s[k]); s[k] = clamp(s[k] + n * (A.store && A.store.has(/Gym Shorts/) ? 1.15 : 1), 0, 100);
       if (Math.floor(s[k]) > was) toast('+' + (Math.floor(s[k]) - was) + (k === 'str' ? ' Strength' : ' Wind'), 'good');
       x.hud();
     }
@@ -468,16 +468,6 @@
       adj('health', 3); x.objectives();
     };
     A.tv = function () { return x.spend(async function () { bump('tv'); await narr(pick([`A game show. Forty men shouting the price of a dishwasher none of them will ever buy.`, `Weather for a city you used to live in. Sixty percent chance of rain.`, `The game's on. For three hours everybody on the block has the same enemy.`])); gain('tv', 'mind', 4); }); };
-    A.locker = async function () {
-      const s = S(), c = await choose([
-        { id: 'ramen', t: 'Cook a soup (health)', if: s.inv.ramen > 0 && !s.done.u_ramen }, { id: 'coffee', t: 'Make coffee (mind)', if: s.inv.coffee > 0 && !s.done.u_coffee },
-        { id: 'soap', t: 'Wash up properly (trust)', if: s.inv.soap > 0 && !s.done.u_soap }, { id: 'no', t: 'Close the locker' },
-      ]);
-      if (c === 'no') return; s.done['u_' + c] = true; item(c, -1);
-      if (c === 'ramen') { await narr(`Hot tap water, a bowl with a lid, four minutes. Better than the tray.`); adj('health', 3); }
-      if (c === 'coffee') { await narr(`Instant, black, too strong. Yours.`); adj('mind', 3); }
-      if (c === 'soap') { await narr(`Clean shirt, clean hands. People notice. They notice faster when you don't.`); adj('trust', 2); }
-    };
 
     // ------------------------------------------------------- end of a day
     A.nightfall = async function () {
@@ -485,9 +475,9 @@
       await narr(`You never did what ${f.who} asked. He'll have noticed.`); adj('rep', -4);
       const o = f.debt ? Math.ceil(f.debt * 1.5) : f.pay ? 0 : 8; if (o) { S().debt += o; toast('You owe ' + o + ' soups', 'bad'); x.hud(); }
     };
-    A.night = function () { adj('mind', -2); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
+    A.night = function () { adj('mind', -2); A.store.night(); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
 
-    A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
+    A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
     // ------------------------------------------------------------ planner
     A.planner = async function () {
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);

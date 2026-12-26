@@ -75,7 +75,7 @@
       return base;
     };
     C.start = async function () { // the first scene of a B-Block or seg day; true if it replaces the usual one
-      const l = C.eff();
+      const l = C.eff(); if (A.store.storeDay() && (l === 'G4' || C.locked())) x.caption('Store day. Fill out a commissary slip at the desk in your cell.', 6500);
       if (l === 'G4') {
         if (S().done.fields) return true;
         await narr(x.pick([`Six in the morning. Forty men in a line two by two, and a boss on a horse with a shotgun across his lap.`, `The trailer stops at the edge of the rows. "Catch your row. Head it and hold it." The sun isn't even up yet.`, `Hoes come off the rack one at a time, counted out loud. They count them again when you give them back.`]));
@@ -88,7 +88,7 @@
     };
     C.hoe = async function () {
       const h = await A.meter({ title: 'YOUR ROW', tip: 'Swing with the line. Press in the yellow.', label: 'Swing', tries: 12, zone: 0.25, speed: 2.7, good: 'Clean chop.', bad: 'The boss saw that.' });
-      const s = S(); s.done.fields = true; s.ap = 3; x.light(); A.skill('str', 1.2 * h / 12); A.skill('wind', 1.2 * h / 12); adj('health', h >= 8 ? -1 : -3);
+      const s = S(); s.done.fields = true; s.ap = 3; x.light(); A.skill('str', 1.2 * h / 12); A.skill('wind', 1.2 * h / 12); adj('health', Math.min(0, (h >= 8 ? -1 : -3) + A.store.field()));
       await narr(h >= 9 ? `You keep up with the lead row. Somebody hands you the water first.` : h >= 5 ? `By eleven your hands have opened up. You finish.` : `You fall behind the line, and the whole squad waits on you in the sun. They'll remember.`); if (h >= 9) adj('rep', 2); if (h < 5) { adj('rep', -2); adj('heat', 3); }
       await A.crews.field(); await narr(`Noon. Strip, search, count, and back to B-Block. Your door won't open again until they roll it.`); C.enter(true); x.objectives();
     };
@@ -160,9 +160,9 @@
       adj('health', -6 - (3 - down) * 3); adj('rep', 3 + down * 4); C.case('Assault on staff', 3); cust().cases[cust().cases.length - 1].down = down;
     }
     async function fish() {
-      const c = await choose([{ id: 'coffee', t: 'Trade 3 soups for a coffee', if: S().inv.ramen >= 3 }, { id: 'stamps', t: 'Trade 4 soups for stamps', if: S().inv.ramen >= 4 }, { id: 'relay', t: 'Pass a package between two other cells (earn 2 soups)' }, { id: 'no', t: 'Leave the line rolled up' }]); if (c === 'no') return;
+      const c = await choose([{ id: 'coffee', t: 'Trade 8 soups for a coffee', if: S().inv.ramen >= 8 }, { id: 'stamps', t: 'Trade 4 soups for stamps', if: S().inv.ramen >= 4 }, { id: 'relay', t: 'Pass a package between two other cells (earn 2 soups)' }, { id: 'no', t: 'Leave the line rolled up' }]); if (c === 'no') return;
       await x.spend(async function () {
-        const r = await cast(); if (r === 'hit') { if (c === 'relay') { x.item('ramen', 2); x.toast('+2 soups', 'good'); } else { x.item('ramen', c === 'coffee' ? -3 : -4); x.item(c, 1); x.toast('+1 ' + (c === 'coffee' ? 'coffee' : 'stamps'), 'good'); } await narr(`The line goes tight. Somebody on the other end tugs twice, which means thank you.`); adj('rep', 1); adj('mind', 2); }
+        const r = await cast(); if (r === 'hit') { if (c === 'relay') { x.item('ramen', 2); x.toast('+2 soups', 'good'); } else { x.item('ramen', c === 'coffee' ? -8 : -4); x.item(c, 1); x.toast('+1 ' + (c === 'coffee' ? 'coffee' : 'stamps'), 'good'); } await narr(`The line goes tight. Somebody on the other end tugs twice, which means thank you.`); adj('rep', 1); adj('mind', 2); }
         else if (r === 'lost') { await narr(`A boot comes down on the string. The officer winds it around his hand, slowly, while you watch.`); if (c !== 'relay') x.item('ramen', -2); C.case('Fishing line', 1); } else await narr(`You reel it back in empty. There's always tonight. There is nothing but tonight.`);
       });
     }
@@ -197,10 +197,10 @@
       });
     }
     async function ssi() {
-      const who = 'Junebug', c = await (async function () { await say(who, x.pick([`Mop, bucket, eyes on the floor. What you need, Reed? Make it quick.`, `They're patting me down going out today. I'm just telling you.`])); return choose([{ id: 'sell', t: 'Send 5 soups to A-Block. He sells them, you get 9 tomorrow', if: S().inv.ramen >= 5 }, { id: 'tuna', t: 'Pay $6 for two tuna off A-Block', if: S().money >= 6 }, { id: 'word', t: 'Send word to a friend (mind)' }, { id: 'no', t: `"Nothing. Be safe."` }]); })(); if (c === 'no') return;
+      const who = 'Junebug', c = await (async function () { await say(who, x.pick([`Mop, bucket, eyes on the floor. What you need, Reed? Make it quick.`, `They're patting me down going out today. I'm just telling you.`])); return choose([{ id: 'sell', t: 'Send 5 soups to A-Block. He sells them, you get 9 tomorrow', if: S().inv.ramen >= 5 }, { id: 'tuna', t: 'Pay $5 for two tuna off A-Block', if: S().money >= 5 }, { id: 'word', t: 'Send word to a friend (mind)' }, { id: 'no', t: `"Nothing. Be safe."` }]); })(); if (c === 'no') return;
       await x.spend(async function () {
         if (c === 'word') { await narr(`By evening there's an answer, folded to the size of a stamp: "Still got your seat."`); adj('mind', 5); return; }
-        if (c === 'sell') x.item('ramen', -5); else x.cash(-6); const risk = 0.2 + (S().stats.heat > 50 ? 0.12 : 0);
+        if (c === 'sell') x.item('ramen', -5); else x.cash(-5); const risk = 0.2 + (S().stats.heat > 50 ? 0.12 : 0);
         if (Math.random() < risk) { await narr(`They stop Junebug at the gate and turn his bucket over. You hear it hit the floor from here.`); if (Math.random() < 0.45) { await narr(`He's twenty-two. He says your name before they finish asking.`); C.case('Trafficking through an SSI', 2); } else { await narr(`He says he found it. He'll want something for that.`); S().debt += 3; x.hud(); } return; }
         if (c === 'sell') { cust().ssi.push({ d: S().day + 1, n: 9 }); await narr(`He wrings the mop, and the soups are gone. You never saw where.`); } else { x.item('tuna', 2); await narr(`On his way back past your door the mop bumps the slot, and something slides in.`); }
       });
@@ -245,7 +245,7 @@
       fixed(-33, -17, 2, L('Get a tray', function () { return g4() && !S().done.ate; }), A.eat); fixed(-38, -40, 2, L('Watch television', g4), A.tv); fixed(-43, -22.5, 1.5, L('Sit down at Bishop\'s table', g4), function () { return A.cardTable('Bishop'); });
       fixed(21.4, -15.4, 1.7, L('Watch television', function () { return C.eff() === 'G1'; }), A.tv); fixed(24, -13.9, 1.3, L('Sit down at Marcus\'s table', function () { return C.eff() === 'G1'; }), function () { return A.cardTable('Marcus'); });
       fixed(-38, -11, 2.2, function () { return x.lock() || !A.jobs.can() || C.eff() === 'G4' ? null : 'Work a shift: SSI porter on B-Block'; }, C.porter);
-      const shower = function () { return x.lock() || S().done.shower ? null : 'Take a shower'; }, wash = async function () { S().done.shower = true; await narr(x.pick([`Lukewarm, brown for the first ten seconds, then just water. Four minutes. You use all of them.`, `Shower shoes, back to the wall, eyes on your own business.`])); adj('health', 1); adj('trust', 1); };
+      const shower = function () { return x.lock() || S().done.shower ? null : 'Take a shower'; }, wash = async function () { S().done.shower = true; await narr(x.pick([`Lukewarm, brown for the first ten seconds, then just water. Four minutes. You use all of them.`, `Shower shoes, back to the wall, eyes on your own business.`])); adj('health', A.store.has(/Shower Shoes/) ? 3 : 1); adj('trust', 1); };
       [-9.18, -7.73, -6.28].forEach(function (a) { fixed(a, -41, 0.9, shower, wash); fixed(a - 38, -41, 0.9, shower, wash); });
       fixed(-53.9, 0.6, 1.8, L('See the nurse', function () { return !S().done.nurse; }), function () { return x.spend(async function () { S().done.nurse = true; await say('Nurse Ibarra', S().stats.health < 50 ? `Sit down before you fall down. Who did this? Never mind. Nobody ever knows.` : `Aspirin and water. That's the whole pharmacy.`); adj('health', S().stats.health < 50 ? 14 : 5); }); });
       fixed(-59, 6.7, 2.2, function () { const w = (S().day + 4) % 7; return x.lock() || S().done.visit || (w !== 1 && w !== 2) || !S().flags.family ? null : 'Sit down for your visit'; }, function () { return x.spend(async function () { S().done.visit = true; await narr(`Your sister is on the other side of the glass, holding the phone before you've sat down. She puts her hand flat on the window. You put yours on the other side.`); await narr(`An hour is nothing. You remember all of it.`); adj('mind', 14); S().flags.family++; }); });

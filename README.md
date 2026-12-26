@@ -39,6 +39,10 @@ catwalks at the back join the two sides.
 - **Contraband** — tobacco, hooch, pills and phones as story goods: buy, sell, use, hide. Carrying means keeping away
   from officers. Selling draws eyes, and eyes bring shakedowns.
 - **Officers** — some have a price, some are lonely, some are scared, and some will write you up for asking.
+- **Commissary** — 350 items at the prices on the state price list (12-17-26), on Fridays: search, order slip, spend
+  limit, a few things sold out each week. Food, medicine, shoes, radio, hot pot, art and games all do something. Men in
+  B-Block and seg fill out a slip in their cell. Your locker lets you eat, use, give away or sell what you bought, and
+  cook a spread with a hot pot.
 - **Table games** — dominoes (Fives, first to 50), partner spades (three hands or 150) and full-rules chess, at Dee's,
   Bishop's or Marcus's table, all for stakes or for nothing.
 - **Tattoos** — see Paint on A-Block's second tier or Lefty on B-Block. Pick a design and a spot, and it stays on your
@@ -102,6 +106,7 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `js/custody.js` — custody levels, counts, sign-outs, G4 door rolls, G5 and seg cell life
 - `js/creator.js` — character creator
 - `js/games.js` — dominoes, spades and the chess engine
+- `js/store.js` — the commissary list, the store window, your locker
 - `js/crews.js` — crews, contraband, and officers who can be worked
 - `js/ink.js` — tattoo designs, the needle, customers
 - `classic/` — the earlier game, complete and separate

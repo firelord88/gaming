@@ -909,6 +909,7 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
   const input = { mx: 0, my: 0, run: false };
   G.input = input; G.locked = true; // locked = player control disabled
   window.addEventListener('keydown', function (e) {
+    if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') return; // typing
     keys[e.code] = true;
     if (G.gameKey) { if (!e.repeat) G.gameKey(e); if (e.code === 'Space') e.preventDefault(); return; }
     if (G.onKey) G.onKey(e);
@@ -1061,7 +1062,7 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
     if (mag > 0.12) {
       const n = Math.min(1, mag); ix /= mag; iy /= mag;
       run = !G.noRun && (keys.ShiftLeft || keys.ShiftRight || (stick.id !== null && mag > 0.92));
-      const sp = (run ? 5.6 * (1 + (G.S && G.S.skill ? G.S.skill.wind : 0) / 300) : 3.1) * n;
+      const sp = (run ? 5.6 * (1 + (G.S && G.S.skill ? G.S.skill.wind : 0) / 300) * (G.shoes || 1) : 3.1) * n;
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
       wx = (fx * iy + rx * ix) * sp; wz = (fz * iy + rz * ix) * sp;
     }

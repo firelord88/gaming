@@ -54,18 +54,18 @@
     if (A && A.ledger) A.ledger.trust(who, n / 2, true);
     toast((who === 'nathan' ? 'Nathan' : 'Raymond') + (n > 0 ? ' will remember that' : ' pulls back a little'), n > 0 ? 'good' : 'bad');
   }
-  function cash(n) { S.money = Math.max(0, S.money + n); toast((n > 0 ? '+$' : '−$') + Math.abs(n) + ' on your books', n > 0 ? 'good' : 'bad'); hud(); }
+  function cash(n) { S.money = Math.max(0, Math.round((S.money + n) * 100) / 100); toast((n > 0 ? '+' : '−') + G.usd(Math.abs(n)) + ' on your books', n > 0 ? 'good' : 'bad'); hud(); }
   function item(k, n) { S.inv[k] = Math.max(0, S.inv[k] + n); hud(); }
 
   function hud() {
     ['health', 'mind', 'rep', 'trust', 'heat'].forEach(function (k) {
       $('b-' + k).style.width = S.stats[k] + '%'; $('v-' + k).textContent = S.stats[k];
     });
-    $('money').textContent = '$' + S.money; $('myname').textContent = (S.me.last + ', ' + S.me.first).toUpperCase(); $('custody').textContent = A && A.custody ? A.custody.name() : '';
+    S.money = Math.round(S.money * 100) / 100; $('money').textContent = G.usd(S.money); $('myname').textContent = (S.me.last + ', ' + S.me.first).toUpperCase(); $('custody').textContent = A && A.custody ? A.custody.name() : '';
     const inv = [];
     if (S.inv.ramen) inv.push(S.inv.ramen + ' soups'); if (S.inv.coffee) inv.push(S.inv.coffee + ' coffee');
     if (S.inv.tuna) inv.push(S.inv.tuna + ' tuna'); if (S.inv.soap) inv.push('soap'); if (S.inv.stamps) inv.push(S.inv.stamps + ' stamps');
-    if (S.debt) inv.push('OWES ' + S.debt + ' soups');
+    if (A && A.store && A.store.count()) inv.push(A.store.count() + ' other things'); if (S.debt) inv.push('OWES ' + S.debt + ' soups');
     $('skills').textContent = 'Strength ' + Math.floor(S.skill.str) + ' · Wind ' + Math.floor(S.skill.wind);
     $('inv').textContent = inv.join(' · ') || 'Nothing in your locker';
     const d = cur();
@@ -181,39 +181,6 @@
     else if (!lock && S.favor) { const q = A.favorPos(); G.setMarker({ x: q.x, z: q.z }); }
     else if (!lock && cur().free) { const q = A.crews.marker(); if (q) G.setMarker(q); }
     hud();
-  }
-
-  // ------------------------------------------------------------------- shop
-  const ITEMS = [
-    { k: 'ramen', n: 'Ramen soup', p: 1, d: 'Food — and the unofficial dollar.' },
-    { k: 'coffee', n: 'Instant coffee', p: 5, d: 'Everybody wants it. Good for sharing.' },
-    { k: 'tuna', n: 'Tuna pouch', p: 3, d: 'Protein. Keeps you strong.' },
-    { k: 'soap', n: 'Soap & toothpaste', p: 4, d: 'Hygiene is respect in here.' },
-    { k: 'stamps', n: 'Stamps & envelopes', p: 6, d: 'The only way your words get out.' },
-  ];
-  function shop() {
-    return new Promise(function (res) {
-      const cart = {}; ITEMS.forEach(function (i) { cart[i.k] = 0; });
-      const total = function () { return ITEMS.reduce(function (s, i) { return s + cart[i.k] * i.p; }, 0); };
-      const ts = {}, rows = $('shop-rows'); rows.textContent = ''; let warn = '';
-      const upd = function () {
-        const t = total(), left = S.money - t, tot = $('shop-total'); ITEMS.forEach(function (i) { ts[i.k].set(cart[i.k], left >= i.p); });
-        tot.textContent = ''; [['On your books', '$' + S.money], ['This order', '$' + t], ['Left after', '$' + left]].forEach(function (r) { const e = G.Art.el('div'); e.append(G.Art.el('span', '', r[0]), G.Art.el('b', '', r[1])); tot.appendChild(e); });
-        $('shop-warn').textContent = warn; warn = ''; $('shop-buy').textContent = t ? 'Check out · $' + t : 'Leave with nothing';
-      };
-      ITEMS.forEach(function (i) {
-        ts[i.k] = G.Art.tile({ k: i.k, name: i.n, sub: i.d, price: '$' + i.p, own: S.inv[i.k] ? 'Have ' + S.inv[i.k] : null,
-          less: function () { if (cart[i.k] > 0) { cart[i.k]--; upd(); } },
-          more: function () { const left = S.money - total(); if (left >= i.p) cart[i.k]++; else { warn = 'You are $' + (i.p - left) + ' short for that.'; G.sfx.bad(); } upd(); } });
-        rows.appendChild(ts[i.k].el);
-      });
-      upd(); $('shop').hidden = false;
-      $('shop-buy').onclick = function () {
-        const t = total(); let any = false;
-        ITEMS.forEach(function (i) { if (cart[i.k]) { S.inv[i.k] += cart[i.k]; any = true; } });
-        S.money -= t; $('shop').hidden = true; hud(); res(any);
-      };
-    });
   }
 
   // ------------------------------------------------------- free activities
@@ -637,9 +604,10 @@
   talk.clerk = async function () {
     const d = D();
     if (!isStoreDay(d)) { await say('Ms. Okafor', `Window's closed. Store day is Friday.`); return; }
-    await say('Ms. Okafor', `ID. …Reed, 784219. You have $${S.money} on your books. Spend limit applies.`);
+    await say('Ms. Okafor', `ID. …Reed, 784219. You have ${G.usd(S.money)} on your books. Spend limit applies.`);
+    if (A.store.ordered()) { await say('Ms. Okafor', `You already shopped today. One order a week. Next.`); return; }
     closeDialog();
-    const any = await shop();
+    const any = await A.store.open();
     if (any) { await say('Ms. Okafor', `Next.`); complete('store'); }
     else if (d === 3) await say('Ms. Okafor', `Nothing? Line's behind you, Reed.`);
   };
@@ -709,7 +677,7 @@
         act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; w.pose = 'stand'; face(w); const fz = w.frozen; w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = fz; } } });
     });
     fixed(-40, -6.4, 1.9, function () { return lock ? null : 'Read'; }, async function () {
-      await spend(async function () { await narr(`You read until the words stop sliding off. For a while you're not anywhere.`); A.bump('read'); A.gain('read', 'mind', 6); });
+      await spend(async function () { await narr(`You read until the words stop sliding off. For a while you're not anywhere.`); A.bump('read'); A.gain('read', 'mind', 6 + A.store.read()); });
     });
   }
   async function desk() {
@@ -718,12 +686,14 @@
       { id: 'letter', t: `Write a letter home (1 stamp, uses free time)`, if: S.inv.stamps > 0 && S.ap > 0 },
       { id: 'griev', t: `File a grievance about Officer Briggs`, if: !!F().briggsRefused && !F().grievance && d === 8 },
       { id: 'ink', t: 'Get the kit out and take a tattoo customer', if: A.ink.state().kit && S.ap > 0 && !A.custody.locked() },
+      { id: 'slip', t: 'Fill out a commissary slip', if: A.store.storeDay() && !A.store.ordered() && !lock && ['G4', 'G5', 'SEG'].indexOf(A.custody.eff()) >= 0 },
+      { id: 'games', t: 'Get the board out', if: S.ap > 0 && A.store.has(/^Chess Set|^Domino$/) },
       { id: 'stash', t: 'Your hiding place' },
       { id: 'locker', t: `Open your locker` },
       { id: 'no', t: `Leave it.` },
     ]);
-    if (c === 'locker') return A.locker(); if (c === 'ink') return A.ink.work(); if (c === 'stash') return A.crews.stash();
-    if (c === 'letter') { tick(); item('stamps', -1); F().family = (F().family || 0) + 1; await narr(`You write four pages and tear up three. The one you send says: I'm okay. I'm learning. Don't stop writing.`); A.bump('letter'); A.gain('letter', 'mind', 7); }
+    if (c === 'slip') return A.store.slip(); if (c === 'games') return A.store.games(); if (c === 'locker') return A.store.locker(); if (c === 'ink') return A.ink.work(); if (c === 'stash') return A.crews.stash();
+    if (c === 'letter') { tick(); item('stamps', -1); F().family = (F().family || 0) + 1; await narr(`You write four pages and tear up three. The one you send says: I'm okay. I'm learning. Don't stop writing.`); A.bump('letter'); A.gain('letter', 'mind', A.store.has(/Typewriter/) ? 11 : 7); }
     if (c === 'griev') {
       await narr(`A grievance is a legal document. It's also a piece of paper with your name on it that passes through nine pairs of hands.`);
       const k = await choose([{ id: 'y', t: `Sign it and drop it in the box.` }, { id: 'n', t: `Tear it up.` }]);
@@ -854,7 +824,7 @@
       if (c === 'a') { await narr(`You hear Raymond's words come out of your mouth. He listens like you're somebody who knows.`); adj('mind', 3); adj('trust', 2); }
       else await narr(`He'll learn. Everybody does.`);
     } },
-    { if: function () { return S.day > 5 && !(A.crews.member() && Math.random() < 0.75); }, fn: async function () {
+    { if: function () { return S.day > 5 && !A.store.has(/Padlock/) && !(A.crews.member() && Math.random() < 0.75); }, fn: async function () {
       await narr(`A man you don't know is sitting on your bunk with your locker open.`);
       const c = await choose([{ id: 'pay', t: `Let him take three soups and leave.`, if: S.inv.ramen >= 3 }, { id: 'talk', t: `"Wrong house. Everybody on this tier just watched you walk in."` }, { id: 'fight', t: `Shut the locker on his hand. (fight)` }]);
       if (c === 'pay') { item('ramen', -3); await narr(`He'll be back. You both know it.`); adj('rep', -4); }
@@ -1326,7 +1296,7 @@
     if (!saved) { $('title').hidden = true; $('end').hidden = true; who = await G.creator(null); if (!who) { $('title').hidden = false; G.setLook(null); return; } }
     $('title').hidden = true; $('end').hidden = true; endingShown = false;
     S = saved || newState(); G.S = S;
-    if (!S.skill) S.skill = { str: 5, wind: 5 }; if (who) S.me = who; if (!S.me) S.me = JSON.parse(JSON.stringify(G.DEFAULT_ME)); G.setLook(S.me.look); A.ink.wear(); A.crews.dress(); curDef = null;
+    if (!S.skill) S.skill = { str: 5, wind: 5 }; if (who) S.me = who; if (!S.me) S.me = JSON.parse(JSON.stringify(G.DEFAULT_ME)); G.setLook(S.me.look); A.ink.wear(); A.crews.dress(); A.store.sync(); curDef = null;
     if (!saved) {
       await fade(true);
       await prose([
@@ -1359,7 +1329,7 @@
         const add = function (text, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = text; b.onclick = function () { G.sfx.blip(); fn(); }; box.appendChild(b); };
         const draw = function () {
           $('game').className = 'slip'; $('g-title').textContent = 'CHEATS'; body.textContent = box.textContent = '';
-          const p = document.createElement('p'); p.className = 'g-line'; p.textContent = 'Day ' + S.day + ' · $' + S.money + '. Skipped days don\'t happen, and skipping saves over your game.'; body.appendChild(p);
+          const p = document.createElement('p'); p.className = 'g-line'; p.textContent = 'Day ' + S.day + ' · ' + G.usd(S.money) + '. Skipped days don\'t happen, and skipping saves over your game.'; body.appendChild(p);
           add('Add $100', function () { cash(100); draw(); }); add('Add $1,000', function () { cash(1000); draw(); });
           add('Custody: ' + A.custody.name() + ' (tap to change)', function () { const o = ['G1', 'G2', 'G3', 'G4', 'G5', 'SEG'], c = A.custody.data(); c.lv = o[(o.indexOf(c.lv) + 1) % 6]; c.next = null; c.since = S.day; c.until = S.day + 10; day = -1; draw(); }); add('Change how you look', function () { G.gameKey = null; $('game').hidden = true; remake().then(function () { $('game').hidden = false; draw(); }); });
           if (S.day > 8 && !S.job) [['kitchen', 'kitchen'], ['laundry', 'laundry'], ['library', 'library']].forEach(function (j) { add('Give me the ' + j[1] + ' job', function () { S.job = j[0]; toast('You work in the ' + j[1] + ' now', 'good'); draw(); }); });

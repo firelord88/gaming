@@ -123,7 +123,12 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
 #end-stats{font-family:var(--display)!important;color:var(--sodium)!important;letter-spacing:.08em;font-size:14px!important}
 
 #shop{position:absolute;inset:0;background:rgba(7,8,10,.7);display:flex;align-items:center;justify-content:center;padding:16px}
-#shop .sheet{width:min(720px,100%);background:#191c1f;border:1px solid var(--rule);border-top:3px solid var(--sodium);padding:16px 16px 0;max-height:100%;overflow-y:auto;box-sizing:border-box}
+#shop .sheet{width:min(1040px,100%);height:100%;display:flex;flex-direction:column;background:#191c1f;border:1px solid var(--rule);border-top:3px solid var(--sodium);padding:14px 16px 0;box-sizing:border-box}
+.shophead{display:flex;align-items:center;gap:14px;justify-content:space-between}#shop-q{flex:0 1 260px;min-width:0;font:inherit;font-size:16px;background:#0e1012;color:var(--issue);border:1px solid var(--rule);padding:8px 10px}#shop-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;flex:none}.tb{flex:none;background:rgba(236,231,216,.08);color:var(--issue);border:1px solid var(--rule);padding:8px 13px;font-weight:600;font-size:15px}.tb.on{background:var(--sodium);color:#17150d;border-color:var(--sodium)}
+#shop-list{flex:1;min-height:0;overflow-y:auto;padding-right:4px}#shop-rows{columns:3 280px;column-gap:12px}#shop-rows .none{color:var(--dim)}.pc-cat{box-decoration-break:clone;-webkit-box-decoration-break:clone;background:#fbfaf6;color:#15171a;margin:0 0 12px;border:1px solid #15171a}.pc-cat h4{margin:0;background:#b7dbe8;color:#10232b;border-bottom:1px solid #15171a;text-align:center;text-transform:uppercase;font-size:15px;letter-spacing:.03em;padding:4px 6px;break-after:avoid}
+.pl{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 9px;min-height:36px;break-inside:avoid;border-bottom:1px solid #15171a14}.pl.in{background:#fbeec4}.pl.gone{color:#8b8f91}.pn{flex:1;min-width:0;font-size:15px;line-height:1.15;font-weight:500}.pn small{display:block;font-size:12px;color:#5c6468}.pp{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}.po{width:98px;text-align:center;font-size:13px;font-weight:600}.ps{display:flex;align-items:center;gap:2px;width:98px;justify-content:space-between}.ps b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+#shop .pl .q{width:34px;height:32px;flex:none;background:#e4e8e6;color:#15171a;border:1px solid #9aa4a6;font-size:19px;line-height:1;padding:0}.lk{max-height:52vh;overflow-y:auto}.use{min-width:74px;background:#1f2a30;color:#fff;border:0;padding:8px 10px;font-weight:600;font-size:14px}.use.off{background:none;color:#7b8386;text-align:center}
+@media (max-width:640px){#shop{padding:0}#shop .sheet{padding:10px 10px 0}#shop-rows{columns:1}#shop-q{flex-basis:170px}.pl{min-height:44px}#shop .pl .q{width:38px;height:38px}.ps,.po{width:108px}}
 #shop h3{margin:0;font-size:26px;letter-spacing:.1em}#shop .lead{margin:0;font-family:var(--prose);font-size:15px;color:#b9b4a5}
 .shopfoot{position:sticky;bottom:0;background:#191c1f;border-top:1px solid var(--rule);padding:10px 0 14px}#shop-buy{width:100%}
 .srow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--rule)}
@@ -294,9 +299,10 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
 
   <div id="shop" hidden>
     <div class="sheet">
-      <h3>COMMISSARY</h3>
-      <p class="lead">Friday window. One order a week.</p>
-      <div id="shop-rows" class="tiles"></div>
+      <div class="shophead"><h3>COMMISSARY</h3><input id="shop-q" type="search" placeholder="Search the list" aria-label="Search the list" autocomplete="off"></div>
+      <p class="lead" id="shop-lead"></p>
+      <div id="shop-tabs"></div>
+      <div id="shop-list"><div id="shop-rows"></div></div>
       <div class="shopfoot"><div id="shop-total"></div><div id="shop-warn" role="status"></div><button id="shop-buy" class="btn" type="button">Check out</button></div>
     </div>
   </div>
@@ -373,7 +379,7 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
 /* Loads the game in order and shows progress. The earlier version of the game lives in classic/. */
 (function () {
   var load = document.getElementById('load'), bar = document.getElementById('load-bar'), total = 0, done = 0, over = false; window.LS_LOOK = 'new';
-  var list = [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/art.js', 1], ['js/props.js', 1], ['js/creator.js', 1], ['js/games.js', 1], ['js/ink.js', 1], ['js/crews.js', 1], ['js/fight.js', 1], ['js/jobs.js', 1], ['js/custody.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 4]];
+  var list = [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/art.js', 1], ['js/props.js', 1], ['js/creator.js', 1], ['js/games.js', 1], ['js/ink.js', 1], ['js/store.js', 1], ['js/crews.js', 1], ['js/fight.js', 1], ['js/jobs.js', 1], ['js/custody.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 4]];
   list.forEach(function (l) { total += l[1]; });
   var finish = function () { load.classList.add('off'); setTimeout(function () { load.hidden = true; }, 500); };
   var fail = function (why) { if (over) return; over = true; console.warn('could not start:', why); document.getElementById('load-msg').textContent = 'The game could not start on this device. Refresh the page, or try the Classic version.'; };

@@ -70,11 +70,11 @@
     };
     I.sit = async function (who, skill, price) {
       const free = SLOTS.filter(function (q) { return !st().art.some(function (a) { return a.slot === q[0]; }); }); if (!free.length) { await say(who, `I'm looking for skin and you're all out.`); return; }
-      const k = await I.pickDesign('PICK ONE OFF THE WALL'); if (!k) return; const cost = price + D[k].hard * 2; await say(who, `${D[k].n}. ${cost} soups, or ten dollars on somebody's books. Where do you want it?`);
+      const k = await I.pickDesign('PICK ONE OFF THE WALL'); if (!k) return; const cost = price + D[k].hard * 2; await say(who, `${D[k].n}. ${cost} soups, or five dollars on somebody's books. Where do you want it?`);
       const slot = await choose(free.map(function (q) { return { id: q[0], t: q[1] }; }).concat([{ id: 'no', t: 'Let me think about it' }])); if (slot === 'no') return;
-      const pay = await choose([{ id: 'r', t: 'Pay ' + cost + ' soups', if: S().inv.ramen >= cost }, { id: 'c', t: 'Pay $10', if: S().money >= 10 }, { id: 'no', t: 'I don\'t have it' }]); if (pay === 'no') return;
+      const pay = await choose([{ id: 'r', t: 'Pay ' + cost + ' soups', if: S().inv.ramen >= cost }, { id: 'c', t: 'Pay $5', if: S().money >= 5 }, { id: 'no', t: 'I don\'t have it' }]); if (pay === 'no') return;
       await x.spend(async function () {
-        const clean = await hygiene(who); if (pay === 'r') x.item('ramen', -cost); else x.cash(-10);
+        const clean = await hygiene(who); if (pay === 'r') x.item('ramen', -cost); else x.cash(-5);
         await narr(`He works with his back to the door and one ear on the tier. It feels like a cat scratch that doesn't stop.`);
         if (Math.random() < 0.12) { await narr(`"Keys." Everything vanishes under the mattress in one motion. You sit there bleeding a little and reading a magazine upside down until the boots go by.`); adj('mind', -1); }
         st().art.push({ slot: slot, k: k, t: S().me.last, q: skill }); I.wear(); await narr(slot === 'chest' ? `He wipes it down. Nobody will see it unless you let them.` : `He wipes it down, and there it is. It'll be there when you're seventy.`); adj('rep', 2); adj('mind', 2); if (slot === 'neck' || slot === 'handL' || slot === 'handR') adj('heat', 2);
@@ -99,7 +99,7 @@
       const c = await choose([{ id: 'w', t: 'Sit him down, with a man on the tier to watch (2 soups)', if: S().inv.ramen >= 2 }, { id: 'y', t: 'Sit him down. No lookout.' }, { id: 'n', t: 'Not today' }]); if (c === 'n') return;
       await x.spend(async function () {
         if (c === 'w') x.item('ramen', -2); const clean = S().inv.soap > 0; if (clean) x.item('soap', -1); s.done++; A.bump('ink');
-        const r = await I.trace(k, { title: who.toUpperCase() + ': ' + D[k].n.toUpperCase(), text: text, risk: c === 'w' ? 2.2 : 3, warn: c === 'w' ? 4.2 : 2.3, skin: x.pick(['#c99672', '#8d5f43', '#e0b591', '#6d4631']) });
+        const r = await I.trace(k, { title: who.toUpperCase() + ': ' + D[k].n.toUpperCase(), text: text, risk: c === 'w' ? 2.2 : 3, warn: (c === 'w' ? 4.2 : 2.3) + (A.store.has(/Shave Mirror/) ? 1 : 0), skin: x.pick(['#c99672', '#8d5f43', '#e0b591', '#6d4631']) });
         if (r.caught) { s.kit = false; await say('Officer Webb', `Don't move. Either of you.`); await narr(`The kit goes in an evidence bag, and ${who} goes back to his cell with half a tattoo.`); A.custody.case('Tattooing', 2); A.ledger.trust(A.ledger.byName(who), -8); return; }
         s.skill = Math.min(10, s.skill + 0.4 + r.q * 0.5); const q = r.q;
         if (q >= 0.62) { const tip = q > 0.88 ? 3 : 0; x.item('ramen', pay + tip); x.toast('+' + (pay + tip) + ' soups', 'good'); await narr(q > 0.88 ? `He holds it up to the light and doesn't say anything for a while. Then he pays you extra.` : `He nods at it in the mirror. "That's straight."`); adj('rep', q > 0.88 ? 3 : 1); A.ledger.trust(A.ledger.byName(who), 6); }

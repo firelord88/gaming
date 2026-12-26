@@ -51,7 +51,7 @@
     w32: { n: 'Paint', rel: 82, tem: 25, t: 20, bio: 'A-Block, second tier. Tattoos. Drew cartoons for a living once.' },
   };
   const GOODS = {
-    ramen: { n: 'Soups', one: 'soup', many: 'soups', v: 1, step: 1 }, cash: { n: 'Cash', v: 1, step: 5 },
+    ramen: { n: 'Soups', one: 'soup', many: 'soups', v: 1, step: 1 }, cash: { n: 'Cash', v: 2, step: 5 },
     soap: { n: 'Soap', one: 'soap', many: 'soaps', v: 4, step: 1 }, stamps: { n: 'Mail supplies', one: 'mail set', many: 'mail sets', v: 6, step: 1 },
   };
   const RATE = { even: 0, std: 0.4, steep: 1 };
@@ -109,7 +109,7 @@
 
     // --------------------------------------------------------------- goods
     const have = function (k) { return k === 'cash' ? S().money : S().inv[k]; };
-    const fmt = function (k, n) { return k === 'cash' ? '$' + n : n + ' ' + (n === 1 ? GOODS[k].one : GOODS[k].many); };
+    const fmt = function (k, n) { return k === 'cash' ? G.usd(n) : n + ' ' + (n === 1 ? GOODS[k].one : GOODS[k].many); };
     const owed = function (l) { return [l.n ? fmt(l.k, l.n) : '', l.x ? fmt('ramen', l.x) : ''].filter(Boolean).join(' and '); };
     const worth = function (l) { return l.n * GOODS[l.k].v + l.x; };
     function move(k, n) { if (!n) return; if (k === 'cash') x.cash(n); else { x.item(k, n); toast((n > 0 ? '+' : '−') + fmt(k, Math.abs(n)), n > 0 ? 'good' : 'bad'); } }
@@ -155,7 +155,7 @@
           Object.keys(GOODS).forEach(function (g) {
             const o = GOODS[g], mine = stock(g); if (mine < o.step) return;
             const r = document.createElement('div'); r.className = 'srow'; r.appendChild(G.Art.icon(g)); const info = document.createElement('div'); info.className = 'sinfo';
-            const b = document.createElement('b'); b.textContent = o.n; const sm = document.createElement('small'); sm.textContent = (g === 'cash' ? '$' + mine : mine) + ' available' + (o.v > 1 ? ' · worth ' + o.v + ' soups each' : ''); info.append(b, sm);
+            const b = document.createElement('b'); b.textContent = o.n; const sm = document.createElement('small'); sm.textContent = (g === 'cash' ? G.usd(mine) : mine) + ' available' + (o.v > 1 ? ' · worth ' + o.v + ' soups each' : ''); info.append(b, sm);
             const mk = function (t, d) { const q = document.createElement('button'); q.type = 'button'; q.className = 'q'; q.textContent = t; q.setAttribute('aria-label', (d > 0 ? 'more ' : 'less ') + o.n);
               q.onclick = function () { const c = (g === k ? n : 0) + d * o.step; if (c < 0 || c > mine || c * o.v > cap) return G.sfx.bad(); k = g; n = c; draw(); }; return q; };
             const q = document.createElement('span'); q.className = 'qty'; q.textContent = g === k ? (g === 'cash' ? '$' : '') + n : 0; r.append(info, mk('−', -1), q, mk('+', 1)); $('g-body').appendChild(r);
@@ -279,7 +279,7 @@
     // extra lines for anyone's conversation menu; open() runs whichever was picked
     L.opts = function (k) {
       if (closed() || !PEOPLE[k] || PEOPLE[k].kind === 'staff') return [];
-      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k);
+      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k).concat(A.store.opts(k));
       if (o) a.push({ id: 'L_col', t: S().day >= o.due ? `"You owe me ${owed(o)}."` : `Ask about the ${owed(o)} he owes (due ${day(o.due)})` });
       if (i) a.push({ id: 'L_pay', t: canPay(i) ? `Pay back the ${owed(i)}` : `You owe him ${owed(i)} (due ${S().day > i.due ? 'already' : day(i.due)})` });
       if (!o) a.push({ id: 'L_lend', t: 'Offer him a loan' }); if (!i) a.push({ id: 'L_bor', t: 'Ask to borrow' });
@@ -290,7 +290,7 @@
       if (c === 'L_col') await collect(k); if (c === 'L_lend') await lend(k); if (c === 'L_bor') await borrow(k);
       if (c === 'L_pay') { const l = loan(k, 'in'); if (canPay(l)) await repay(l); else await say(name(k), `Then why are you talking to me about it?`); }
       if (c === 'L_word') await askRound(k);
-      if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
+      if (/^G_/.test(c)) { await A.store.act(k, c); return true; } if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
     };
     L.nameOf = name;
     async function askRound(k) {
