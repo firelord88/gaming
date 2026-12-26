@@ -44,7 +44,7 @@
 
     // ----------------------------------------------- where you can do it from
     R.officer = function (n, kind, on) { return R.tell({ who: n, leak: 9, dirty: kind === 'greedy' || on }); };
-    R.alvarez = async function () { const c = await choose([{ id: 'n', t: 'Move along' }, { id: 'y', t: 'Tell her something (snitch)' }, { id: 'pc', t: '"I need protection."', if: st().jacket >= 40 && !A.custody.locked() }]); if (c === 'y') return R.tell({ who: 'Officer Alvarez', leak: 7 }); if (c === 'pc') return R.protect('Officer Alvarez'); };
+    R.alvarez = async function () { const c = await choose([{ id: 'n', t: 'Move along' }, { id: 'more', t: 'Stay and talk to her' }, { id: 'y', t: 'Tell her something (snitch)' }, { id: 'pc', t: '"I need protection."', if: st().jacket >= 40 && !A.custody.locked() }]); if (c === 'more') return A.crews.officer('Officer Alvarez'); if (c === 'y') return R.tell({ who: 'Officer Alvarez', leak: 7 }); if (c === 'pc') return R.protect('Officer Alvarez'); };
     R.kite = async function () { await narr(`A kite is a folded note with no name on it. The box by the door is for sick call and grievances, and for this. Everybody knows it's for this.`); return R.tell({ who: LT, leak: 4, quiet: true }); };
     R.protect = async function (who) { await say(who, `Say it out loud, so I can write it down.`); const c = await choose([{ id: 'y', t: 'Ask for protective custody (20 days in seg)' }, { id: 'n', t: '"Forget it."' }]); if (c !== 'y') return; talk(12); adj('rep', -12); A.custody.toSeg(20); await narr(`You carry your mattress down the main hall in front of everyone. Nobody says a word, and that's how you know.`); await A.custody.seize(); };
 

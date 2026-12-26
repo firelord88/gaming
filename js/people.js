@@ -90,7 +90,7 @@ window.LSPeople = function (T, opt) {
   // ------------------------------------------------------------ character
   const V = function (a) { return new T.Vector3(a[0], a[1], a[2]); }, DOWN = new T.Vector3(0, -1, 0);
   P.make = function (id, scale, look) {
-    const d = look ? Object.assign({}, defs[id], { x: Object.assign({}, defs[id].x, { glasses: !!look.glasses }) }) : defs[id], g = new T.Group(), root = new T.Group(); g.add(root);
+    const d = look ? Object.assign({}, defs[id], { x: Object.assign({}, defs[id].x, look.x || { glasses: !!look.glasses }) }) : defs[id], g = new T.Group(), root = new T.Group(); g.add(root);
     const bones = BN.map(function (n, i) { const b = new T.Bone(), p = D.parent[i]; b.name = n; b.position.set(d.j[i][0] - (p < 0 ? 0 : d.j[p][0]), d.j[i][1] - (p < 0 ? 0 : d.j[p][1]), d.j[i][2] - (p < 0 ? 0 : d.j[p][2])); return b; });
     bones.forEach(function (b, i) { if (D.parent[i] < 0) root.add(b); else bones[D.parent[i]].add(b); });
     root.updateMatrixWorld(true);

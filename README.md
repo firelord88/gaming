@@ -120,6 +120,7 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `js/custody.js` — custody levels, counts, sign-outs, G4 door rolls, G5 and seg cell life
 - `js/creator.js` — character creator
 - `js/games.js` — dominoes, spades and the chess engine
+- `js/tier.js` — the men in the upstairs cells and what they do
 - `js/prey.js` — Vaughn, new arrivals, recovery, company
 - `js/snitch.js` — telling, the lieutenant, and your name on the block
 - `js/blood.js` — attacks, investigations, revenge and trials

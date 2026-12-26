@@ -349,7 +349,7 @@
       }
       F().briggsDone = true; complete('briggs'); return;
     }
-    await say(B, F().mule ? `We're good, Reed. Until we're not.` : `Something you need, inmate?`); if (F().mule) await A.crews.officer(B);
+    await say(B, F().mule ? `We're good, Reed. Until we're not.` : `Something you need, inmate?`); if (cur().free) await A.crews.officer(B);
   };
 
   talk.tiny = async function () {
@@ -678,7 +678,7 @@
     fixed(44.5, 0, 2.3, function () { return lock || S.done.ate ? null : 'Get a tray'; }, A.eat);
     G.walkers.forEach(function (w) {
       things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path ? null : 'Talk to ' + w.name; },
-        act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; w.pose = 'stand'; face(w); const fz = w.frozen; w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = fz; } } });
+        act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; if (!w.still) w.pose = 'stand'; face(w); const fz = w.frozen; w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = fz; } } });
     });
     fixed(-40, -6.4, 1.9, function () { return lock ? null : 'Read'; }, async function () {
       await spend(async function () { await narr(`You read until the words stop sliding off. For a while you're not anywhere.`); A.bump('read'); A.gain('read', 'mind', 6 + A.store.read()); });

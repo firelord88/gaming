@@ -145,8 +145,8 @@
       t.hidden = false; t.className = 'calm'; t.textContent = roll.open ? 'DOORS OPEN ' + Math.ceil(roll.t) + 's' : 'DOORS ROLL IN ' + Math.ceil(roll.t) + 's';
       if (typeof at === 'number' && !roll.open && seen !== 'done') {
         const g = cop('B-Block floor'), d = g.on === false ? 99 : Math.hypot(g.x - p.x, g.z - p.z);
-        if (d < 9 && !seen) { seen = 'near'; x.caption('Keys. Boots. He is coming down the run.', 3000); }
-        if (d < 4.6) { if (hid > 0) { seen = 'done'; x.toast('He walked right past', 'good'); adj('rep', 1); } else { seen = 'done'; x.run(async function () { await say(g.name, `Reed. That's not your house.`); await narr(`He writes it standing up, on the door frame, without hurrying.`); C.case('In another man\'s cell', 1); C.enter(true); }); } }
+        if (d < 9 && !seen) { seen = 'near'; x.caption('Keys. Boots. The officer is coming down the run.', 3000); }
+        if (d < 4.6) { if (hid > 0) { seen = 'done'; x.toast('The officer walked right past', 'good'); adj('rep', 1); } else { seen = 'done'; x.run(async function () { await say(g.name, `Reed. That's not your house.`); await narr(`${g.fem ? 'She' : 'He'} writes it standing up, on the door frame, without hurrying.`); C.case('In another man\'s cell', 1); C.enter(true); }); } }
       }
     }
 
@@ -231,7 +231,7 @@
         const h = await A.meter({ title: 'MOP THE RUN', tip: 'Long even strokes. Press in the yellow.', label: 'Mop', tries: 7, zone: 0.27, speed: 2.6, good: 'Clean.', bad: 'Missed a spot.' }), pay = 4 + Math.round(5 * h / 7); let bag = false;
         await narr(`A hand comes through the bars of W-4, holding something folded small. "Take that off the block for me. Five soups. Don't look at it."`);
         const k = await choose([{ id: 'n', t: 'Keep mopping' }, { id: 'y', t: 'Take it out in the mop head (5 soups, if they don\'t find it)' }]);
-        if (k === 'y') { bag = true; const q = await A.meter({ title: 'THE SEARCH', tip: 'Keep your face still. Press in the yellow.', label: 'Breathe', tries: 3, zone: 0.2, speed: 3.3, good: 'He moves on.', bad: 'He looks at you a second too long.' }); if (q >= 2) { x.item('ramen', 5); await narr(`He runs his hands down your sides and never touches the mop. Five soups by supper.`); adj('rep', 2); } else { await narr(`"Wring that out for me." He watches you do it.`); await x.fade(true); G.teleport(p0[0], p0[1], p0[2]); await x.fade(false); S().done.shift = true; C.case('Moving contraband', 2); return; } } else { await say('W-4', `Scared money.`); adj('trust', 1); }
+        if (k === 'y') { bag = true; const q = await A.meter({ title: 'THE SEARCH', tip: 'Keep your face still. Press in the yellow.', label: 'Breathe', tries: 3, zone: 0.2, speed: 3.3, good: 'She moves on.', bad: 'She looks at you a second too long.' }); if (q >= 2) { x.item('ramen', 5); await narr(`She runs her hands down your sides and never touches the mop. Five soups by supper.`); adj('rep', 2); } else { await narr(`"Wring that out for me." She watches you do it.`); await x.fade(true); G.teleport(p0[0], p0[1], p0[2]); await x.fade(false); S().done.shift = true; C.case('Moving contraband', 2); return; } } else { await say('W-4', `Scared money.`); adj('trust', 1); }
         await x.fade(true); G.teleport(p0[0], p0[1], p0[2]); await x.fade(false); S().done.shift = true; x.cash(pay); if (!bag) await say('Officer Vance', `Clean. Go on.`); x.objectives();
       });
     };
@@ -259,7 +259,7 @@
       const l = C.eff(), h = C.home(), own = [['Desk and lock box', h.desk.x, h.desk.z], ['Work out on the floor', h.floor.x, h.floor.z], ['Your bunk', h.bunk.x, h.bunk.z]];
       if (l === 'G4') return S().done.fields ? [['Eat a tray', -33, -17, !S().done.ate], ['Bishop\'s table: dominoes, spades, chess, cards', -43, -22.5], ['Watch television', -38, -40], ['Call home ($3)', -30.9, -13.4], ['Shower', -45.73, -41], ['Slip into Lefty\'s cell for a tattoo (when the doors roll)', -53.6, -39], ['Slip into Rook\'s cell for chess (when the doors roll)', -22.4, -33]].concat(own) : [['Work your row', 0, 37]];
       if (C.locked()) return [['The cell door: eat, talk, fish, act up', h.door.x, h.door.z]].concat(own);
-      const more = [['Marcus\'s table: dominoes, spades, chess, cards', 24, -13.9, l === 'G1'], ['Take a shower', -7.73, -41, l !== 'G1' && !S().done.shower], ['See the nurse', -53.9, 0.6, !S().done.nurse], ['Talk to the counselor', -61, 0.2, A.prey.canTalk()], ['Visit with your sister', -59, 6.7, !S().done.visit && [1, 2].indexOf((S().day + 4) % 7) >= 0 && !!S().flags.family], ['Barber', 52, 8], ['Work: SSI porter on B-Block (pays cash)', -38, -11, A.jobs.can()]];
+      const more = [['Marcus\'s table: dominoes, spades, chess, cards', 24, -13.9, l === 'G1'], ['Take a shower', -7.73, -41, l !== 'G1' && !S().done.shower], ['See the nurse', -53.9, 0.6, !S().done.nurse], ['Talk to the counselor', -61, 0.2, A.prey.canTalk()], ['Visit with your sister', -59, 6.7, !S().done.visit && [1, 2].indexOf((S().day + 4) % 7) >= 0 && !!S().flags.family], ['Barber', 52, 8], ['Upstairs: dominoes with Slim and Deuce (E-22)', 13.9, -33.9, l !== 'G1', 3.45], ['Upstairs: a hot plate from Gus (W-33)', -15.4, -26.6, l !== 'G1', 6.65], ['Upstairs: Mateo draws portraits (E-33)', 15.6, -26.6, l !== 'G1', 6.65], ['Work: SSI porter on B-Block (pays cash)', -38, -11, A.jobs.can()]];
       return A.crews.places().concat(list).filter(function (q) { return q[0] !== 'Your bunk' && q[0] !== 'Desk and lock box'; }).concat(more, own);
     };
     C.debug = { count: function () { return count; }, setCount: function (t) { count = { t: t, said: false }; }, roll: function () { return roll; }, where: where };

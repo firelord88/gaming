@@ -50,6 +50,8 @@
     w31: { n: 'Officer Lopez', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'The yard fence.' },
     w32: { n: 'Paint', rel: 82, tem: 25, t: 20, bio: 'A-Block, second tier. Tattoos. Drew cartoons for a living once.' },
     w33: { n: 'Vaughn', rel: 40, tem: 80, t: 5, bio: 'Generous to new arrivals. Ask anybody what it costs.' }, w34: { n: 'Dutch', rel: 45, tem: 70, t: 5, bio: 'Stands where Vaughn tells him to.' }, w35: { n: 'Sims', rel: 65, tem: 25, t: 15, bio: 'New. First time down.' },
+    w36: { n: 'Lonnie', rel: 60, tem: 35, t: 15, bio: 'W-22 most days. One more sleeve to finish.' }, w37: { n: 'Slim', rel: 72, tem: 30, t: 15, bio: 'E-22. Plays bones from breakfast to count.' }, w38: { n: 'Deuce', rel: 58, tem: 45, t: 15, bio: 'E-22. Owes Slim four thousand points.' }, w39: { n: 'Coach', rel: 86, tem: 25, t: 20, bio: 'W-24. A thousand push-ups a day.' },
+    w40: { n: 'Professor', rel: 90, tem: 10, t: 20, bio: 'E-24. Has read everything twice.' }, w41: { n: 'Gus', rel: 84, tem: 20, t: 20, bio: 'W-33. Best cook on the block.' }, w42: { n: 'Mateo', rel: 80, tem: 15, t: 20, bio: 'E-33. Draws your people from a photograph.' }, w43: { n: 'Static', rel: 50, tem: 30, t: 15, bio: 'W-35. Headphones on. Knows every score.' },
   };
   const GOODS = {
     ramen: { n: 'Soups', one: 'soup', many: 'soups', v: 1, step: 1 }, cash: { n: 'Cash', v: 2, step: 5 },
@@ -280,7 +282,7 @@
     // extra lines for anyone's conversation menu; open() runs whichever was picked
     L.opts = function (k) {
       if (closed() || !PEOPLE[k] || PEOPLE[k].kind === 'staff') return [];
-      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k).concat(A.store.opts(k), A.blood.opts(k), A.snitch.opts(k), A.prey.opts(k));
+      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k).concat(A.store.opts(k), A.blood.opts(k), A.snitch.opts(k), A.prey.opts(k), A.tier.opts(k));
       if (o) a.push({ id: 'L_col', t: S().day >= o.due ? `"You owe me ${owed(o)}."` : `Ask about the ${owed(o)} he owes (due ${day(o.due)})` });
       if (i) a.push({ id: 'L_pay', t: canPay(i) ? `Pay back the ${owed(i)}` : `You owe him ${owed(i)} (due ${S().day > i.due ? 'already' : day(i.due)})` });
       if (!o) a.push({ id: 'L_lend', t: 'Offer him a loan' }); if (!i) a.push({ id: 'L_bor', t: 'Ask to borrow' });
@@ -291,7 +293,7 @@
       if (c === 'L_col') await collect(k); if (c === 'L_lend') await lend(k); if (c === 'L_bor') await borrow(k);
       if (c === 'L_pay') { const l = loan(k, 'in'); if (canPay(l)) await repay(l); else await say(name(k), `Then why are you talking to me about it?`); }
       if (c === 'L_word') await askRound(k);
-      if (c === 'R_wire') { await A.snitch.wire(k); return true; } if (/^P_/.test(c)) { await A.prey.open(k, c); return true; } if (/^B_/.test(c)) { await A.blood.open(k, c); return true; } if (/^G_/.test(c)) { await A.store.act(k, c); return true; } if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
+      if (c === 'R_wire') { await A.snitch.wire(k); return true; } if (c === 'T_do') { await A.tier.act(k); return true; } if (/^P_/.test(c)) { await A.prey.open(k, c); return true; } if (/^B_/.test(c)) { await A.blood.open(k, c); return true; } if (/^G_/.test(c)) { await A.store.act(k, c); return true; } if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
     };
     L.nameOf = name; L.temper = function (k) { return PEOPLE[k] ? PEOPLE[k].tem : 0; }; L.rename = function (k, n) { PEOPLE[k].n = n; };
     async function askRound(k) {
