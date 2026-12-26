@@ -33,6 +33,12 @@ catwalks at the back join the two sides.
 
 ### Every day
 
+- **Crews** — four fictional crews (the Row, Los Cuervos, the Deacons, Bayou Boys), each with a leader, its own ground, a
+  way in and a way out. Work raises your standing and rank; dues, wars and trespassing cost you. **Crews and contraband**
+  (or C) shows where you stand. Each crew has its own ending.
+- **Contraband** — tobacco, hooch, pills and phones as story goods: buy, sell, use, hide. Carrying means keeping away
+  from officers. Selling draws eyes, and eyes bring shakedowns.
+- **Officers** — some have a price, some are lonely, some are scared, and some will write you up for asking.
 - **Table games** — dominoes (Fives, first to 50), partner spades (three hands or 150) and full-rules chess, at Dee's,
   Bishop's or Marcus's table, all for stakes or for nothing.
 - **Tattoos** — see Paint on A-Block's second tier or Lefty on B-Block. Pick a design and a spot, and it stays on your
@@ -75,6 +81,7 @@ Open `index.html` in a browser (no build step, no server needed), or serve the f
 | Choose | number keys or click | tap |
 | Things to do | T | tap the yellow button |
 | People and debts | P | tap the button |
+| Crews and contraband | C | tap the button |
 | Fight | WASD circle, J jab, K cross, U hook, I body, hold L to block, Space dodge | left side to move, tap the buttons |
 | Kitchen | 1–4 pick a station, A/D heat, S stir or flip, Z/X/C season, E take off, Space next step | tap |
 
@@ -84,6 +91,8 @@ Open `index.html` in a browser (no build step, no server needed), or serve the f
 its own save. It is not changed any more.
 
 Progress autosaves after every conversation (localStorage); there is also a Save button.
+When the page is opened as a local file, Chrome can lose a save if you reload within a moment of saving. Use a server
+(above) if you play that way. Over http or https this does not happen.
 
 ## Layout
 
@@ -93,6 +102,7 @@ Progress autosaves after every conversation (localStorage); there is also a Save
 - `js/custody.js` — custody levels, counts, sign-outs, G4 door rolls, G5 and seg cell life
 - `js/creator.js` — character creator
 - `js/games.js` — dominoes, spades and the chess engine
+- `js/crews.js` — crews, contraband, and officers who can be worked
 - `js/ink.js` — tattoo designs, the needle, customers
 - `classic/` — the earlier game, complete and separate
 - `assets/` — packed characters, textures, skies and props

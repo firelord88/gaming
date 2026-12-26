@@ -279,7 +279,7 @@
     // extra lines for anyone's conversation menu; open() runs whichever was picked
     L.opts = function (k) {
       if (closed() || !PEOPLE[k] || PEOPLE[k].kind === 'staff') return [];
-      const o = loan(k, 'out'), i = loan(k, 'in'), a = [];
+      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k);
       if (o) a.push({ id: 'L_col', t: S().day >= o.due ? `"You owe me ${owed(o)}."` : `Ask about the ${owed(o)} he owes (due ${day(o.due)})` });
       if (i) a.push({ id: 'L_pay', t: canPay(i) ? `Pay back the ${owed(i)}` : `You owe him ${owed(i)} (due ${S().day > i.due ? 'already' : day(i.due)})` });
       if (!o) a.push({ id: 'L_lend', t: 'Offer him a loan' }); if (!i) a.push({ id: 'L_bor', t: 'Ask to borrow' });
@@ -290,8 +290,9 @@
       if (c === 'L_col') await collect(k); if (c === 'L_lend') await lend(k); if (c === 'L_bor') await borrow(k);
       if (c === 'L_pay') { const l = loan(k, 'in'); if (canPay(l)) await repay(l); else await say(name(k), `Then why are you talking to me about it?`); }
       if (c === 'L_word') await askRound(k);
-      return /^L_/.test(c);
+      if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
     };
+    L.nameOf = name;
     async function askRound(k) {
       const u = Object.keys(PEOPLE).filter(function (q) { return q !== k && !PEOPLE[q].kind && !man(q).seen && !/^f\d/.test(q) && (q !== 'duke' || S().day >= 180); });
       if (!u.length) { await say(name(k), `You know everybody I know.`); return; }

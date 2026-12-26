@@ -807,7 +807,7 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
   G.setCrowd = function (mode) { // 'normal' | 'none' | 'lockdown' | 'few'
     walkers.forEach(function (c, i) {
       if (c.route) { c.on = true; return; } if (c.still) { c.on = mode === 'normal' || mode === 'few'; return; }
-      const z = ZONES[c.zone], far = i > 14;
+      const z = c.turf || ZONES[c.zone], far = i > 14;
       c.path = null; c.done = false; const show = mode === 'normal' || (mode === 'lockdown' && !far) || (mode === 'few' && i % 3 === 0); if (far) c.on = show; c.g.visible = show;
       if (mode === 'normal' || mode === 'few') { c.x = z[0] + Math.random() * (z[1] - z[0]); c.z = z[2] + Math.random() * (z[3] - z[2]); c.tx = c.x; c.tz = c.z; c.speed = 1.2 + Math.random() * 0.6; }
       if (mode === 'lockdown' && !far) {
@@ -823,6 +823,9 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
     if (!c.g.visible && !c.route) return;
     if (c.frozen || c.still) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.rot; animChar(c, dt, false); return; }
     let moving = false;
+    if (c.route && c.g.visible) { // walk up to an officer and he stops for a moment
+      const px = player.x - c.x, pz = player.z - c.z; c.halt = (c.halt == null ? 5 : c.halt) + dt * 0.35; if (Math.hypot(px, pz) < 1.9 && Math.abs(player.y - c.y) < 1 && c.halt > 0.5) { c.halt = Math.min(5, c.halt) - dt * 1.35; c.rot = lerpAngle(c.rot, Math.atan2(px, pz), Math.min(1, dt * 6)); c.sp = 0; c.g.rotation.y = c.rot; animChar(c, dt, false); return; } c.halt = Math.min(5, c.halt);
+    }
     if (c.wait > 0) { c.wait -= dt; c.sp = 0; }
     else {
       if (c.path) {
@@ -834,7 +837,7 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
       if (d < 0.4) {
         if (c.path) c.path.shift();
         else if (c.route) { c.leg = (c.leg + 1) % c.route.length; c.wait = Math.random() < 0.5 ? 1 + Math.random() * 3 : 0; }
-        else { const z = ZONES[c.zone]; c.tx = z[0] + Math.random() * (z[1] - z[0]); c.tz = z[2] + Math.random() * (z[3] - z[2]); c.wait = 1 + Math.random() * 7; }
+        else { const z = c.turf || ZONES[c.zone]; c.tx = z[0] + Math.random() * (z[1] - z[0]); c.tz = z[2] + Math.random() * (z[3] - z[2]); c.wait = 1 + Math.random() * 7; }
       } else {
         // turn first, then go: he walks where he is facing, easing in and out
         const ox = c.x, oz = c.z, want = Math.atan2(dx, dz), off = Math.abs(Math.atan2(Math.sin(want - c.rot), Math.cos(want - c.rot))), sure = c.path || c.route;

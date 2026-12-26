@@ -176,8 +176,10 @@
       const p = typeof target.at === 'string' ? G.npcs[target.at] : target.at;
       G.setMarker(p ? { x: p.x, z: p.z } : null);
     }
+    if (!lock) A.crews.today().forEach(function (t) { const li = document.createElement('li'); li.className = 'cur'; li.textContent = me(t); ul.prepend(li); });
     if (!lock && waypoint) G.setMarker(waypoint);
     else if (!lock && S.favor) { const q = A.favorPos(); G.setMarker({ x: q.x, z: q.z }); }
+    else if (!lock && cur().free) { const q = A.crews.marker(); if (q) G.setMarker(q); }
     hud();
   }
 
@@ -376,7 +378,7 @@
       }
       F().briggsDone = true; complete('briggs'); return;
     }
-    await say(B, F().mule ? `We're good, Reed. Until we're not.` : `Something you need, inmate?`);
+    await say(B, F().mule ? `We're good, Reed. Until we're not.` : `Something you need, inmate?`); if (F().mule) await A.crews.officer(B);
   };
 
   talk.tiny = async function () {
@@ -441,7 +443,7 @@
       const c = await choose([
         { id: 'no', t: `"I appreciate it. But I'm doing my own time."` },
         { id: 'think', t: `"Let me think on it."`, if: !final },
-        { id: 'join', t: `"I'm in."` },
+        { id: 'join', t: `"I'm in."`, if: !A.crews.member() },
         { id: 'insult', t: `"I don't take orders from a table."` },
       ]);
       if (c === 'no') { await say(C, `Respectful. Alright. We'll see how long alone lasts.`); adj('rep', 6); adj('trust', 3); }
@@ -449,7 +451,7 @@
       if (c === 'join') {
         await say(C, `Smart. You eat with us now. And when I ask you something, the answer is yes.`);
         await narr(`Across the yard, Raymond turns and walks the other way.`);
-        F().gang = true; F().cutterPending = false; adj('rep', 12); adj('heat', 12); adj('trust', -6); bond('raymond', -8);
+        F().gang = true; F().cutterPending = false; A.crews.state(); A.crews.dress(); adj('rep', 12); adj('heat', 12); adj('trust', -6); bond('raymond', -8);
       }
       if (c === 'insult') { await narr(`Nobody at the table moves. That's the frightening part.`); await say(C, `Okay.`); F().enemy = true; F().cutterPending = false; adj('rep', 4); adj('mind', -4); }
       if (c !== 'think') F().cutterPending = false;
@@ -693,7 +695,7 @@
         A.bump('phone'); A.gain('phone', 'mind', 9);
       });
     }); });
-    A.custody.build(things, fixed);
+    A.custody.build(things, fixed); A.crews.build(things);
     const open = function (label) { return function () { return lock ? null : label; }; };
     fixed(-19, 21.4, 2.2, open('Lift weights'), A.weights);
     fixed(-20, 9, 1.8, open('Pull-ups'), A.pullups);
@@ -716,10 +718,11 @@
       { id: 'letter', t: `Write a letter home (1 stamp, uses free time)`, if: S.inv.stamps > 0 && S.ap > 0 },
       { id: 'griev', t: `File a grievance about Officer Briggs`, if: !!F().briggsRefused && !F().grievance && d === 8 },
       { id: 'ink', t: 'Get the kit out and take a tattoo customer', if: A.ink.state().kit && S.ap > 0 && !A.custody.locked() },
+      { id: 'stash', t: 'Your hiding place' },
       { id: 'locker', t: `Open your locker` },
       { id: 'no', t: `Leave it.` },
     ]);
-    if (c === 'locker') return A.locker(); if (c === 'ink') return A.ink.work();
+    if (c === 'locker') return A.locker(); if (c === 'ink') return A.ink.work(); if (c === 'stash') return A.crews.stash();
     if (c === 'letter') { tick(); item('stamps', -1); F().family = (F().family || 0) + 1; await narr(`You write four pages and tear up three. The one you send says: I'm okay. I'm learning. Don't stop writing.`); A.bump('letter'); A.gain('letter', 'mind', 7); }
     if (c === 'griev') {
       await narr(`A grievance is a legal document. It's also a piece of paper with your name on it that passes through nine pairs of hands.`);
@@ -740,7 +743,7 @@
     closeDialog();
     if (S.stats.mind <= 0 || S.stats.health <= 0) { await fade(false); return; }
     if (S.stats.heat >= 100) { S.stats.heat = 60; A.custody.toSeg(10); }
-    if (S.day >= 365) return ending(['G5', 'SEG'].indexOf(A.custody.lv()) >= 0 ? 'adseg' : F().gang ? 'row' : S.debt + A.ledger.owedValue() >= 10 ? 'ledger' : 'another');
+    if (S.day >= 365) return ending(['G5', 'SEG'].indexOf(A.custody.lv()) >= 0 ? 'adseg' : F().gang ? 'row' : A.crews.member() ? A.crews.member() : S.debt + A.ledger.owedValue() >= 10 ? 'ledger' : 'another');
     S.day++; await startDay(true);
   }
 
@@ -834,7 +837,7 @@
       else { await narr(`It's the best thing you've eaten in weeks. Two days later a man you've never met mentions you owe him for it.`); S.debt += 3; adj('mind', 2); hud(); }
     } },
     { if: function () { return A.ledger.canAsk(); }, fn: function () { return A.ledger.ask(); } },
-    { fn: async function () { await narr(`Shakedown. Everybody out on the tier in boxers while they toss the cells. Your mattress ends up on the floor with a boot print on it.`); adj('mind', -2); if (S.stats.heat >= 30) { await narr(`They spend a long time in yours.`); adj('heat', 3); } await A.ink.shakedown(); } },
+    { fn: async function () { await narr(`Shakedown. Everybody out on the tier in boxers while they toss the cells. Your mattress ends up on the floor with a boot print on it.`); adj('mind', -2); if (S.stats.heat >= 30) { await narr(`They spend a long time in yours.`); adj('heat', 3); } await A.crews.shakedown(); } },
     { fn: async function () {
       if (F().family) { await narr(`Mail call. Your name. Your sister's handwriting, three pages, a photo of the dog.`); adj('mind', 5); }
       else { await narr(`Mail call. You listen for your name all the way to the end of the bag.`); adj('mind', -3); }
@@ -851,7 +854,7 @@
       if (c === 'a') { await narr(`You hear Raymond's words come out of your mouth. He listens like you're somebody who knows.`); adj('mind', 3); adj('trust', 2); }
       else await narr(`He'll learn. Everybody does.`);
     } },
-    { if: function () { return S.day > 5; }, fn: async function () {
+    { if: function () { return S.day > 5 && !(A.crews.member() && Math.random() < 0.75); }, fn: async function () {
       await narr(`A man you don't know is sitting on your bunk with your locker open.`);
       const c = await choose([{ id: 'pay', t: `Let him take three soups and leave.`, if: S.inv.ramen >= 3 }, { id: 'talk', t: `"Wrong house. Everybody on this tier just watched you walk in."` }, { id: 'fight', t: `Shut the locker on his hand. (fight)` }]);
       if (c === 'pay') { item('ramen', -3); await narr(`He'll be back. You both know it.`); adj('rep', -4); }
@@ -1139,7 +1142,7 @@
     await fade(false);
     busy = false;
     if (resume) { objectives(); G.locked = false; toast('Save loaded', 'good'); return; }
-    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); });
+    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) await A.crews.morning(); objectives(); });
     if (endingShown) return;
     S.mid = true; save();
   }
@@ -1169,6 +1172,18 @@
       `You eat at Cutter's table. You hold what you're told to hold and stand where you're told to stand. You have protection, and you have learned exactly what it costs: every yes you'll ever have, paid in advance.`,
       `Raymond still nods to you across the dayroom. He doesn't push the stool out with his foot anymore.`,
       `You are safe. You are not yours.`]],
+    cuervos: ['A BIRD ON THE WIRE', [
+      `One year, and nothing gets inside the fence that you haven't touched, counted or heard about. There's a strip of green cloth on your wrist.`,
+      `You are useful, which in here is close to being safe. You know what happens to a bird when it stops being useful, because you've delivered the message yourself.`,
+      `At night you listen for the door. You used to listen for it because you were afraid of who was coming in. Now you listen because you know.`]],
+    deacons: ['THE LONG TABLE', [
+      `One year. Dinner is at five, and there's a place at the table that everybody knows is yours.`,
+      `Nobody at it sells anything, and nobody at it owes. Some of them pray. You still aren't sure that you do. You bow your head anyway, because the quiet is worth something.`,
+      `You found the only crew in the building that was more afraid of what it could become than of anyone else. It isn't freedom. On good nights, it's close enough to rest.`]],
+    bayou: ['LAST MAN LAUGHING', [
+      `One year. You have eleven stitches, four good stories and a chair at every dice game on the unit.`,
+      `The Boys are loud, and they love you, and any one of them would sell you for a carton on a bad day. You'd probably do the same. That's the joke, and everybody gets it.`,
+      `You laugh all the time now. It's the only thing in here that sounds the same as it did outside.`]],
     ledger: ['THE LEDGER', [
       `You made it through the first year, and you owe for every day of it.`,
       `The number never went down. It doesn't work like that. Your store bag goes straight from the window to the table; your sister's money has other men's names on it before it lands.`,
@@ -1260,6 +1275,7 @@
         return;
       }
     }
+    if (A.crews.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
     if (A.custody.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
     if (A.tickMission(dt)) { $('prompt').hidden = true; nearest = null; return; }
     if (waypoint && Math.abs((waypoint.y || 0) - p.y) < 1.5 && Math.hypot(waypoint.x - p.x, waypoint.z - p.z) < 2) { waypoint = null; objectives(); }
@@ -1283,6 +1299,8 @@
   $('todo').addEventListener('click', plan);
   function people() { if (busy || lock || A.mission || $('hud').hidden) return; run(function () { return A.ledger.show(); }); }
   $('people').addEventListener('click', people);
+  function crews() { if (busy || lock || A.mission || $('hud').hidden) return; run(function () { return A.crews.show(); }); }
+  $('crews').addEventListener('click', crews);
 
   G.onKey = function (e) {
     if (e.repeat) return;
@@ -1296,6 +1314,7 @@
     if (e.code === 'KeyE' || e.code === 'Enter') interact();
     if (e.code === 'KeyT') plan();
     if (e.code === 'KeyP') people();
+    if (e.code === 'KeyC') crews();
   };
   let muted = false;
   $('mute').addEventListener('click', function () { muted = !muted; G.setMuted(muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; });
@@ -1307,7 +1326,7 @@
     if (!saved) { $('title').hidden = true; $('end').hidden = true; who = await G.creator(null); if (!who) { $('title').hidden = false; G.setLook(null); return; } }
     $('title').hidden = true; $('end').hidden = true; endingShown = false;
     S = saved || newState(); G.S = S;
-    if (!S.skill) S.skill = { str: 5, wind: 5 }; if (who) S.me = who; if (!S.me) S.me = JSON.parse(JSON.stringify(G.DEFAULT_ME)); G.setLook(S.me.look); A.ink.wear(); curDef = null;
+    if (!S.skill) S.skill = { str: 5, wind: 5 }; if (who) S.me = who; if (!S.me) S.me = JSON.parse(JSON.stringify(G.DEFAULT_ME)); G.setLook(S.me.look); A.ink.wear(); A.crews.dress(); curDef = null;
     if (!saved) {
       await fade(true);
       await prose([

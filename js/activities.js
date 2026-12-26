@@ -439,7 +439,7 @@
     const Lg = A.ledger = G.Ledger(x, A);
     A.talkWalker = async function (w) {
       Lg.meet(w.lk);
-      if (w.guard) { if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; Lg.trust(w.lk, S().stats.heat < 30 ? 2 : -1, true); } await say(w.name, pick([`Keep moving.`, `Shirt tucked in, Reed.`, `You got somewhere to be? Then be there.`])); return; }
+      if (w.guard) { if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; Lg.trust(w.lk, S().stats.heat < 30 ? 2 : -1, true); } await say(w.name, pick([`Keep moving.`, `Shirt tucked in, Reed.`, `You got somewhere to be? Then be there.`])); await A.crews.officer(w.name); return; }
       await say(w.name, pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
       const c = await choose([
         { id: 'chat', t: 'Pass some time' },
@@ -487,7 +487,7 @@
     };
     A.night = function () { adj('mind', -2); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
 
-    A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
+    A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
     // ------------------------------------------------------------ planner
     A.planner = async function () {
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);

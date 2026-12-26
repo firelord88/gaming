@@ -108,7 +108,6 @@
         if (!clean && Math.random() < 0.16) { await narr(`${who}'s arm swells up twice its size, and he tells the infirmary line exactly whose needle it was.`); adj('trust', -6); adj('heat', 4); }
       });
     };
-    I.shakedown = async function () { const s = st(); if (!s.kit || Math.random() > 0.4) return; s.kit = false; await narr(`They find the kit. Of course they find the kit.`); A.custody.case('Tattoo contraband', 2); };
     return I;
   };
 })();

@@ -50,7 +50,7 @@ button:focus-visible{outline:2px solid var(--sodium);outline-offset:2px}
 #objlist li.done{text-decoration:line-through;opacity:.55}
 #skills{font-size:12px;color:var(--dim);letter-spacing:.04em}
 #todo{pointer-events:auto;display:block;width:100%;margin-top:8px;padding:9px 0;background:var(--sodium);color:#17150d;border:0;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:14px}
-#people{pointer-events:auto;display:block;width:100%;margin-top:6px;padding:8px 0;background:none;color:var(--issue);border:1px solid var(--rule);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+#people,#crews{pointer-events:auto;display:block;width:100%;margin-top:6px;padding:8px 0;background:none;color:var(--issue);border:1px solid var(--rule);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
 .ledger h4{margin:14px 0 4px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--sodium)}
 .debt{display:grid;grid-template-columns:1fr auto 92px;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:16px}.debt em{font-style:normal;color:var(--dim);text-align:right;font-size:14px}.debt.late em{color:#e8867e}
 .man{padding:9px 0;border-bottom:1px solid var(--rule)}.man>b{font-size:17px;letter-spacing:.03em}.man>small{display:block;color:var(--dim);font-family:var(--prose);font-size:13px;margin-bottom:3px}
@@ -219,6 +219,7 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
 #game.chs .sheet{width:min(520px,100%)}.c-bd{display:grid;grid-template-columns:repeat(8,1fr);border:6px solid #3a2b1e;width:min(100%,62vh);margin:6px auto}.c-sq{position:relative;aspect-ratio:1;border:0;padding:0;background:#d9c7a2;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,min(8.4vw,6vh),44px);line-height:1}.c-sq.dk{background:#8c6b48}.c-sq.last{box-shadow:inset 0 0 0 99px rgba(242,193,78,.3)}.c-sq.sel{box-shadow:inset 0 0 0 99px rgba(242,193,78,.65)}.c-sq.chk{box-shadow:inset 0 0 0 99px rgba(200,55,45,.6)}.c-sq.to::after{content:"";width:28%;aspect-ratio:1;border-radius:50%;background:rgba(20,30,20,.5)}.c-sq.hit{outline:4px solid rgba(200,55,45,.9);outline-offset:-4px}.c-sq .w{color:#fbf6e8;-webkit-text-stroke:1px #2a2219;text-shadow:0 1px 1px #000}.c-sq .b{color:#1b1a19;text-shadow:0 0 1px #fff6}.c-lost{margin-left:auto;font-size:16px;letter-spacing:-1px}.c-lost .w{color:#f4eedb;margin-right:8px}.c-lost .b{color:#9aa2a6}
 #game.flash .sheet{width:min(720px,100%)}.flashes{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px;margin:8px 0 12px}.fl{background:#ece7d8;color:#1d1a12;border:2px solid transparent;padding:10px;font-weight:600;font-size:15px}.fl:hover{border-color:var(--sodium)}.fl svg{display:block;width:100%;aspect-ratio:1}.fl polyline{fill:none;stroke:#1c2634;stroke-width:.018;stroke-linecap:round;stroke-linejoin:round}#game.trace .sheet{width:min(520px,100%)}.skin{display:block;width:min(100%,58vh);margin:0 auto 10px;touch-action:none;cursor:crosshair}.skin.hid{filter:brightness(.18)}
 @media (max-width:640px){.s-seat{min-height:92px}.s-tab .pc,.slot{--w:42px;width:42px}.s-hand{flex-wrap:wrap;row-gap:4px;padding-left:18px}.bone{width:38px}.d-his span{width:16px}}
+.man.crew{border-left:5px solid #888;padding-left:10px}.war{background:var(--alarm);color:#fff;font-weight:700;padding:7px 10px;margin:4px 0}.stash .tile{opacity:.55}.stash .tile.on{opacity:1}
 .stars{color:var(--sodium);font-size:30px;margin:0 0 6px;letter-spacing:.1em}.slipt{background:#ece7d8;color:#1d1a12;padding:10px 14px;margin:10px 0}.slipt div{display:flex;justify-content:space-between;padding:3px 0}.slipt .tot{border-top:2px solid #1d1a12;font-size:21px;font-weight:700;margin-top:4px}.raise{color:#a9d39a!important;font-weight:600}.g-line.dim{color:var(--dim)}.how{margin:8px 0;padding-left:22px;line-height:1.5}
 @media (max-width:640px){.rail{display:flex;overflow-x:auto;min-height:0}.tkt{flex:0 0 142px}.range{grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.stn svg{max-height:56px}.stn{padding:4px 6px}.gauge{margin-top:3px}#game.cook h3{font-size:19px}#game.cook .j-head{margin-bottom:4px}.it{padding:3px 6px}.serve{padding:6px}.cook .tool{padding:10px 2px}.j-bar{grid-template-columns:repeat(4,1fr);gap:5px}.tool{padding:12px 2px;font-size:15px}#game.work{padding:calc(6px + env(safe-area-inset-top,0px)) 6px calc(6px + env(safe-area-inset-bottom,0px))}#game.work .sheet{padding:10px}.b-n{min-width:0;font-size:14px}.board{padding:6px 8px;gap:8px}.j-head>span:first-child{display:none}.j-note{text-align:left;font-size:16px}.belt i{width:22px}}
 @media (prefers-reduced-motion:reduce){.bub circle,.spin,.stn.stir .spoon{animation:none}.flip,.piece svg{transition:none}}
@@ -271,6 +272,7 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
       <ul id="objlist"></ul>
       <button id="todo" type="button">Things to do</button>
       <button id="people" type="button">People and debts</button>
+      <button id="crews" type="button">Crews and contraband</button>
       <button id="save" type="button">Save game</button> &nbsp; <button id="mute" type="button">Sound on</button> &nbsp; <button id="cheats" type="button">Cheats</button>
     </div>
   </div>
@@ -345,7 +347,7 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
         <button id="new" class="btn" type="button">New sentence</button>
         <button id="cont" class="btn ghost" type="button" hidden>Continue</button>
       </div>
-      <p class="fine">Keyboard: WASD walk · drag mouse or ←/→ to look · Shift run · E interact · number keys choose · T things to do · P people and debts.<br>Fighting: WASD circle · J jab · K cross · U hook · I body · hold L to block · Space dodge.<br>Touch: drag the left side to walk, the right side to look, tap the yellow prompt.<br>Your game saves automatically after every conversation; use Continue to come back.<br>A work of fiction for adults. Contains prison violence, coercion and mature themes.</p>
+      <p class="fine">Keyboard: WASD walk · drag mouse or ←/→ to look · Shift run · E interact · number keys choose · T things to do · P people and debts · C crews.<br>Fighting: WASD circle · J jab · K cross · U hook · I body · hold L to block · Space dodge.<br>Touch: drag the left side to walk, the right side to look, tap the yellow prompt.<br>Your game saves automatically after every conversation; use Continue to come back.<br>A work of fiction for adults. Contains prison violence, coercion and mature themes.</p>
     </div>
   </div>
 
@@ -371,7 +373,7 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
 /* Loads the game in order and shows progress. The earlier version of the game lives in classic/. */
 (function () {
   var load = document.getElementById('load'), bar = document.getElementById('load-bar'), total = 0, done = 0, over = false; window.LS_LOOK = 'new';
-  var list = [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/art.js', 1], ['js/props.js', 1], ['js/creator.js', 1], ['js/games.js', 1], ['js/ink.js', 1], ['js/fight.js', 1], ['js/jobs.js', 1], ['js/custody.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 4]];
+  var list = [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/art.js', 1], ['js/props.js', 1], ['js/creator.js', 1], ['js/games.js', 1], ['js/ink.js', 1], ['js/crews.js', 1], ['js/fight.js', 1], ['js/jobs.js', 1], ['js/custody.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 4]];
   list.forEach(function (l) { total += l[1]; });
   var finish = function () { load.classList.add('off'); setTimeout(function () { load.hidden = true; }, 500); };
   var fail = function (why) { if (over) return; over = true; console.warn('could not start:', why); document.getElementById('load-msg').textContent = 'The game could not start on this device. Refresh the page, or try the Classic version.'; };

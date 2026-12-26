@@ -55,7 +55,7 @@
       else if (c.lv === 'G5' && clean >= 8) go('G4', `Eight clean days. Classification bumps you to G4. Fields in the morning, dayroom after one.`);
       else if (c.lv === 'G4' && clean >= 8) go('G3', `Your name is on the move sheet: G3, back to A-Block. Raymond kept your bunk. He won't say how.`);
       else if (c.lv === 'G3' && clean >= 12) go('G2', `Twelve days without a case. Your card says G2 now. Nothing changes today. It's the direction that matters.`);
-      else if (c.lv === 'G2' && clean >= 20 && S().stats.trust >= 35) go('G1', `"Reed, get your property." G1. The dorm: eighty men, no bars, and a dayroom you can walk into whenever you like. Sign out before you go anywhere.`);
+      else if (c.lv === 'G2' && clean >= 20 && S().stats.trust >= 35 && (!A.crews.member() || A.crews.member() === 'deacons')) go('G1', `"Reed, get your property." G1. The dorm: eighty men, no bars, and a dayroom you can walk into whenever you like. Sign out before you go anywhere.`);
       const due = c.ssi.filter(function (q) { return q.d <= d; }); c.ssi = c.ssi.filter(function (q) { return q.d > d; }); due.forEach(function (q) { x.item('ramen', q.n); x.toast('Junebug brought back ' + q.n + ' soups', 'good'); });
       return msg;
     };
@@ -90,7 +90,7 @@
       const h = await A.meter({ title: 'YOUR ROW', tip: 'Swing with the line. Press in the yellow.', label: 'Swing', tries: 12, zone: 0.25, speed: 2.7, good: 'Clean chop.', bad: 'The boss saw that.' });
       const s = S(); s.done.fields = true; s.ap = 3; x.light(); A.skill('str', 1.2 * h / 12); A.skill('wind', 1.2 * h / 12); adj('health', h >= 8 ? -1 : -3);
       await narr(h >= 9 ? `You keep up with the lead row. Somebody hands you the water first.` : h >= 5 ? `By eleven your hands have opened up. You finish.` : `You fall behind the line, and the whole squad waits on you in the sun. They'll remember.`); if (h >= 9) adj('rep', 2); if (h < 5) { adj('rep', -2); adj('heat', 3); }
-      await narr(`Noon. Strip, search, count, and back to B-Block. Your door won't open again until they roll it.`); C.enter(true); x.objectives();
+      await A.crews.field(); await narr(`Noon. Strip, search, count, and back to B-Block. Your door won't open again until they roll it.`); C.enter(true); x.objectives();
     };
 
     // ------------------------------------------------- counts and gates
@@ -257,7 +257,7 @@
       if (l === 'G4') return S().done.fields ? [['Eat a tray', -33, -17, !S().done.ate], ['Bishop\'s table: dominoes, spades, chess, cards', -43, -22.5], ['Watch television', -38, -40], ['Call home ($3)', -30.9, -13.4], ['Shower', -45.73, -41], ['Slip into Lefty\'s cell for a tattoo (when the doors roll)', -53.6, -39], ['Slip into Rook\'s cell for chess (when the doors roll)', -22.4, -33]].concat(own) : [['Work your row', 0, 37]];
       if (C.locked()) return [['The cell door: eat, talk, fish, act up', h.door.x, h.door.z]].concat(own);
       const more = [['Marcus\'s table: dominoes, spades, chess, cards', 24, -13.9, l === 'G1'], ['Take a shower', -7.73, -41, l !== 'G1' && !S().done.shower], ['See the nurse', -53.9, 0.6, !S().done.nurse], ['Visit with your sister', -59, 6.7, !S().done.visit && [1, 2].indexOf((S().day + 4) % 7) >= 0 && !!S().flags.family], ['Barber', 52, 8], ['Work: SSI porter on B-Block (pays cash)', -38, -11, A.jobs.can()]];
-      return list.filter(function (q) { return q[0] !== 'Your bunk' && q[0] !== 'Desk and locker'; }).concat(more, own);
+      return A.crews.places().concat(list).filter(function (q) { return q[0] !== 'Your bunk' && q[0] !== 'Desk and locker'; }).concat(more, own);
     };
     C.debug = { count: function () { return count; }, setCount: function (t) { count = { t: t, said: false }; }, roll: function () { return roll; }, where: where };
     return C;
