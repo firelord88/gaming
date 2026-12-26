@@ -63,6 +63,30 @@ window.LSPeople = function (T, opt) {
     const m = Math.max(0.004, sum / Math.max(1, k)); pick.forEach(function (i) { const l = Math.min(2.2, (c.getX(i) + c.getY(i) + c.getZ(i)) / 3 / m); c.setXYZ(i, to[0] * l, to[1] * l, to[2] * l); }); c.needsUpdate = true; return n;
   }
 
+  // ---- tattoos: drawn into a private copy of the skin picture, mapped through the body's own texture layout
+  P.ink = function (c, list, strokes) {
+    const mesh = c.meshes.find(function (m, i) { return c.d.meshes[i].m === 'skin'; }), mat = mesh.material, base = skinTex[c.d.skin].image, d = defs.player, g = geo(d)[0].g; // every body shares one texture layout, so it is measured on the most detailed one
+     if (!base) return;
+    if (!c.plain) c.plain = mat.map; if (c.inkTex) { c.inkTex.dispose(); c.inkTex = null; } const show = list.filter(function (a) { return a.slot !== 'chest'; }); if (!show.length) { mat.map = c.plain; mat.needsUpdate = true; return; }
+    const W = base.width, H = base.height, k = document.createElement('canvas'); k.width = W; k.height = H; const x = k.getContext('2d'); x.drawImage(base, 0, 0); x.lineCap = x.lineJoin = 'round';
+    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, J = function (b) { return V(d.j[B[b]]); };
+    show.forEach(function (a) {
+      const s = a.slot.slice(-1), side = s === 'L' ? 0 : 2; let at, out, up, size;
+      if (a.slot === 'neck') { at = J('neck').lerp(J('head'), 0.45); out = new T.Vector3(1, 0, 0.12).normalize(); up = new T.Vector3(0, 1, 0); size = 0.066; }
+      else { const h = J('hand' + s), f3 = J('fa3' + s), fa = f3.clone().sub(h).normalize(); out = V(d.fx[side]).cross(fa).normalize().negate(); if (a.slot.slice(0, 3) === 'arm') { const e = J('fore' + s); at = e.clone().lerp(h, 0.52); up = e.clone().sub(h).normalize(); size = 0.1; } else { at = h.clone().lerp(f3, 0.58); up = fa.clone().negate(); size = 0.056; } }
+      out.addScaledVector(up, -out.dot(up)).normalize(); const right = up.clone().cross(out).normalize();
+      // nearest skin in that direction, then a straight-line fit from inches on the body to the picture
+      let best = -1, bv = -1e9; const q = new T.Vector3(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).sub(at); const r = Math.hypot(q.dot(up), q.dot(right)), o = q.dot(out); if (r < 0.022 && o > 0 && o < 0.12 && o - r > bv) { bv = o - r; best = i; } } if (best < 0) return;
+      const u0 = u.getX(best), v0 = u.getY(best), M = [0, 0, 0, 0, 0, 0, 0, 0, 0], R1 = [0, 0, 0], R2 = [0, 0, 0]; let cnt = 0;
+      for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).sub(at); const X = q.dot(right), Y = q.dot(up), o = q.dot(out); if (o < 0 || o > 0.12 || Math.abs(X) > size * 0.55 || Math.abs(Y) > size * 0.62) continue; if (n.getX(i) * out.x + n.getY(i) * out.y + n.getZ(i) * out.z < 0.25) continue; const U = u.getX(i) - u0, Q = u.getY(i) - v0; if (Math.hypot(U, Q) > 0.09) continue; const r = [1, X, Y]; for (let y = 0; y < 3; y++) { for (let z = 0; z < 3; z++) M[y * 3 + z] += r[y] * r[z]; R1[y] += r[y] * U; R2[y] += r[y] * Q; } cnt++; }
+      if (cnt < 5) return; const inv = new T.Matrix3().set(M[0], M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8]).invert().elements, sol = function (r) { return [0, 1, 2].map(function (i) { return inv[i] * r[0] + inv[i + 3] * r[1] + inv[i + 6] * r[2]; }); }, A1 = sol(R1), A2 = sol(R2);
+      const ppm = Math.hypot(A1[1] * W, A2[1] * H) * 0.5 + Math.hypot(A1[2] * W, A2[2] * H) * 0.5;
+      const wob = (1 - (a.q == null ? 0.9 : a.q)) * 0.05, dark = c.d.tint[0] < 0.7 || /african/.test(c.d.skin), rot = a.slot.slice(0, 3) === 'arm' && a.k === 'name'; let sd = 7; const rn = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647 - 0.5; };
+      [[3.1, dark ? 'rgba(6,8,14,.35)' : 'rgba(30,44,66,.3)'], [1.7, dark ? 'rgba(4,5,9,.9)' : 'rgba(22,30,44,.86)']].forEach(function (st) { x.lineWidth = Math.max(st[0] * 0.55, st[0] * ppm * size * 0.011); x.strokeStyle = st[1]; strokes(a.k, a.t).forEach(function (l) { x.beginPath(); l.forEach(function (z, i) { let X = (z[0] - 0.5 + rn() * wob) * size, Y = (0.5 - z[1] + rn() * wob) * size; if (rot) { const w = X; X = Y; Y = -w; } const U = u0 + A1[0] + A1[1] * X + A1[2] * Y, Q = v0 + A2[0] + A2[1] * X + A2[2] * Y; x[i ? 'lineTo' : 'moveTo'](U * W, Q * H); }); x.stroke(); }); });
+    });
+    const t = new T.CanvasTexture(k); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = c.plain.anisotropy; t.wrapS = c.plain.wrapS; t.wrapT = c.plain.wrapT; c.inkTex = t; mat.map = t; mat.needsUpdate = true;
+  };
+
   // ------------------------------------------------------------ character
   const V = function (a) { return new T.Vector3(a[0], a[1], a[2]); }, DOWN = new T.Vector3(0, -1, 0);
   P.make = function (id, scale, look) {
@@ -72,7 +96,7 @@ window.LSPeople = function (T, opt) {
     root.updateMatrixWorld(true);
     const sk = new T.Skeleton(bones), meshes = [];
     geo(d).forEach(function (e) {
-      const mat = e.m === 'skin' ? look ? toned(d, look.tone) : skinMat(d) : e.m === 'detail' ? detail : clothMat(e.m.slice(6));
+      const mat = e.m === 'skin' ? look ? toned(d, look.tone) : id === 'player' ? toned(d, 1) : skinMat(d) : e.m === 'detail' ? detail : clothMat(e.m.slice(6));
       const m = new T.SkinnedMesh(look && e.m === 'detail' ? dyed(d, e.g, look.hair) : e.g, mat); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = e.g.boundingSphere;
       root.add(m); m.bind(sk, new T.Matrix4()); meshes.push(m);
     });

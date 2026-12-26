@@ -48,6 +48,7 @@
     w29: { n: 'Officer Dunn', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'The dorm desk. Writes down where you go.' },
     w30: { n: 'Sergeant Mackey', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'Seg. Runs the extraction team.' },
     w31: { n: 'Officer Lopez', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'The yard fence.' },
+    w32: { n: 'Paint', rel: 82, tem: 25, t: 20, bio: 'A-Block, second tier. Tattoos. Drew cartoons for a living once.' },
   };
   const GOODS = {
     ramen: { n: 'Soups', one: 'soup', many: 'soups', v: 1, step: 1 }, cash: { n: 'Cash', v: 1, step: 5 },

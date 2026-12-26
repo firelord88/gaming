@@ -28,10 +28,15 @@ Your level decides your day. Cases move you down, clean time moves you up, and 1
 - **G5 / seg** — in the cell all day. Eat through the slot, talk through the vent, fish a line to other cells, use the SSI
   to move things, work out, or act up until a team in helmets comes through the door.
 
-Officers walk set rounds on the floor and the tiers.
+Officers walk set rounds on the floor and the tiers. The stairs by the officer station climb to both upper tiers, and
+catwalks at the back join the two sides.
 
 ### Every day
 
+- **Table games** — dominoes (Fives, first to 50), partner spades (three hands or 150) and full-rules chess, at Dee's,
+  Bishop's or Marcus's table, all for stakes or for nothing.
+- **Tattoos** — see Paint on A-Block's second tier or Lefty on B-Block. Pick a design and a spot, and it stays on your
+  skin. After your first, buy a kit, practice, and take customers at your desk: trace the stencil and hide it from officers.
 - **Cards** — twenty-one, five-card draw and high card, betting soups, coffee, tuna, soap or stamps.
   With an empty locker you can bet a favor, your fists, or credit instead.
 - **Fights** — the camera locks behind Stefan and a circle of inmates closes around both men. Circle, block, dodge
@@ -87,6 +92,8 @@ Progress autosaves after every conversation (localStorage); there is also a Save
 - `js/people.js` — character loading and animation
 - `js/custody.js` — custody levels, counts, sign-outs, G4 door rolls, G5 and seg cell life
 - `js/creator.js` — character creator
+- `js/games.js` — dominoes, spades and the chess engine
+- `js/ink.js` — tattoo designs, the needle, customers
 - `classic/` — the earlier game, complete and separate
 - `assets/` — packed characters, textures, skies and props
 - `tools/` — the scripts that build `assets/` from the source data

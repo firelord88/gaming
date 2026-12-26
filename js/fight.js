@@ -74,11 +74,11 @@
     A.fight = async function (o, opt) {
       opt = opt || {}; x.closeDialog(); $('game').hidden = $('prompt').hidden = true; G.gameKey = null;
       const p = G.player, c = o.c, ar = arena(), sk = S().skill, cam = G.cam, keepDist = cam.dist, fade = $('fade');
-      const back = { px: p.x, pz: p.z, x: c.x, z: c.z, rot: c.rot, pose: c.pose, vis: c.g.visible, frozen: c.frozen, y: c.y, on: c.on }, team = !!opt.team, INNER = team ? 1.45 : 2.2; c.y = 0; if (c.on != null) c.on = true; if (team) riot(c, true);
+      const back = { px: p.x, pz: p.z, py: p.y, x: c.x, z: c.z, rot: c.rot, pose: c.pose, vis: c.g.visible, frozen: c.frozen, y: c.y, on: c.on }, team = !!opt.team, INNER = team ? 1.45 : 2.2; c.y = 0; if (c.on != null) c.on = true; if (team) riot(c, true);
       fade.classList.add('on'); await x.sleep(520);
       const ring = gather(c, ar, team, team ? 2.3 : RING), cops = (team ? [] : G.walkers.filter(function (w) { return w.guard && w !== c; }).slice(0, 2)).map(function (w) { return { c: w, x: w.x, z: w.z, rot: w.rot, vis: w.g.visible, frozen: w.frozen }; });
       cops.forEach(function (g) { g.c.frozen = true; g.c.g.visible = false; });
-      c.walkTo = null; c.frozen = true; c.pose = p.c.pose = 'stand'; c.g.visible = true;
+      p.y = 0; c.walkTo = null; c.frozen = true; c.pose = p.c.pose = 'stand'; c.g.visible = true;
       const a0 = rnd(0, 6.28); p.x = ar[0] - Math.sin(a0) * 1.1; p.z = ar[1] - Math.cos(a0) * 1.1; c.x = ar[0] + Math.sin(a0) * 1.1; c.z = ar[1] + Math.cos(a0) * 1.1; p.rot = a0; c.rot = a0 + Math.PI;
       const pf = function () { return { p: 0, w: 0, h: 0, d: 0, b: 0, s: 0, side: 0, mv: 'jab', fw: 0, lt: 0, tired: 0 }; }, mf = p.c.fight = pf(), hf = c.fight = pf();
       const maxMe = 45 + S().stats.health * 0.55 + sk.str * 0.4;
@@ -220,7 +220,7 @@
       x.closeDialog(); fade.classList.add('on'); await x.sleep(420);
       G.updates.splice(G.updates.indexOf(after), 1); crowdOff(); A.bout = null; p.c.fight = c.fight = null; cam.dist = keepDist; cam.pitch = 0.2;
       c.x = back.x; c.z = back.z; c.rot = back.rot; c.pose = back.pose; c.g.visible = back.vis; c.y = back.y; if (back.on != null) c.on = back.on; riot(c, false); c.frozen = back.frozen; if ('tx' in c) { c.tx = c.x; c.tz = c.z; c.wait = 2; } scatter(ring); cops.forEach(function (g) { g.c.x = g.x; g.c.z = g.z; g.c.rot = g.rot; g.c.g.visible = g.vis; g.c.frozen = g.frozen; });
-      p.x = back.px; p.z = back.pz; p.rot = Math.atan2(c.x - p.x, c.z - p.z); cam.yaw = p.rot + Math.PI; fade.classList.remove('on');
+      p.x = back.px; p.z = back.pz; p.y = back.py; p.rot = Math.atan2(c.x - p.x, c.z - p.z); cam.yaw = p.rot + Math.PI; fade.classList.remove('on');
       return res;
     };
   };

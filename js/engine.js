@@ -342,8 +342,8 @@
       [0, 3.2].forEach(function (U) {
         box(6.5, 0.25, 29.6, s * 14.75, 3.2 + U, -27.25, 'slab', { r: 0 }); addCollider(s * 14.75, 3.2 + U, -27, 6.5, 0.25, 30);
         box(0.1, 0.3, 29.5, s * 11.47, 3.17 + U, -27.25, 'metal', { c: COL.yellow }); box(0.04, 0.12, 29.5, s * 11.5, 3.45 + U, -27.25, 'metal', { c: COL.bar });
-        [3.8, 4.12, 4.45].forEach(function (y, i) { pipe([s * 11.5, y + U, -42], [s * 11.5, y + U, -12.5], i === 2 ? 0.032 : 0.018, 'metal', COL.bar, 8); });
-        for (let i = 0; i <= 15; i++) pipe([s * 11.5, 3.45 + U, -42 + i * 1.96], [s * 11.5, 4.45 + U, -42 + i * 1.96], 0.026, 'metal', COL.bar, 6);
+        const zE = s < 0 ? -15 : -12.5; [3.8, 4.12, 4.45].forEach(function (y, i) { pipe([s * 11.5, y + U, -40.6], [s * 11.5, y + U, zE], i === 2 ? 0.032 : 0.018, 'metal', COL.bar, 8); });
+        for (let i = 0; i <= 13; i++) { const z = -40.6 + i * (zE + 40.6) / 13; pipe([s * 11.5, 3.45 + U, z], [s * 11.5, 4.45 + U, z], 0.026, 'metal', COL.bar, 6); }
         for (let i = 0; i <= 5; i++) box(0.12, 2.95, 0.12, s * 11.62, 3.45 + U, Math.min(-12.7, Math.max(-41.8, -42 + i * 6)), 'metal', { c: COL.trim, r: 0 });
       });
       for (let i = 0; i <= 5; i++) { const z = Math.min(-12.7, Math.max(-41.8, -42 + i * 6)); box(0.24, 3.2, 0.24, s * 11.62, 0, z, 'paint', { c: 0xf0f0f0, r: 0.03 }); box(0.4, 0.12, 0.4, s * 11.62, 0, z, 'matte', { c: 0x2c3134 }); }
@@ -359,7 +359,10 @@
 doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
         // upper tier cell: closed bars, back wall, bunk silhouettes
         [0, 3.2].forEach(function (U) {
-          barRun(xf, z0 + 0.1, xf, z0 + 5.9, 3.45 + U, 2.9); box(0.1, 3, 5.9, s * 17.9, 3.45 + U, zc, 'block', { c: 0x8d8a82, r: 0 }); if (k > 0) box(5, 3, 0.2, s * 15.5, 3.45 + U, z0, 'block', { r: 0 });
+          const open = B.k === 'A' && s < 0 && k === 1 && !U; // the tattoo man's cell
+          if (open) { barRun(xf, z0 + 0.1, xf, zc - 0.75, 3.45, 2.9); barRun(xf, zc + 0.75, xf, z0 + 5.9, 3.45, 2.9); barRun(xf, zc - 0.75, xf, zc + 0.75, 5.7, 0.65); [-1, 1].forEach(function (q) { addCollider(xf, 3.45, zc + q * 1.87, 0.16, 2.9, 2.25); }); addCollider(s * 15.5, 3.45, z0, 5, 2.9, 0.25); addCollider(s * 15.5, 3.45, z0 + 6, 5, 2.9, 0.25); addCollider(s * 17.2, 3.45, z0 + 1.35, 1.1, 1.8, 2.2); plane(4.9, 5.8, s * 15.5, 3.47, zc, 'floor', 0xd9d6cc); box(0.6, 0.75, 1.1, s * 17.5, 3.45, z0 + 4, 'metal', { c: COL.trim }); addCollider(s * 17.5, 3.45, z0 + 4, 0.7, 1, 1.2); [[0, 0x2f4d8a], [0.2, 0x1d1f22], [0.4, 0x7a2e2e]].forEach(function (q) { cyl(0.035, 0.1, s * 17.5, 4.2, z0 + 3.75 + q[0], 'gloss', { c: q[1] }); }); for (let i = 0; i < 14; i++) { const q = new T.PlaneGeometry(0.22, 0.28); move(q, s * 17.83, 4.7 + (i % 3) * 0.33, z0 + 2.7 + Math.floor(i / 3) * 0.34, 0, -s * Math.PI / 2, (rnd() - 0.5) * 0.1); put(q, 'matte', [0xe9e2cf, 0xded4ba, 0xf0ebdc][i % 3], { noShadow: true }); } }
+          else { barRun(xf, z0 + 0.1, xf, z0 + 5.9, 3.45 + U, 2.9); addCollider(xf, 3.45 + U, zc, 0.16, 2.9, 6); }
+          box(0.1, 3, 5.9, s * 17.9, 3.45 + U, zc, 'block', { c: 0x8d8a82, r: 0 }); if (k > 0) box(5, 3, 0.2, s * 15.5, 3.45 + U, z0, 'block', { r: 0 });
           box(1, 0.16, 2.1, s * 17.2, 3.9 + U, z0 + 1.35, 'cloth', { c: 0x79836f }); box(1, 0.16, 2.1, s * 17.2, 4.95 + U, z0 + 1.35, 'cloth', { c: 0x8a8577 }); box(0.45, 0.9, 0.4, s * 17.6, 3.45 + U, z0 + 5.4, 'steel', { c: 0x8d969a }); box(0.09, 0.26, 0.2, xf, 4.4 + U, zc + 0.8, 'metal', { c: 0x9a7f3c });
         });
         // ---- cell
@@ -387,12 +390,12 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
     });
     // dayroom
     [[-5, -34], [5, -34], [-5, -24], [5, -24]].forEach(function (p) { table(p[0], p[1]); });
-    box(2.3, 0.06, 0.5, 0, 3.0, -41.75, 'metal', { c: COL.dark }); [-0.9, 0.9].forEach(function (o) { pipe([o, 2.55, -41.98], [o, 3, -41.55], 0.02, 'metal', COL.dark); });
-    box(2.2, 1.3, 0.1, 0, 3.1, -41.7, 'gloss', { c: COL.black, r: 0.03, seg: 2 });
+    box(2.3, 0.06, 0.5, 0, 1.6, -41.75, 'metal', { c: COL.dark }); [-0.9, 0.9].forEach(function (o) { pipe([o, 1.15, -41.98], [o, 1.6, -41.55], 0.02, 'metal', COL.dark); });
+    box(2.2, 1.3, 0.1, 0, 1.7, -41.7, 'gloss', { c: COL.black, r: 0.03, seg: 2 });
     { // television picture
       const k = mk2d(256, 144), x = k[1], g = x.createLinearGradient(0, 0, 0, 144); g.addColorStop(0, '#5f8fc0'); g.addColorStop(0.6, '#c7b98f'); g.addColorStop(0.61, '#4f7a44'); g.addColorStop(1, '#335a30'); x.fillStyle = g; x.fillRect(0, 0, 256, 144);
       x.fillStyle = '#e9e4d8'; for (let i = 0; i < 7; i++) { x.fillRect(20 + i * 33, 86 + (i % 3) * 14, 7, 17); x.fillStyle = i % 2 ? '#8e2f2b' : '#e9e4d8'; } x.fillStyle = 'rgba(12,16,28,.85)'; x.fillRect(0, 120, 256, 24); x.fillStyle = '#fff'; x.font = '700 15px Arial'; x.fillText('4TH QTR   HOU 21   DAL 24', 12, 137);
-      const m = new T.Mesh(new T.PlaneGeometry(2.04, 1.15), new T.MeshBasicMaterial({ map: canvasTex(k[0]) })); m.position.set(OX, 3.75, -41.645); world.add(m); halo(0, 3.75, -41.5, 3, true);
+      const m = new T.Mesh(new T.PlaneGeometry(2.04, 1.15), new T.MeshBasicMaterial({ map: canvasTex(k[0]) })); m.position.set(OX, 2.35, -41.645); world.add(m); halo(0, 2.35, -41.5, 3, true);
     }
     for (let i = 0; i < 3; i++) prop('korean_public_payphone_01', 6 + i * 1.1, 1.05, -12.63, Math.PI, 0.9), box(0.04, 1.5, 0.55, 6.55 + i * 1.1, 0.75, -12.78, 'steel', { c: 0x8d969a });
     prop('metal_office_desk', -6, 0, -14.2, Math.PI, 1.08); addCollider(-6, 0, -14.2, 2.2, 1.05, 0.9); prop('Television_01', -5.4, 0.85, -14.2, Math.PI, 0.72); box(0.24, 0.02, 0.32, -6.2, 0.86, -14.2, 'matte', { c: 0xe2dcc9, ry: 0.2 }); box(0.23, 0.02, 0.3, -6.5, 0.86, -14.1, 'matte', { c: 0x7a3a30, ry: -0.3 });
@@ -402,7 +405,21 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
     prop('security_camera_01', -9.8, 5.9, -12.8, 2.6, 1.2); prop('security_camera_01', 9.8, 5.9, -41.7, -0.6, 1.2);
     for (let i = 0; i < 4; i++) { tubeLight(0, H - 0.9, -39 + i * 8, 3.6); tubeLight(-7.5, H - 0.9, -39 + i * 8, 2.4); tubeLight(7.5, H - 0.9, -39 + i * 8, 2.4); }
     // stairs to the tiers, and the shower stalls at the back
-    for (let i = 0; i < 14; i++) box(0.32, 0.05, 0.95, -7.2 - i * 0.31, 0.22 + i * 0.235, -13.15, 'metal', { c: 0x59636a, r: 0 }); [-12.66, -13.64].forEach(function (z) { pipe([-7.0, 0.1, z], [-11.45, 3.35, z], 0.05, 'metal', COL.trim); pipe([-7.0, 1.05, z], [-11.45, 4.3, z], 0.022, 'metal', COL.yellow); }); addCollider(-9.3, 0, -13.15, 4.3, 1.8, 1.1);
+[0, 3.45].forEach(function (y0, f) { // a switchback: up along the dayroom side, turn on the landing, back along the wall
+      const rise = f ? 1.6 : 1.725, step = function (x, y, z) { box(0.34, 0.05, 1.16, x, y - 0.05, z, 'metal', { c: 0x59636a, r: 0 }); box(0.04, 0.06, 1.16, x + (z < -13.7 ? -0.17 : 0.17), y - 0.055, z, 'metal', { c: COL.yellow, r: 0 }); };
+      for (let i = 0; i < 9; i++) { step(-11.23 + i * 0.345, y0 + (i + 1) * rise / 10, -14.38); step(-8.47 - i * 0.345, y0 + rise + (i + 1) * rise / 10, -13.12); }
+      box(1.4, 0.12, 2.5, -7.6, y0 + rise - 0.12, -13.72, 'metal', { c: 0x59636a, r: 0 }); [[-6.95, -14.92], [-6.95, -12.55], [-8.3, -14.92]].forEach(function (q) { box(0.1, y0 + rise, 0.1, q[0], 0, q[1], 'metal', { c: COL.trim, r: 0 }); });
+      const rail = function (a, b, y1, y2, z) { [0.5, 1].forEach(function (h, i) { pipe([a, y1 + h, z], [b, y2 + h, z], i ? 0.028 : 0.016, 'metal', i ? COL.yellow : COL.bar, 8); }); pipe([a, y1 - 0.08, z], [b, y2 - 0.08, z], 0.05, 'metal', COL.trim); [0, 0.5, 1].forEach(function (t) { const x = a + (b - a) * t, y = y1 + (y2 - y1) * t; pipe([x, y - 0.05, z], [x, y + 1, z], 0.02, 'metal', COL.bar, 6); }); };
+      rail(-11.35, -8.3, y0, y0 + rise, -14.96); rail(-11.35, -8.3, y0, y0 + rise, -13.78); rail(-8.3, -11.35, y0 + rise, y0 + rise * 2, -13.7); rail(-8.3, -6.95, y0 + rise, y0 + rise, -14.96); [0.5, 1].forEach(function (h) { pipe([-6.95, y0 + rise + h, -14.96], [-6.95, y0 + rise + h, -12.52], 0.025, 'metal', COL.yellow, 8); });
+    });
+    const guard = function (x, y0, z, w, h, d) { addCollider(x, y0, z, w, h, d); colliders[colliders.length - 1].noCam = true; }; // stops feet, not the camera
+    guard(-9.1, 0, -14.98, 4.4, 9, 0.08); guard(-9.8, 0, -13.75, 2.9, 9, 0.08); guard(-6.92, 0, -13.7, 0.08, 9, 2.6); guard(-11.3, 0, -13.1, 0.1, 1.2, 1.2); box(0.05, 1.1, 1.15, -11.3, 0, -13.1, 'metal', { c: COL.trim });
+    [3.45, 6.65].forEach(function (y, f) { // catwalk along the back joins the two sides; railings keep you on the tier
+      box(23.2, 0.2, 1.4, 0, y - 0.2, -41.3, 'slab', { r: 0 }); addCollider(0, y - 0.25, -41.3, 23, 0.2, 1.4); box(23, 0.25, 0.08, 0, y - 0.24, -40.58, 'metal', { c: COL.yellow }); [0.35, 0.67, 1].forEach(function (h, i) { pipe([-11.5, y + h, -40.6], [11.5, y + h, -40.6], i === 2 ? 0.032 : 0.018, 'metal', COL.bar, 8); }); for (let i = 0; i <= 12; i++) pipe([-11.5 + i * 1.917, y, -40.6], [-11.5 + i * 1.917, y + 1, -40.6], 0.024, 'metal', COL.bar, 6);
+      guard(0, y, -40.6, 23, 1.1, 0.08); guard(-11.5, y, -27.8, 0.08, 1.1, 25.6); guard(11.5, y, -26.5, 0.08, 1.1, 28.2); if (f) guard(-11.4, y, -14.38, 0.08, 1.1, 1.2);
+    });
+    { const ry = 6.65; [0.5, 1].forEach(function (h) { pipe([-11.4, ry + h, -14.98], [-11.4, ry + h, -13.78], 0.025, 'metal', COL.yellow, 8); }); }
+    sign('STAIRS', 1.1, 0.26, -11.36, 2.7, -14.4, -Math.PI / 2, { w: 256, h: 64, font: '700 44px' });
     for (let i = 0; i <= 3; i++) box(0.12, 1.9, 1.5, -9.9 + i * 1.45, 0, -41.2, 'block', { c: 0xd9e4e4, r: 0, collide: true }); for (let i = 0; i < 3; i++) { const x = -9.18 + i * 1.45; plane(1.3, 1.5, x, 0.035, -41.2, 'lino', 0xb9cdd0); pipe([x, 2.2, -41.95], [x, 2.2, -41.6], 0.018, 'steel', 0xb7bdbf); lathe([[0, 0.05], [0.03, 0.05], [0.07, 0], [0, 0]], x, 2.12, -41.6, 'steel', 0xb7bdbf, 14); }
     sign('SHOWERS', 1.3, 0.26, -7.7, 2.62, -41.96, 0, { w: 384, h: 80, font: '700 46px' });
     OX = 0; };
@@ -769,26 +786,27 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
   G.npcWalk = function (id, x, z, speed) { npcs[id].walkTo = { x: x, z: z, s: speed || 2.4 }; };
 
   // ambient population. 0-12 the men of A-Block, 13-14 yard officers, 15-19 B-Block, 20-22 the dorm, 23+ officers on rounds
-  const ZONES = { day: [-10, 10, -40, -14.5], yard: [-25, 25, -5, 27], bb: [-47, -29, -39, -15], dorm: [23, 41, -18, -13.5] };
+  const ZONES = { day: [-10, 10, -39.6, -16.2], yard: [-25, 25, -5, 27], bb: [-47, -29, -39, -16.2], dorm: [23, 41, -18, -13.5] };
   const TIER = function (ox, y, s) { const a = ox + s * 12.3; return [[a, -41], [a, -13.6], [ox + s * 11.9, -13.6], [ox + s * 11.9, -41]]; };
-  const BLOCK = function (ox) { return [[ox - 12.1, -14.5], [ox - 12.1, -40], [ox - 3, -40.2], [ox + 3, -40.2], [ox + 12.1, -40], [ox + 12.1, -14.5], [ox, -14.5]]; };
+  const BLOCK = function (ox) { return [[ox - 12.1, -16.6], [ox - 12.1, -40], [ox - 3, -40.2], [ox + 3, -40.2], [ox + 12.1, -40], [ox + 12.1, -14.5], [ox - 3, -14.5], [ox - 3.6, -16.6]]; };
   const ROUNDS = [ // [name of the post, floor height, route]
     ['A-Block floor', 0, BLOCK(0)], ['A-Block tier 2', 3.45, TIER(0, 3.45, -1)], ['A-Block tier 3', 6.65, TIER(0, 6.65, 1)], ['B-Block floor', 0, BLOCK(-38)], ['B-Block tier 2', 3.45, TIER(-38, 3.45, 1)],
     ['Main hallway', 0, [[-66, -10.6], [66, -10.6], [66, -9.6], [-66, -9.6]]], ['Dorm', 0, [[32, -14], [29.6, -16], [29.6, -40.5], [34.4, -40.5], [34.4, -16]]], ['Seg', 0, [[54, -14], [54, -40.5]]], ['Yard fence', 0, [[-26.5, -5.4], [26.5, -5.4], [26.5, 28.6], [-26.5, 28.6]]],
   ];
   const walkers = []; G.walkers = walkers; G.ROUNDS = ROUNDS;
   function buildWalkers() {
-    for (let i = 0; i < 23 + ROUNDS.length; i++) {
-      const cop = i === 13 || i === 14 || i > 22, zone = i < 6 ? 'day' : i < 15 ? 'yard' : i < 20 ? 'bb' : 'dorm', c = makeChar(cop ? 'g0' : 'w' + (i * (i > 14 ? 3 : 1)) % 8, i % 3 === 1 && i > 7 ? 0.975 : 1), z = ZONES[zone];
+    for (let i = 0; i < 24 + ROUNDS.length; i++) {
+      const last = i === 23 + ROUNDS.length, cop = !last && (i === 13 || i === 14 || i > 22), zone = i < 6 ? 'day' : i < 15 ? 'yard' : i < 20 ? 'bb' : 'dorm', c = makeChar(cop ? 'g0' : 'w' + (i * (i > 14 ? 3 : 1)) % 8, i % 3 === 1 && i > 7 ? 0.975 : 1), z = ZONES[zone];
       c.zone = zone; c.x = z[0] + Math.random() * (z[1] - z[0]); c.z = z[2] + Math.random() * (z[3] - z[2]); c.style = i % 5 === 1 ? 1 : i % 5 === 3 ? 2 : 0; c.y = 0;
       c.wait = Math.random() * 5; c.tx = c.x; c.tz = c.z; c.speed = 1.15 + Math.random() * 0.5; c.sp = 0; c.rot = 0; c.path = null; if (i > 14) c.on = true;
-      if (i > 22) { const r = ROUNDS[i - 23]; c.post = r[0]; c.y = r[1]; c.route = r[2]; c.leg = (Math.random() * r[2].length) | 0; c.x = r[2][c.leg][0]; c.z = r[2][c.leg][1]; c.speed = 1.25; c.zone = 'round'; }
+      if (last) { c.zone = 'ink'; c.y = 3.45; c.x = -15.4; c.z = -31.6; c.rot = Math.PI / 2 - 0.5; c.still = true; }
+      if (cop && i > 22) { const r = ROUNDS[i - 23]; c.post = r[0]; c.y = r[1]; c.route = r[2]; c.leg = (Math.random() * r[2].length) | 0; c.x = r[2][c.leg][0]; c.z = r[2][c.leg][1]; c.speed = 1.25; c.zone = 'round'; }
       walkers.push(c);
     }
   }
   G.setCrowd = function (mode) { // 'normal' | 'none' | 'lockdown' | 'few'
     walkers.forEach(function (c, i) {
-      if (c.route) { c.on = true; return; }
+      if (c.route) { c.on = true; return; } if (c.still) { c.on = mode === 'normal' || mode === 'few'; return; }
       const z = ZONES[c.zone], far = i > 14;
       c.path = null; c.done = false; const show = mode === 'normal' || (mode === 'lockdown' && !far) || (mode === 'few' && i % 3 === 0); if (far) c.on = show; c.g.visible = show;
       if (mode === 'normal' || mode === 'few') { c.x = z[0] + Math.random() * (z[1] - z[0]); c.z = z[2] + Math.random() * (z[3] - z[2]); c.tx = c.x; c.tz = c.z; c.speed = 1.2 + Math.random() * 0.6; }
@@ -803,7 +821,7 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
   function stepWalker(c, dt) {
     if (c.on != null) c.g.visible = c.on && Math.hypot(c.x - player.x, c.z - player.z) < (c.y ? 26 : 34);
     if (!c.g.visible && !c.route) return;
-    if (c.frozen) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.rot; animChar(c, dt, false); return; }
+    if (c.frozen || c.still) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.rot; animChar(c, dt, false); return; }
     let moving = false;
     if (c.wait > 0) { c.wait -= dt; c.sp = 0; }
     else {
@@ -851,21 +869,34 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
       }
     }
   }
+  // Height of the floor under a point: the highest surface you could step onto from height y.
+  G.floorAt = function (x, z, y) {
+    if (z > -12.3 || z < -42.2) return 0; const l = Math.abs(x) < 18.3 ? x : Math.abs(x + 38) < 18.3 ? x + 38 : null; if (l == null) return 0;
+    let best = 0; const top = y + 0.62, on = function (h) { if (h <= top && h > best) best = h; }, a = Math.abs(l), k = clamp((l + 11.4) / 3.1, 0, 1);
+    for (let f = 0; f < 2; f++) { const b = f ? 3.45 : 0, r = f ? 1.6 : 1.725; if (a > 11.38 || z < -40.55) on(b + r * 2); if (l < -6.9 && l > -11.4 && z > -15.05) { if (l > -8.3) on(b + r); else if (z < -13.75) on(b + r * k); else on(b + r + r * (1 - k)); } }
+    return best;
+  };
+  function resolveUp(p, r) { // the same as resolve, for someone who is off the ground floor
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i]; if (c.minY > p.y + 1.6 || c.maxY < p.y + 0.3 || p.x < c.minX - r || p.x > c.maxX + r || p.z < c.minZ - r || p.z > c.maxZ + r) continue;
+      const cx = clamp(p.x, c.minX, c.maxX), cz = clamp(p.z, c.minZ, c.maxZ), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 >= r * r || d2 < 1e-8) continue; const d = Math.sqrt(d2); p.x = cx + dx / d * r; p.z = cz + dz / d * r;
+    }
+  }
   function pointBlocked(x, y, z) {
     const e = 0.22;
     for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
+      const c = colliders[i]; if (c.noCam) continue;
       if (x > c.minX - e && x < c.maxX + e && z > c.minZ - e && z < c.maxZ + e && y > c.minY - e && y < c.maxY + e) return true;
     }
     return false;
   }
 
   // ------------------------------------------------------------------ player
-  const player = { x: 0, z: -14, rot: Math.PI, c: null, vx: 0, vz: 0 };
+  const player = { x: 0, y: 0, z: -14, rot: Math.PI, c: null, vx: 0, vz: 0 };
   G.player = player;
   const cam = { yaw: 0, pitch: 0.28, dist: 4.4, cur: 4.4 };
   G.cam = cam;
-  G.teleport = function (x, z, rot, yaw) {
+  G.teleport = function (x, z, rot, yaw, y) { player.y = y || 0;
     player.x = x; player.z = z; player.rot = rot || 0;
     cam.yaw = yaw != null ? yaw : player.rot + Math.PI; cam.pitch = 0.28;
   };
@@ -971,7 +1002,7 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
   beacon.add(beam, ring); beacon.visible = false; scene.add(beacon);
   G.marker = null;
-  G.setMarker = function (p) { G.marker = p; beacon.visible = !!p; if (p) beacon.position.set(p.x, 0, p.z); };
+  G.setMarker = function (p) { G.marker = p; beacon.visible = !!p; if (p) beacon.position.set(p.x, p.y || 0, p.z); };
 
   // barbell held during a lifting set
   function makeBar(parent) {
@@ -1038,15 +1069,16 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
     else { moving = true; player.x += player.vx * dt; player.z += player.vz * dt; if (mag > 0.12) player.rot = lerpAngle(player.rot, Math.atan2(player.vx, player.vz), Math.min(1, dt * 11)); }
     // push out of people, then world
     const push = function (c, r) {
-      if (!c.g.visible) return;
+      if (!c.g.visible || Math.abs((c.y || 0) - player.y) > 1.2) return;
       const dx = player.x - c.x, dz = player.z - c.z, d = Math.hypot(dx, dz);
       if (d < r && d > 1e-4) { player.x = c.x + dx / d * r; player.z = c.z + dz / d * r; }
     };
     for (const id in npcs) push(npcs[id], 0.62);
-    for (let i = 0; i < walkers.length; i++) if (!walkers[i].y) push(walkers[i], 0.55);
-    resolve(player, 0.34);
+    for (let i = 0; i < walkers.length; i++) push(walkers[i], 0.55);
+    if (player.y > 0.25) resolveUp(player, 0.3); else resolve(player, 0.34);
+    { const f = G.floorAt(player.x, player.z, player.y), d = f - player.y; player.y = Math.abs(d) < 0.004 ? f : player.y + d * Math.min(1, dt * (d < -0.7 ? 7 : 16)); }
     player.c.x = player.x; player.c.z = player.z; player.c.rot = player.rot;
-    player.c.g.position.set(player.x, 0, player.z); player.c.g.rotation.y = player.rot;
+    player.c.g.position.set(player.x, player.y, player.z); player.c.g.rotation.y = player.rot;
     player.c.limp = G.S && G.S.stats && G.S.stats.health < 35 ? 0.5 + (35 - G.S.stats.health) / 70 : 0;
     animChar(player.c, dt, moving); if (player.c.step !== stepAcc) { stepAcc = player.c.step; if (moving) G.sfx.step(); }
 
@@ -1067,7 +1099,7 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
 
     stepBall(dt);
     // camera
-    tgt.set(player.x, 1.55, player.z);
+    tgt.set(player.x, player.y + 1.55, player.z);
     const cp = Math.cos(cam.pitch), ox = Math.sin(cam.yaw) * cp, oy = Math.sin(cam.pitch), oz = Math.cos(cam.yaw) * cp;
     const want = cam.dist * (G.portrait ? 1.3 : 1);
     let d = want;
@@ -1096,12 +1128,13 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
   // swaps the body you play. look: { face, tone, hair, height, weight, glasses }
   G.setLook = function (look) {
     const o = player.c; if (o) { scene.remove(o.g); }
-    player.c = makeChar(look && people.defs[look.face] ? look.face : 'player', 1, look); player.c.x = player.x; player.c.z = player.z; player.c.g.position.set(player.x, 0, player.z); player.c.g.rotation.y = player.rot; if (o) { player.c.pose = 'stand'; }
+    player.c = makeChar(look && people.defs[look.face] ? look.face : 'player', 1, look); player.c.x = player.x; player.c.z = player.z; player.c.g.position.set(player.x, 0, player.z); player.c.g.rotation.y = player.rot; if (o) { player.c.pose = 'stand'; } if (G.inkList) G.setInk(G.inkList);
   };
+  G.inkList = null; G.setInk = function (l) { G.inkList = l; people.ink(player.c, l, G.inkStrokes); };
   G.stage = null; // the character creator points the camera at your face
 
   G.boot = function () {
-    people = window.LSPeople(T, { aniso: isTouch ? 4 : 8, small: isTouch });
+    G.people = people = window.LSPeople(T, { aniso: isTouch ? 4 : 8, small: isTouch });
     buildMaterials(); Object.keys(WD.sky).forEach(function (k) { tex('sky_' + k, false, true); });
     buildWorld(); people.preload(); buildCast(); buildWalkers();
     G.setLook(null);

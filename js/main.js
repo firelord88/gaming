@@ -30,7 +30,7 @@
 
   function save() {
     if (!S || lock || endingShown) return false;
-    S.pos = [G.player.x, G.player.z, G.player.rot];
+    S.pos = [G.player.x, G.player.z, G.player.rot, G.player.y];
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
   }
   function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.stats && s.day == null) s.day = [1, 3, 5, 8, 14, 30, 180, 365][s.di || 0]; return s && s.stats ? s : null; } catch (e) { return null; } }
@@ -227,28 +227,6 @@
     return true;
   }
   const HOUSE = function () { const l = A.custody.eff(); return l === 'G2' || l === 'G3'; }; // still living on A-Block
-  async function gamble(first) {
-    const o = [
-      { id: 'no', t: `"Not today. Good luck, though."` },
-      { id: 'fun', t: `"I'll play for the game. No stakes."` },
-      { id: 'b3', t: `Bet 3 soups`, if: S.inv.ramen >= 3 },
-      { id: 'b10', t: `Bet 10 soups — on credit if you have to` },
-    ];
-    const c = await choose(o);
-    if (c === 'no') { if (first) adj('trust', 2); await say("Lil' Dee", `Suit yourself. Table's always open.`); return; }
-    if (c === 'fun') { await say("Lil' Dee", `No such thing as no stakes. But sit down.`); await narr(`You play an hour of bones. You lose, mostly. Nobody minds a man who loses for free.`); adj('mind', 3); adj('rep', 1); return; }
-    const stake = c === 'b3' ? 3 : 10, win = Math.random() < 0.42;
-    await narr(`The dominoes crack against steel. Suggs counts the spots twice, moving his lips.`);
-    if (win) { item('ramen', stake); await say("Lil' Dee", `Beginner's luck. Run it back?`); adj('rep', 2); toast('Won ' + stake + ' soups', 'good'); }
-    else if (S.inv.ramen >= stake) { item('ramen', -stake); await say("Lil' Dee", `That's the game. Pay the table.`); adj('mind', -2); toast('Lost ' + stake + ' soups', 'bad'); }
-    else {
-      S.debt += stake + 5; item('ramen', -S.inv.ramen);
-      await say("Lil' Dee", `You're light. That's alright — I'll carry you. Ten becomes fifteen by store day. Tiny collects for me.`);
-      await narr(`It was only soup. Then you hear the number out loud and understand it was never about soup.`);
-      adj('mind', -5); adj('trust', -3); hud();
-    }
-  }
-
   // ------------------------------------------------------------------ talks
   const D = function () { return cur().n; };
   const talk = {};
@@ -446,10 +424,9 @@
       await A.cardTable("Lil' Dee"); complete('dom'); return;
     }
     await say("Lil' Dee", `You playing or watching?`);
-    const c = await choose([{ id: 'cards', t: `Cards` }, { id: 'bones', t: `Dominoes. One quick game.` }, { id: 'work', t: `"I'm short. Got any work?"`, if: !S.favor }].concat(A.ledger.opts('dee'), [{ id: 'no', t: `Watching` }]));
+    const c = await choose([{ id: 'cards', t: `Sit down: dominoes, spades, chess or cards` }, { id: 'work', t: `"I'm short. Got any work?"`, if: !S.favor }].concat(A.ledger.opts('dee'), [{ id: 'no', t: `Watching` }]));
     if (await A.ledger.open('dee', c)) return;
     if (c === 'cards') await A.cardTable("Lil' Dee");
-    if (c === 'bones') await spend(function () { return gamble(false); });
     if (c === 'work') await A.offerFavor("Lil' Dee", false);
   };
 
@@ -693,7 +670,7 @@
         label: function () {
           if (!n.g.visible) return null;
           if (lock) return id === 'nathan' && !F().nathanChoice ? 'Help Nathan' : null;
-          if (id === 'dee') return 'Cards and dominoes with ' + n.name;
+          if (id === 'dee') return 'Dominoes, spades and cards with ' + n.name;
           return 'Talk to ' + (n.known ? n.name : 'the ' + (id === 'alvarez' || id === 'briggs' ? 'officer' : 'man'));
         },
         act: async function () { face(n); await talk[id](); if (n.known) A.ledger.meet(id); },
@@ -726,7 +703,7 @@
     fixed(0, -40, 2.0, open('Watch television'), A.tv);
     fixed(44.5, 0, 2.3, function () { return lock || S.done.ate ? null : 'Get a tray'; }, A.eat);
     G.walkers.forEach(function (w) {
-      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path || w.y ? null : 'Talk to ' + w.name; },
+      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path ? null : 'Talk to ' + w.name; },
         act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; w.pose = 'stand'; face(w); const fz = w.frozen; w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = fz; } } });
     });
     fixed(-40, -6.4, 1.9, function () { return lock ? null : 'Read'; }, async function () {
@@ -738,10 +715,11 @@
     const c = await choose([
       { id: 'letter', t: `Write a letter home (1 stamp, uses free time)`, if: S.inv.stamps > 0 && S.ap > 0 },
       { id: 'griev', t: `File a grievance about Officer Briggs`, if: !!F().briggsRefused && !F().grievance && d === 8 },
+      { id: 'ink', t: 'Get the kit out and take a tattoo customer', if: A.ink.state().kit && S.ap > 0 && !A.custody.locked() },
       { id: 'locker', t: `Open your locker` },
       { id: 'no', t: `Leave it.` },
     ]);
-    if (c === 'locker') return A.locker();
+    if (c === 'locker') return A.locker(); if (c === 'ink') return A.ink.work();
     if (c === 'letter') { tick(); item('stamps', -1); F().family = (F().family || 0) + 1; await narr(`You write four pages and tear up three. The one you send says: I'm okay. I'm learning. Don't stop writing.`); A.bump('letter'); A.gain('letter', 'mind', 7); }
     if (c === 'griev') {
       await narr(`A grievance is a legal document. It's also a piece of paper with your name on it that passes through nine pairs of hands.`);
@@ -856,7 +834,7 @@
       else { await narr(`It's the best thing you've eaten in weeks. Two days later a man you've never met mentions you owe him for it.`); S.debt += 3; adj('mind', 2); hud(); }
     } },
     { if: function () { return A.ledger.canAsk(); }, fn: function () { return A.ledger.ask(); } },
-    { fn: async function () { await narr(`Shakedown. Everybody out on the tier in boxers while they toss the cells. Your mattress ends up on the floor with a boot print on it.`); adj('mind', -2); if (S.stats.heat >= 30) { await narr(`They spend a long time in yours.`); adj('heat', 3); } } },
+    { fn: async function () { await narr(`Shakedown. Everybody out on the tier in boxers while they toss the cells. Your mattress ends up on the floor with a boot print on it.`); adj('mind', -2); if (S.stats.heat >= 30) { await narr(`They spend a long time in yours.`); adj('heat', 3); } await A.ink.shakedown(); } },
     { fn: async function () {
       if (F().family) { await narr(`Mail call. Your name. Your sister's handwriting, three pages, a photo of the dog.`); adj('mind', 5); }
       else { await narr(`Mail call. You listen for your name all the way to the end of the bag.`); adj('mind', -3); }
@@ -1153,7 +1131,7 @@
     });
     G.npcs.dee.known = G.npcs.dom2.known = G.npcs.tiny.known = S.day > 3;
     A.ledger.dayCast();
-    const sp = A.custody.spawn(d); if (resume && S.pos && !old) G.teleport(S.pos[0], S.pos[1], S.pos[2]); else G.teleport(sp[0], sp[1], sp[2]);
+    const sp = A.custody.spawn(d); if (resume && S.pos && !old) G.teleport(S.pos[0], S.pos[1], S.pos[2], null, S.pos[3]); else G.teleport(sp[0], sp[1], sp[2]);
     if (!resume) save(); hud(); $('objlist').innerHTML = ''; G.setMarker(null);
     $('hud').hidden = false;
     await card('DAY ' + d.n, d.title + '  ·  ' + d.time, d.free || d.lockdown ? 1500 : 2800);
@@ -1284,14 +1262,14 @@
     }
     if (A.custody.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
     if (A.tickMission(dt)) { $('prompt').hidden = true; nearest = null; return; }
-    if (waypoint && Math.hypot(waypoint.x - p.x, waypoint.z - p.z) < 2) { waypoint = null; objectives(); }
+    if (waypoint && Math.abs((waypoint.y || 0) - p.y) < 1.5 && Math.hypot(waypoint.x - p.x, waypoint.z - p.z) < 2) { waypoint = null; objectives(); }
     // triggers
     const tr = dayTriggers[D()];
     if (tr) for (let i = 0; i < tr.length; i++) { const t = tr[i]; if (!S.done['t_' + t.once] && t.test(p)) { S.done['t_' + t.once] = true; t.fn(); if (busy) return; } }
     // nearest interactable
     let best = null, bd = 1e9, bl = null;
     for (let i = 0; i < things.length; i++) {
-      const t = things[i], q = t.pos(), d0 = Math.hypot(q.x - p.x, q.z - p.z);
+      const t = things[i], q = t.pos(); if (Math.abs((q.y || 0) - p.y) > 1.5) continue; const d0 = Math.hypot(q.x - p.x, q.z - p.z);
       const d = m && Math.abs(q.x - m.x) + Math.abs(q.z - m.z) < 0.2 ? d0 * 0.4 : d0 * (t.far || 1); // prefer the current objective
       if (d0 < t.r && d < bd) { const l = t.label(); if (l) { best = t; bd = d; bl = l; } }
     }
@@ -1329,7 +1307,7 @@
     if (!saved) { $('title').hidden = true; $('end').hidden = true; who = await G.creator(null); if (!who) { $('title').hidden = false; G.setLook(null); return; } }
     $('title').hidden = true; $('end').hidden = true; endingShown = false;
     S = saved || newState(); G.S = S;
-    if (!S.skill) S.skill = { str: 5, wind: 5 }; if (who) S.me = who; if (!S.me) S.me = JSON.parse(JSON.stringify(G.DEFAULT_ME)); G.setLook(S.me.look); curDef = null;
+    if (!S.skill) S.skill = { str: 5, wind: 5 }; if (who) S.me = who; if (!S.me) S.me = JSON.parse(JSON.stringify(G.DEFAULT_ME)); G.setLook(S.me.look); A.ink.wear(); curDef = null;
     if (!saved) {
       await fade(true);
       await prose([

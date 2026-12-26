@@ -202,16 +202,18 @@
     const GAMES = { bj: twentyOne, draw: draw5, high: highCard };
 
     // One sitting: up to five hands for one block of time.
+    A.face = Art.face; A.art = Art; const Tb = A.tables = G.Tables(x, A); ['dominoes', 'spades', 'chess'].forEach(function (k) { GAMES[k] = function (st, who) { return Tb[k](who, { soft: /Raymond|Nathan|Marcus/.test(who) }); }; });
     A.cardTable = async function (who, opt) {
       opt = opt || {};
-      const g = await choose([
+      const g = opt.game || await choose([
+        { id: 'dominoes', t: 'Dominoes. Fives, first to 50' }, { id: 'spades', t: 'Spades, with a partner' }, { id: 'chess', t: 'Chess' },
         { id: 'bj', t: 'Twenty-one' }, { id: 'draw', t: 'Five-card draw' }, { id: 'high', t: 'High card. Quick and stupid.' },
         { id: 'no', t: 'Not today' },
       ]);
       if (g === 'no') return;
       await x.spend(async function () {
         bump('cards'); let net = 0, hands = 0;
-        while (hands < 5) {
+        const long = !!Tb[g]; while (hands < (long ? 1 : 5)) {
           const st = await bet(who.toUpperCase() + '\'S TABLE', opt);
           if (!st) break;
           hands++;
@@ -408,8 +410,8 @@
     }
 
     // ------------------------------------------------------ the other men
-    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez'];
-    G.walkers.forEach(function (w, i) { w.name = NAMES[i]; w.guard = i === 13 || i === 14 || i > 22; w.tough = (i * 7 % 10) / 10; });
+    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez', 'Paint'];
+    G.walkers.forEach(function (w, i) { w.name = NAMES[i]; w.guard = i === 13 || i === 14 || !!w.route; w.tough = (i * 7 % 10) / 10; });
     const TALK = [
       `Chow's edible today. Write that down.`, `They say the ice machine's getting fixed. They said that in March.`, `Never play cards with Dee on a Thursday. He's always short on a Thursday.`,
       `You want to stay out of trouble? Be boring. I've been boring eleven years.`, `My daughter had a baby. I got a picture. You want to see it? You're going to see it.`, `Watch his shoulder, not his hands. That's all fighting is.`,
@@ -443,10 +445,11 @@
         { id: 'chat', t: 'Pass some time' },
       ].concat(Lg.opts(w.lk), [
         { id: 'trade', t: `"You trading?"` }, { id: 'card', t: 'Bet him on a high card' },
-        { id: 'work', t: `"Need anything done?" (earn soups)`, if: !S().favor }, { id: 'fight', t: 'Step to him' }, { id: 'no', t: 'Move on' },
+        { id: 'ink', t: 'Talk about tattoos', if: w.name === 'Paint' || w.name === 'Lefty' }, { id: 'chess', t: 'Play him at chess', if: w.name === 'Rook' }, { id: 'work', t: `"Need anything done?" (earn soups)`, if: !S().favor }, { id: 'fight', t: 'Step to him' }, { id: 'no', t: 'Move on' },
       ]));
       if (await Lg.open(w.lk, c)) return;
       if (c === 'chat') { await say(w.name, pick(TALK)); if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; bump('chat'); gain('chat', 'trust', 1); Lg.trust(w.lk, 3); } }
+      if (c === 'ink') return A.ink.visit(w.name, w.name === 'Paint' ? 0.86 : 0.95, w.name === 'Paint' ? 4 : 6); if (c === 'chess') return A.cardTable('Rook', { game: 'chess' });
       if (c === 'trade') await trade(w);
       if (c === 'work') await A.offerFavor(w.name, false);
       if (c === 'card') await x.spend(async function () { const st = await bet('HIGH CARD', { cap: 10 }); if (!st) { closeSheet(); return; } const r = await highCard(st, w.name); await settle(st, r, w.name); closeSheet(); bump('cards'); gain('cards', 'mind', 2); });
@@ -484,12 +487,12 @@
     };
     A.night = function () { adj('mind', -2); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
 
-    A.custody = G.Custody(x, A);
+    A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
     // ------------------------------------------------------------ planner
     A.planner = async function () {
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);
       const L = lk ? [['Work out on the cell floor', -14, -28.9], ['Cards or a talk with Raymond', n.raymond.x, n.raymond.z], ['Desk and locker', -16.9, -26.1]] : [
-        ['Eat a tray', 44.5, 0, !S().done.ate], ['Cards at Dee\'s table', n.dee.x, n.dee.z, vis('dee')], ['Lift weights', -19, 21.4], ['Pull-ups', -20, 9], ['Run laps', -4, -5], ['Shoot hoops', 16.5, 19],
+        ['Eat a tray', 44.5, 0, !S().done.ate], ['Dee\'s table: dominoes, spades, chess, cards', n.dee.x, n.dee.z, vis('dee')], ['Tattoos: Paint\'s cell, up the stairs', -14.6, -33, true, 3.45], ['Lift weights', -19, 21.4], ['Pull-ups', -20, 9], ['Run laps', -4, -5], ['Shoot hoops', 16.5, 19],
         ['Work: cook (pays cash)', 46.2, -2.6, Jb.can()], ['Work: dishes (pays cash)', 46.2, 4.4, Jb.can()], ['Work: laundry (pays cash)', 66.2, -1, Jb.can()], ['Work: library cart (pays cash)', -36.6, -2.2, Jb.can()], ['Find Nathan', n.nathan.x, n.nathan.z, vis('nathan')], ['Find Raymond', n.raymond.x, n.raymond.z, vis('raymond')], ['Call home ($3)', 7.1, -13.4], ['Read in the library', -40, -6.4], ['Watch television', 0, -40],
         ['Desk and locker', -16.9, -26.1], ['Your bunk', -16.3, -28.6]];
       const owe = lk ? [] : Lg.places();
@@ -497,7 +500,7 @@
       line(lk ? 'You are locked in. This is the whole world today.' : 'Pick one and the arrow takes you there. You can also walk up to any man on the block or the yard to talk, trade, lend, borrow, bet, work or fight.');
       const list = (lk ? L : A.custody.plan(L)).filter(function (l) { return l[3] !== false; });
       const id = await buttons(list.map(function (l, i) { return { id: i, t: l[0] }; }).concat(owe.map(function (o, i) { return { id: 100 + i, t: o.t }; }),[{ id: -1, t: 'Never mind' }]));
-      closeSheet(); return id < 0 ? null : id >= 100 ? owe[id - 100].to : { x: list[id][1], z: list[id][2] };
+      closeSheet(); return id < 0 ? null : id >= 100 ? owe[id - 100].to : { x: list[id][1], z: list[id][2], y: list[id][4] || 0 };
     };
     return A;
   };

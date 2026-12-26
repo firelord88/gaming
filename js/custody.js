@@ -21,7 +21,7 @@
     C.eff = function () { const d = x.cur(); return d.free ? cust().lv : 'G3'; };
     C.home = function (lv) { const l = lv || C.eff(); return l === 'G1' ? HOME.D : l === 'SEG' ? HOME.S : l === 'G4' || l === 'G5' ? HOME.B : HOME.A; };
     C.locked = function () { const l = C.eff(); return l === 'G5' || l === 'SEG'; };
-    const inBox = function (b) { return p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]; };
+    const inBox = function (b) { return p.y < 1 && p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]; };
     C.inCell = function () { return inBox(C.home().box); };
     let count = null, roll = null, tipT = 0, seen = null, hid = 0, out = null;
     const tip = function (t) { if (tipT > 0) return; tipT = 4; x.caption(t, 3500); };
@@ -135,7 +135,7 @@
       return false;
     };
     // G4 doors: everybody's door rolls open for a moment, about once an hour
-    function where() { if (C.inCell()) return 'own'; for (let i = 0; i < 10; i++) { const w = i < 5, z = -42 + 6 * (i % 5); if (p.z > z && p.z < z + 6 && (w ? p.x < -51.2 : p.x > -24.8)) return i; } return 'day'; }
+    function where() { if (C.inCell()) return 'own'; if (p.y > 1) return 'day'; for (let i = 0; i < 10; i++) { const w = i < 5, z = -42 + 6 * (i % 5); if (p.z > z && p.z < z + 6 && (w ? p.x < -51.2 : p.x > -24.8)) return i; } return 'day'; }
     function doors(dt, r) {
       if (!roll) roll = { t: 12, open: false }; const at = where(), t = $('timer'); roll.t -= dt;
       if (S().ap <= 0) { if (!roll.open) { roll.open = true; G.setDoor('B', null, true); } t.hidden = false; t.className = 'calm'; t.textContent = 'LIGHTS OUT: BACK TO YOUR CELL'; return; }
@@ -242,8 +242,8 @@
       fixed(0, 37, 3.5, L('Work your row', function () { return C.eff() === 'G4' && !S().done.fields; }), C.hoe);
       things.push({ pos: function () { return { x: p.x, z: p.z }; }, r: 1, far: 0.01, label: function () { if (x.lock() || C.eff() !== 'G4' || !roll || roll.open || typeof where() !== 'number') return null; const g = cop('B-Block floor'); return hid <= 0 && Math.hypot(g.x - p.x, g.z - p.z) < 11 ? 'Get down behind the bunk' : null; }, act: async function () { hid = 7; x.caption('You flatten yourself between the bunk and the wall and stop breathing.', 3500); } });
       const g4 = function () { return C.eff() === 'G4'; };
-      fixed(-33, -17, 2, L('Get a tray', function () { return g4() && !S().done.ate; }), A.eat); fixed(-38, -40, 2, L('Watch television', g4), A.tv); fixed(-43, -22.5, 1.5, L('Sit in on a card game', g4), function () { return A.cardTable('Bishop'); });
-      fixed(21.4, -15.4, 1.7, L('Watch television', function () { return C.eff() === 'G1'; }), A.tv); fixed(24, -13.9, 1.3, L('Sit in on a card game', function () { return C.eff() === 'G1'; }), function () { return A.cardTable('Marcus'); });
+      fixed(-33, -17, 2, L('Get a tray', function () { return g4() && !S().done.ate; }), A.eat); fixed(-38, -40, 2, L('Watch television', g4), A.tv); fixed(-43, -22.5, 1.5, L('Sit down at Bishop\'s table', g4), function () { return A.cardTable('Bishop'); });
+      fixed(21.4, -15.4, 1.7, L('Watch television', function () { return C.eff() === 'G1'; }), A.tv); fixed(24, -13.9, 1.3, L('Sit down at Marcus\'s table', function () { return C.eff() === 'G1'; }), function () { return A.cardTable('Marcus'); });
       fixed(-38, -11, 2.2, function () { return x.lock() || !A.jobs.can() || C.eff() === 'G4' ? null : 'Work a shift: SSI porter on B-Block'; }, C.porter);
       const shower = function () { return x.lock() || S().done.shower ? null : 'Take a shower'; }, wash = async function () { S().done.shower = true; await narr(x.pick([`Lukewarm, brown for the first ten seconds, then just water. Four minutes. You use all of them.`, `Shower shoes, back to the wall, eyes on your own business.`])); adj('health', 1); adj('trust', 1); };
       [-9.18, -7.73, -6.28].forEach(function (a) { fixed(a, -41, 0.9, shower, wash); fixed(a - 38, -41, 0.9, shower, wash); });
@@ -254,9 +254,9 @@
     // which entries of "Things to do" you can actually reach
     C.plan = function (list) {
       const l = C.eff(), h = C.home(), own = [['Desk and locker', h.desk.x, h.desk.z], ['Work out on the floor', h.floor.x, h.floor.z], ['Your bunk', h.bunk.x, h.bunk.z]];
-      if (l === 'G4') return S().done.fields ? [['Eat a tray', -33, -17, !S().done.ate], ['Cards at Bishop\'s table', -43, -22.5], ['Watch television', -38, -40], ['Call home ($3)', -30.9, -13.4], ['Shower', -45.73, -41], ['Slip into Lefty\'s cell (when the doors roll)', -53.6, -39], ['Slip into Rook\'s cell (when the doors roll)', -22.4, -33]].concat(own) : [['Work your row', 0, 37]];
+      if (l === 'G4') return S().done.fields ? [['Eat a tray', -33, -17, !S().done.ate], ['Bishop\'s table: dominoes, spades, chess, cards', -43, -22.5], ['Watch television', -38, -40], ['Call home ($3)', -30.9, -13.4], ['Shower', -45.73, -41], ['Slip into Lefty\'s cell for a tattoo (when the doors roll)', -53.6, -39], ['Slip into Rook\'s cell for chess (when the doors roll)', -22.4, -33]].concat(own) : [['Work your row', 0, 37]];
       if (C.locked()) return [['The cell door: eat, talk, fish, act up', h.door.x, h.door.z]].concat(own);
-      const more = [['Take a shower', -7.73, -41, l !== 'G1' && !S().done.shower], ['See the nurse', -53.9, 0.6, !S().done.nurse], ['Visit with your sister', -59, 6.7, !S().done.visit && [1, 2].indexOf((S().day + 4) % 7) >= 0 && !!S().flags.family], ['Barber', 52, 8], ['Work: SSI porter on B-Block (pays cash)', -38, -11, A.jobs.can()]];
+      const more = [['Marcus\'s table: dominoes, spades, chess, cards', 24, -13.9, l === 'G1'], ['Take a shower', -7.73, -41, l !== 'G1' && !S().done.shower], ['See the nurse', -53.9, 0.6, !S().done.nurse], ['Visit with your sister', -59, 6.7, !S().done.visit && [1, 2].indexOf((S().day + 4) % 7) >= 0 && !!S().flags.family], ['Barber', 52, 8], ['Work: SSI porter on B-Block (pays cash)', -38, -11, A.jobs.can()]];
       return list.filter(function (q) { return q[0] !== 'Your bunk' && q[0] !== 'Desk and locker'; }).concat(more, own);
     };
     C.debug = { count: function () { return count; }, setCount: function (t) { count = { t: t, said: false }; }, roll: function () { return roll; }, where: where };
