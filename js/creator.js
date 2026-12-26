@@ -3,7 +3,7 @@
   'use strict';
   const G = window.G, $ = function (id) { return document.getElementById(id); };
   const FACES = ['player', 'w1', 'rowA', 'rowB', 'w4', 'w5', 'f1', 'w2', 'w0', 'dee', 'w6', 'w3'], HAIRS = [['own', 'Natural', '#6b5a48'], ['black', 'Black', '#17130f'], ['brown', 'Brown', '#5a3a22'], ['blond', 'Blond', '#c9a25e'], ['red', 'Red', '#9a4a22'], ['gray', 'Gray', '#9b9a97'], ['white', 'White', '#e4e2dc']];
-  const TONES = [0.5, 0.64, 0.78, 0.9, 1, 1.14, 1.28], DEF = G.DEFAULT_ME = { first: 'Stefan', last: 'Reed', age: 32, look: null };
+  const TONES = [0.5, 0.64, 0.78, 0.9, 1, 1.14, 1.28], DEF = G.DEFAULT_ME = { first: '', last: '', age: 30, look: null };
   const el = function (t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const clean = function (s, d) { s = String(s).replace(/[^\p{L}\p{M}' .-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14); return s || d; };
   const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], TENS = { 2: 'twenty', 3: 'thirty', 4: 'forty', 5: 'fifty', 6: 'sixty', 7: 'seventy' };
@@ -33,9 +33,10 @@
       G.gameKey = function () { return true; };
       const end = function (r) { cv.removeEventListener('pointerdown', dn); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); G.gameKey = null; box.hidden = true; G.stage = null; p.x = keep[0]; p.z = keep[1]; p.rot = keep[2]; G.locked = keep[3]; done(r); };
       $('mk-view').onclick = function () { G.stage.face = !G.stage.face; $('mk-view').textContent = G.stage.face ? 'Show whole body' : 'Show face'; }; $('mk-view').textContent = 'Show whole body';
-      $('mk-rand').onclick = function () { const r = function (a) { return a[(Math.random() * a.length) | 0]; }, next = { first: f.value, last: l.value, age: me.age, look: { face: r(FACES), tone: r(TONES), hair: r(HAIRS)[0], height: Math.round((0.94 + Math.random() * 0.11) * 100) / 100, weight: Math.round((0.93 + Math.random() * 0.2) * 100) / 100, glasses: Math.random() < 0.2 } }, tell = done; done = function () { /* handed to the next one */ }; end(null); G.creator(next, opt).then(tell); };
+      const NF = ['Marcus', 'Danny', 'Luis', 'Troy', 'Eli', 'Andre', 'Cole', 'Hector', 'Wes', 'Terrell'], NL = ['Hayes', 'Rivera', 'Boone', 'Tran', 'Mercer', 'Watts', 'Salas', 'Pruett', 'Grant', 'Lowe']; $('mk-err').textContent = ''; $('mk-back').hidden = !!opt.must; f.oninput = l.oninput = function () { $('mk-err').textContent = ''; };
+      $('mk-rand').onclick = function () { const r = function (a) { return a[(Math.random() * a.length) | 0]; }, next = { first: f.value.trim() || r(NF), last: l.value.trim() || r(NL), age: me.age, look: { face: r(FACES), tone: r(TONES), hair: r(HAIRS)[0], height: Math.round((0.94 + Math.random() * 0.11) * 100) / 100, weight: Math.round((0.93 + Math.random() * 0.2) * 100) / 100, glasses: Math.random() < 0.2 } }, tell = done; done = function () { /* handed to the next one */ }; end(null); G.creator(next, opt).then(tell); };
       $('mk-back').textContent = opt.back || 'Back'; $('mk-back').onclick = function () { end(null); }; $('mk-go').textContent = opt.go || 'Begin the sentence';
-      $('mk-go').onclick = function () { end({ first: clean(f.value, DEF.first), last: clean(l.value, DEF.last), age: me.age, look: L }); };
+      $('mk-go').onclick = function () { const a = clean(f.value, ''), b = clean(l.value, ''); if (!a || !b) { $('mk-err').textContent = a ? 'He needs a last name.' : 'He needs a name.'; (a ? l : f).focus(); G.sfx.bad(); return; } end({ first: a, last: b, age: me.age, look: L }); };
     });
   };
 })();

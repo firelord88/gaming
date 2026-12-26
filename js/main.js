@@ -22,11 +22,13 @@
   const F = function () { return S.flags; };
   const STAT_NAMES = { health: 'Health', mind: 'Mind', rep: 'Reputation', trust: 'Trust', heat: 'Heat' };
 
-  // the story is written for Stefan Reed, 32; your own name and age go in as it is shown
+  // the script uses stand-in names (Stefan, Reed) and an age; the player's own go in as each line is shown
   function me(t) {
     if (t == null || !S || !S.me) return t; const m = S.me; t = String(t);
-    return t.replace(/thirty-two years old/g, G.ageWord(m.age) + ' years old').replace(/\bStefan\b/g, m.first).replace(/\bReed\b/g, m.last);
+    if (!m.first) return t; return t.replace(/thirty-two years old/g, G.ageWord(m.age) + ' years old').replace(/\b(Stefan|Reed)\b/g, function (w) { return w === 'Stefan' ? m.first : m.last; });
   }
+  // fifteen years to start with; what you do inside can add to it
+  function term() { return S.life || S.murders ? 'LIFE' : (15 + (S.extra || 0)) + ' YEARS'; }
 
   function save() {
     if (!S || lock || endingShown) return false;
@@ -61,7 +63,7 @@
     ['health', 'mind', 'rep', 'trust', 'heat'].forEach(function (k) {
       $('b-' + k).style.width = S.stats[k] + '%'; $('v-' + k).textContent = S.stats[k];
     });
-    S.money = Math.round(S.money * 100) / 100; $('money').textContent = G.usd(S.money); $('myname').textContent = (S.me.last + ', ' + S.me.first).toUpperCase(); $('custody').textContent = A && A.custody ? A.custody.name() : '';
+    S.money = Math.round(S.money * 100) / 100; $('money').textContent = G.usd(S.money); $('myname').textContent = (S.me.last + ', ' + S.me.first).toUpperCase(); $('term').textContent = term(); $('custody').textContent = A && A.custody ? A.custody.name() : '';
     const inv = [];
     if (S.inv.ramen) inv.push(S.inv.ramen + ' soups'); if (S.inv.coffee) inv.push(S.inv.coffee + ' coffee');
     if (S.inv.tuna) inv.push(S.inv.tuna + ' tuna'); if (S.inv.soap) inv.push('soap'); if (S.inv.stamps) inv.push(S.inv.stamps + ' stamps');
@@ -207,8 +209,8 @@
       await say(R, `New guy?`);
       await say('Stefan', `Yeah.`);
       await say(R, `How much time you got?`);
-      await narr(`You hesitate. You have not said the word out loud since the courtroom.`);
-      await say('Stefan', `Life.`);
+      await narr(`You hesitate. You have not said the number out loud since the courtroom.`);
+      await say('Stefan', `Fifteen years.`);
       await narr(`Raymond closes his book on one finger.`);
       await say(R, `Well, then. You better learn how to live in here. Bottom bunk's yours. Don't touch my stuff, and I won't touch yours.`);
       await say(R, `So what's your situation? You got people outside? Money coming? Anybody waiting on you in here?`);
@@ -237,7 +239,7 @@
     }
     if (d === 8 && F().briggsAsked && !F().briggsDone) {
       await say(R, `Briggs? That man's been walking packages through this block six years. Know who caught cases for it? Not Briggs.`);
-      await say(R, `Fifty dollars is what a life sentence costs when you add ten more years of it in a cage inside the cage. Tell him no. Say it polite. Say it once. And don't ever be alone with him.`);
+      await say(R, `Fifty dollars. That's what a man gets for turning fifteen years into twenty-five, and doing them in a cage inside the cage. Tell him no. Say it polite. Say it once. And don't ever be alone with him.`);
       F().briggsAdvice = true; bond('raymond', 3); return;
     }
     if (d === 14 && !S.done.meet) { return lockdownStart(); }
@@ -253,7 +255,7 @@
       if (S.debt > 0) await say(R, `And they say you owe. A man who owes isn't a man in here. He's an account. Fix it.`);
       if (st.heat >= 40) await say(R, `The officers know your name, too. That's never the kind of famous you want.`);
       if (F().savedNathan) await say(R, `I heard what you did for the library man during the lockdown. Not smart. But I'd rather cell with not-smart than with a man who steps over somebody.`);
-      await say(R, `One month. Only about four hundred to go before I can tell you if you're going to make it.`);
+      await say(R, `One month. A hundred and seventy-nine to go. Don't count them. I only do it because I'm old.`);
       bond('raymond', 4); complete('rep'); return;
     }
     if (d === 180 && !F().dukeDone) {
@@ -317,7 +319,7 @@
     if (d === 8 && !F().briggsDone) {
       if (!F().briggsAsked) {
         await narr(`Briggs doesn't call you over. He just looks at the spot on the floor in front of his desk until you're standing on it.`);
-        await say(B, `Reed. Life without, no flag, no people, clean jacket. You know what that makes you?`);
+        await say(B, `Reed. Fifteen years, no flag, no people, clean jacket. You know what that makes you?`);
         await say('Stefan', `No, sir.`);
         await say(B, `Useful. Nobody watches a man like you.`);
         await say(B, `There's a bag in the bottom of the laundry cart. It needs to be in E-4 before chow. You walk it over, and fifty dollars shows up on your books from somebody's aunt.`);
@@ -426,7 +428,7 @@
     };
     if (d === 5 && !S.done.cutter) {
       await narr(`He's the biggest man on the yard and the quietest. The men around him stop talking when you get close.`);
-      await say(C, `Reed. Life without. No people, no flag.`);
+      await say(C, `Reed. Fifteen years. No people, no flag.`);
       await say(C, `A man alone in here is a man waiting on an accident. The Row looks after its own. Costs you nothing today.`);
       await narr(`Today. You heard the word.`);
       await offer(false); G.npcs.cutter.known = true; complete('cutter'); return;
@@ -570,7 +572,7 @@
     if (!F().dukeMet) {
       F().dukeMet = true; G.npcs.duke.known = true;
       await narr(`He's all teeth and patience, and he talks without moving his lips much.`);
-      await say(K, `Reed. Lifer. First-timer. I've been watching how you carry it. You carry it like a man who hasn't accepted it.`);
+      await say(K, `Reed. Fifteen years. First-timer. I've been watching how you carry it. You carry it like a man who hasn't accepted it.`);
       await say(K, `I know people. I know this system. I can get you out.`);
     } else await say(K, `You come back to talk sense?`);
     for (;;) {
@@ -589,8 +591,8 @@
         await narr(`It sounds like every movie you ever saw. That should be the warning. Instead it sounds like air.`);
         continue;
       }
-      if (c === 'walk') { await say(K, `Then rot, lifer. It's what they sentenced you to.`); adj('trust', 5); adj('mind', -3); break; }
-      if (c === 'call') { await narr(`For half a second the teeth go away.`); await say(K, `…Who you been talking to?`); await narr(`He's gone before you can answer. By chow, the whole yard knows the new lifer saw through Duke.`); adj('rep', 8); adj('trust', 4); adj('mind', 4); break; }
+      if (c === 'walk') { await say(K, `Then do your fifteen, youngster. Every day of it.`); adj('trust', 5); adj('mind', -3); break; }
+      if (c === 'call') { await narr(`For half a second the teeth go away.`); await say(K, `…Who you been talking to?`); await narr(`He's gone before you can answer. By chow, the whole yard knows the new man saw through Duke.`); adj('rep', 8); adj('trust', 4); adj('mind', 4); break; }
       if (c === 'pay') { await narr(`The money leaves your books in four small transfers to four names you don't know. Duke stops being able to find you after that.`); cash(-40); adj('rep', -5); adj('mind', -6); F().scammed = true; break; }
       if (c === 'in') {
         await narr(`Raymond's voice is in your head. Some people are trying to get you killed.`);
@@ -605,7 +607,7 @@
   talk.clerk = async function () {
     const d = D();
     if (!isStoreDay(d)) { await say('Ms. Okafor', `Window's closed. Store day is Friday.`); return; }
-    await say('Ms. Okafor', `ID. …Reed, 784219. You have ${G.usd(S.money)} on your books. Spend limit applies.`);
+    await say('Ms. Okafor', `ID. …Reed, 784219. You have ${G.usd(S.money)} on your books.`);
     if (A.store.ordered()) { await say('Ms. Okafor', `You already shopped today. One order a week. Next.`); return; }
     closeDialog();
     const any = await A.store.open();
@@ -942,7 +944,7 @@
         const A = 'Officer Alvarez';
         G.npcs.alvarez.known = true;
         await narr(`The first thing that hits you is the smell. Industrial cleaner, sweat, old concrete, and something you can't name. Then the noise — forty men, one television, somebody shouting down the tier.`);
-        await say(A, `Life sentence?`);
+        await say(A, `Fifteen years?`);
         await narr(`You nod.`);
         await say(A, `First time?`);
         await say('Stefan', `Yes.`);
@@ -1124,13 +1126,13 @@
   const ENDINGS = {
     dream: ['THE DREAM SELLER', [
       `The door was unlocked, exactly as Duke promised. That was the last true thing he told you.`,
-      `There was no truck. There was a response team, already waiting, and a captain holding a report that had been written before you ever left your cell. Duke got a single cell and extra phone time. You got an attempted-escape charge stacked on a life sentence.`,
+      `There was no truck. There was a response team, already waiting, and a captain holding a report that had been written before you ever left your cell. Duke got a single cell and extra phone time. You got an attempted-escape charge stacked on top of fifteen years.`,
       `Administrative segregation is a room the size of a parking space, twenty-three hours a day. Through the slot, weeks later, a book arrives off the library cart. There's no note in it. You understand that the note is the book.`,
       `The man who offered you freedom was more dangerous than the sentence.`]],
     adseg: ['ADMINISTRATIVE SEGREGATION', [
       `There's a number, somewhere in a captain's office, that tracks how much trouble a man is. Yours finally got high enough.`,
       `They reclassify you on a Tuesday. No hearing you'd recognize as one. A single cell, a steel door, a slot. Twenty-three hours a day, and the twenty-fourth in a cage with a pull-up bar and a square of sky.`,
-      `You still have a life sentence. Now you will serve it alone.`]],
+      `You still have the years they gave you. Now you will serve them alone.`]],
     infirmary: ['THE INFIRMARY', [
       `The body keeps its own disciplinary record, and yours ran out of room.`,
       `You wake up under a light that never turns off, cuffed by one ankle to a hospital bed, and a nurse who has seen too many of you tells you how close it was.`,
@@ -1159,7 +1161,7 @@
     capital: ['DEATH ROW', [
       `They move you to the Polunsky Unit in a white van with no windows. Your new cell is six feet by ten, with a door that has never once been left open.`,
       `There's a date. It moves twice, and then it stops moving. Your sister comes. Neither of you can find anything to say, so you talk about her dog.`,
-      `You came in with a life sentence and thought that was the end of what they could take. On the last night, somebody asks if you have a statement. You think of a name, and you say it out loud, so that it's said by you at least once.`]],
+      `You came in with fifteen years and thought you knew the most they could take. On the last night, somebody asks if you have a statement. You think of a name, and you say it out loud, so that it's said by you at least once.`]],
     snitch: ['PROTECTIVE CUSTODY', [
       `They move you before breakfast, under a different number, to a unit where nobody knows your face. It takes nine days for somebody to know it.`,
       `You helped them. There are men doing extra years because of what you said, and some of them earned it. The lieutenant signs a card at Christmas. It has the wrong first name in it.`,
@@ -1186,7 +1188,7 @@
       if (A.snitch.epitaph()) paras.push(A.snitch.epitaph());
       if (A.blood.epitaph()) paras.push(A.blood.epitaph());
       if (S.job === 'library') paras.push(`You push the book cart on Tuesdays and Thursdays. Men who would never speak to you on the yard ask, quietly, if you've got anything good.`);
-      paras.push(`That evening you look at the cell door, and for the first time you understand. You're serving a life sentence. You don't have to let prison take the person you are.`);
+      paras.push(S.life || S.murders ? `That evening you look at the cell door. You came in with fifteen years, and you turned them into all of them. Whoever you are now, he's the one who has to live here.` : `That evening you look at the cell door, and for the first time you understand. One year down, ${S.extra ? 14 + S.extra : 'fourteen'} to go. There's a man who walks out at the end of it, and you get to decide who he is.`);
     } else { title = ENDINGS[kind][0]; paras = ENDINGS[kind][1]; }
     $('end-title').textContent = title;
     $('end-body').innerHTML = ''; paras.forEach(function (p) { const e = document.createElement('p'); e.textContent = me(p); $('end-body').appendChild(e); });
@@ -1313,13 +1315,13 @@
       await fade(true);
       await prose([
         `The shackles are the first thing you notice. Not the handcuffs. Not the guards. Not the concrete walls. The sound — chains dragging across the floor.`,
-        `You spent eleven months fighting the case. This morning a judge sentenced you to life without the possibility of parole.`,
+        `You spent eleven months fighting the case. This morning a judge sentenced you to fifteen years in prison.`,
         `Your name is Stefan Reed. You are thirty-two years old. You have never been inside a prison before.`,
         `The gate opens. Then it closes.`,
       ]);
       G.sfx.clang();
       await startDay(true);
-    } else await startDay(false, !!saved.mid);
+    } else { if (!S.me.first || S.me.first === 'Stefan' && S.me.last === 'Reed') { const m = await G.creator(Object.assign({}, S.me, { first: '', last: '' }), { go: 'Save my name', must: true }); S.me = m; G.setLook(m.look); } await startDay(false, !!saved.mid); }
   }
   $('new').addEventListener('click', function () { begin(null); });
   $('cont').addEventListener('click', function () { begin(loadSave()); });

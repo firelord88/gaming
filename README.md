@@ -2,8 +2,8 @@
 
 A full-3D, third-person prison survival story that runs in the browser.
 
-Make your own man (name, age, face, skin, hair, height, build, glasses) or play as **Stefan Reed**, 32: a first-time
-prisoner serving life without parole at the fictional Harlan Creek Unit in Texas. Walk two three-tier cell blocks, the
+Make your own man (name, age, face, skin, hair, height, build, glasses): a first-time prisoner sentenced to fifteen
+years at the fictional Harlan Creek Unit in Texas. What he does inside can add to it, up to life. Walk two three-tier cell blocks, the
 dorm, seg, the main hallway, chow hall, library, infirmary, laundry, yard and fields; talk to people; make choices. Your decisions move five
 stats (Health, Mind, Reputation, Trust, Heat) and decide which of seven endings you get.
 
