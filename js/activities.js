@@ -204,7 +204,7 @@
     // One sitting: up to five hands for one block of time.
     A.face = Art.face; A.art = Art; const Tb = A.tables = G.Tables(x, A); ['dominoes', 'spades', 'chess'].forEach(function (k) { GAMES[k] = function (st, who) { return Tb[k](who, { soft: /Raymond|Nathan|Marcus/.test(who) }); }; });
     A.cardTable = async function (who, opt) {
-      opt = opt || {};
+      opt = opt || {}; if (!opt.friendly && A.snitch.shut('dee')) { await say(who, `Table's full.`); await narr(`There are three empty stools.`); return; }
       const g = opt.game || await choose([
         { id: 'dominoes', t: 'Dominoes. Fives, first to 50' }, { id: 'spades', t: 'Spades, with a partner' }, { id: 'chess', t: 'Chess' },
         { id: 'bj', t: 'Twenty-one' }, { id: 'draw', t: 'Five-card draw' }, { id: 'high', t: 'High card. Quick and stupid.' },
@@ -440,7 +440,7 @@
     A.talkWalker = async function (w) {
       Lg.meet(w.lk);
       if (w.guard) { if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; Lg.trust(w.lk, S().stats.heat < 30 ? 2 : -1, true); } await say(w.name, pick([`Keep moving.`, `Shirt tucked in, Reed.`, `You got somewhere to be? Then be there.`])); await A.crews.officer(w.name); return; }
-      await say(w.name, A.blood.greet() || pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
+      await say(w.name, A.snitch.greet() || A.blood.greet() || pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
       const c = await choose([
         { id: 'chat', t: 'Pass some time' },
       ].concat(Lg.opts(w.lk), [
@@ -448,7 +448,8 @@
         { id: 'ink', t: 'Talk about tattoos', if: w.name === 'Paint' || w.name === 'Lefty' }, { id: 'chess', t: 'Play him at chess', if: w.name === 'Rook' }, { id: 'work', t: `"Need anything done?" (earn soups)`, if: !S().favor }, { id: 'fight', t: 'Step to him' }, { id: 'no', t: 'Move on' },
       ]));
       if (await Lg.open(w.lk, c)) return;
-      if (c === 'chat') { await say(w.name, pick(TALK)); if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; bump('chat'); gain('chat', 'trust', 1); Lg.trust(w.lk, 3); } }
+      if (c !== 'fight' && c !== 'no' && A.snitch.shut(w.lk)) { await narr(`He looks right through you until you go away.`); return; }
+      if (c === 'chat') { await say(w.name, pick(TALK)); if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; bump('chat'); gain('chat', 'trust', 1); Lg.trust(w.lk, 3); await A.snitch.hear(w.lk); } }
       if (c === 'ink') return A.ink.visit(w.name, w.name === 'Paint' ? 0.86 : 0.95, w.name === 'Paint' ? 4 : 6); if (c === 'chess') return A.cardTable('Rook', { game: 'chess' });
       if (c === 'trade') await trade(w);
       if (c === 'work') await A.offerFavor(w.name, false);
@@ -477,7 +478,7 @@
     };
     A.night = function () { adj('mind', -2); A.store.night(); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
 
-    A.blood = G.Blood(x, A); A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
+    A.snitch = G.Snitch(x, A); A.blood = G.Blood(x, A); A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
     // ------------------------------------------------------------ planner
     A.planner = async function () {
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);

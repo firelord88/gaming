@@ -211,8 +211,8 @@
       const seg = C.eff() === 'SEG', s = S();
       const c = await choose([
         { id: 'tray', t: 'Take your tray through the slot', if: !s.done.ate }, { id: 'fish', t: 'Fish a line down the run', if: s.ap > 0 }, { id: 'ssi', t: 'Call the SSI over (the porter who mops the run)', if: s.ap > 0 && !s.done.ssi }, { id: 'talk', t: 'Talk through the vent', if: s.ap > 0 },
-        { id: 'cage', t: 'Go out to the rec cage (one hour)', if: seg && s.ap > 0 && !s.done.cage }, { id: 'cup', t: 'Throw a cup of filth on the next officer (a serious case)', if: s.ap > 0 }, { id: 'buck', t: 'Cover the window and refuse to cuff up (makes them suit up)', if: s.ap > 0 }, { id: 'no', t: 'Step back from the door' }]);
-      if (c === 'tray') return A.eat(); if (c === 'fish') return fish(); if (c === 'ssi') { s.done.ssi = true; return ssi(); }
+        { id: 'kite', t: 'Slip a note to the lieutenant with your tray (snitch)', if: !s.done.told }, { id: 'cage', t: 'Go out to the rec cage (one hour)', if: seg && s.ap > 0 && !s.done.cage }, { id: 'cup', t: 'Throw a cup of filth on the next officer (a serious case)', if: s.ap > 0 }, { id: 'buck', t: 'Cover the window and refuse to cuff up (makes them suit up)', if: s.ap > 0 }, { id: 'no', t: 'Step back from the door' }]);
+      if (c === 'kite') return A.snitch.kite(); if (c === 'tray') return A.eat(); if (c === 'fish') return fish(); if (c === 'ssi') { s.done.ssi = true; return ssi(); }
       if (c === 'talk') return x.spend(async function () { A.bump('vent'); await narr(x.pick([`The man next door plays chess by voice. He's been winning since 2009, he says. You lose in eleven moves.`, `"What'd you eat today?" "Same as you." "Yeah, but tell me about it." So you do.`, `He reads you a letter from his mother through the vent. You've never seen his face.`])); A.gain('vent', 'mind', 4); });
       if (c === 'cage') { s.done.cage = true; return x.spend(async function () { await narr(`Cuffs, shackles, a chain-link box the size of a parking space, and a square of real sky. You walk it end to end four hundred times.`); adj('health', 3); adj('mind', 5); }); }
       if (c === 'cup') return x.spend(async function () {

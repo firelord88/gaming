@@ -47,6 +47,9 @@ catwalks at the back join the two sides.
 - **Violence** — a shank is a story object with a price and a risk, never instructions. Carry one, use it in a fight, on
   a man or on an officer. Then come investigators, revenge, bad dreams, seg, and for a second murder or a dead officer, a
   capital trial. The dead stay dead.
+- **Snitching** — tell an officer, or drop a kite at your desk. Trade what you know (or a lie) for lower heat, a dropped
+  case, cash, better custody or time off seg. Work for the lieutenant and wear a wire. Word gets around: whispers, a
+  paperwork check, attacks, no crew, protective custody, and an ending of its own.
 - **Table games** — dominoes (Fives, first to 50), partner spades (three hands or 150) and full-rules chess, at Dee's,
   Bishop's or Marcus's table, all for stakes or for nothing.
 - **Tattoos** — see Paint on A-Block's second tier or Lefty on B-Block. Pick a design and a spot, and it stays on your
@@ -110,6 +113,7 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `js/custody.js` — custody levels, counts, sign-outs, G4 door rolls, G5 and seg cell life
 - `js/creator.js` — character creator
 - `js/games.js` — dominoes, spades and the chess engine
+- `js/snitch.js` — telling, the lieutenant, and your name on the block
 - `js/blood.js` — attacks, investigations, revenge and trials
 - `js/store.js` — the commissary list, the store window, your locker
 - `js/crews.js` — crews, contraband, and officers who can be worked
