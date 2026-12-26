@@ -54,17 +54,26 @@ window.LSPeople = function (T, opt) {
     }));
   }
 
+  // your own man: skin a little lighter or darker, and his hair another colour
+  function toned(d, tone) { const m = skinMat(d).clone(), k = tone == null ? 1 : tone; m.onBeforeCompile = skinMat(d).onBeforeCompile; m.color.setRGB(Math.min(1.35, d.tint[0] * k), Math.min(1.35, d.tint[1] * k * (k < 1 ? 0.97 : 1)), Math.min(1.35, d.tint[2] * k * (k < 1 ? 0.93 : 1)), T.SRGBColorSpace); return m; }
+  const HAIR = P.HAIR = { own: null, black: [0.02, 0.018, 0.016], brown: [0.1, 0.052, 0.026], blond: [0.5, 0.32, 0.13], red: [0.33, 0.085, 0.025], gray: [0.36, 0.35, 0.34], white: [0.75, 0.74, 0.7] };
+  function dyed(d, g, name) {
+    const to = HAIR[name]; if (!to) return g; const n = g.clone(), p = n.attributes.position, c = n.attributes.color.clone(), low = d.bot[1] - 0.05; n.setAttribute('color', c); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox;
+    let sum = 0, k = 0; const pick = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y < low) continue; if (Math.hypot(Math.abs(x) - Math.abs(d.eye[0]), (y - d.eye[1]) * 1.3, z - d.eye[2]) < 0.024) continue; if (Math.abs(x) < 0.05 && y < d.eye[1] - 0.045 && y > d.bot[1] && z < d.top[2] - 0.022 && z > 0.05) continue; pick.push(i); sum += c.getX(i) + c.getY(i) + c.getZ(i); k += 3; }
+    const m = Math.max(0.004, sum / Math.max(1, k)); pick.forEach(function (i) { const l = Math.min(2.2, (c.getX(i) + c.getY(i) + c.getZ(i)) / 3 / m); c.setXYZ(i, to[0] * l, to[1] * l, to[2] * l); }); c.needsUpdate = true; return n;
+  }
+
   // ------------------------------------------------------------ character
   const V = function (a) { return new T.Vector3(a[0], a[1], a[2]); }, DOWN = new T.Vector3(0, -1, 0);
-  P.make = function (id, scale) {
-    const d = defs[id], g = new T.Group(), root = new T.Group(); g.add(root);
+  P.make = function (id, scale, look) {
+    const d = look ? Object.assign({}, defs[id], { x: Object.assign({}, defs[id].x, { glasses: !!look.glasses }) }) : defs[id], g = new T.Group(), root = new T.Group(); g.add(root);
     const bones = BN.map(function (n, i) { const b = new T.Bone(), p = D.parent[i]; b.name = n; b.position.set(d.j[i][0] - (p < 0 ? 0 : d.j[p][0]), d.j[i][1] - (p < 0 ? 0 : d.j[p][1]), d.j[i][2] - (p < 0 ? 0 : d.j[p][2])); return b; });
     bones.forEach(function (b, i) { if (D.parent[i] < 0) root.add(b); else bones[D.parent[i]].add(b); });
     root.updateMatrixWorld(true);
     const sk = new T.Skeleton(bones), meshes = [];
     geo(d).forEach(function (e) {
-      const mat = e.m === 'skin' ? skinMat(d) : e.m === 'detail' ? detail : clothMat(e.m.slice(6));
-      const m = new T.SkinnedMesh(e.g, mat); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = e.g.boundingSphere;
+      const mat = e.m === 'skin' ? look ? toned(d, look.tone) : skinMat(d) : e.m === 'detail' ? detail : clothMat(e.m.slice(6));
+      const m = new T.SkinnedMesh(look && e.m === 'detail' ? dyed(d, e.g, look.hair) : e.g, mat); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = e.g.boundingSphere;
       root.add(m); m.bind(sk, new T.Matrix4()); meshes.push(m);
     });
     // the source body stands with its arms held out: these turn "arm straight down" into zero
@@ -92,7 +101,7 @@ window.LSPeople = function (T, opt) {
     };
     c.cur[HY] = c.tar[HY] = d.j[B.hips][1];
     accessories(c, d);
-    if (scale) g.scale.setScalar(scale);
+    if (scale) g.scale.setScalar(scale); if (look) g.scale.set(look.weight || 1, look.height || 1, look.weight || 1);
     return c;
   };
 

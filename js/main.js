@@ -16,11 +16,17 @@
       inv: { ramen: 0, coffee: 0, tuna: 0, soap: 0, stamps: 0 },
       bond: { nathan: 0, raymond: 0 },
       skill: { str: 5, wind: 5 }, favor: null,
-      flags: {}, done: {},
+      flags: {}, done: {}, me: JSON.parse(JSON.stringify(G.DEFAULT_ME)),
     };
   }
   const F = function () { return S.flags; };
   const STAT_NAMES = { health: 'Health', mind: 'Mind', rep: 'Reputation', trust: 'Trust', heat: 'Heat' };
+
+  // the story is written for Stefan Reed, 32; your own name and age go in as it is shown
+  function me(t) {
+    if (t == null || !S || !S.me) return t; const m = S.me; t = String(t);
+    return t.replace(/thirty-two years old/g, G.ageWord(m.age) + ' years old').replace(/\bStefan\b/g, m.first).replace(/\bReed\b/g, m.last);
+  }
 
   function save() {
     if (!S || lock || endingShown) return false;
@@ -32,7 +38,7 @@
 
   // --------------------------------------------------------------------- UI
   function toast(text, cls) {
-    const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.textContent = text;
+    const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.textContent = me(text);
     $('toasts').appendChild(d); setTimeout(function () { d.remove(); }, 3000);
   }
   function adj(stat, n) {
@@ -55,7 +61,7 @@
     ['health', 'mind', 'rep', 'trust', 'heat'].forEach(function (k) {
       $('b-' + k).style.width = S.stats[k] + '%'; $('v-' + k).textContent = S.stats[k];
     });
-    $('money').textContent = '$' + S.money;
+    $('money').textContent = '$' + S.money; $('myname').textContent = (S.me.last + ', ' + S.me.first).toUpperCase(); $('custody').textContent = A && A.custody ? A.custody.name() : '';
     const inv = [];
     if (S.inv.ramen) inv.push(S.inv.ramen + ' soups'); if (S.inv.coffee) inv.push(S.inv.coffee + ' coffee');
     if (S.inv.tuna) inv.push(S.inv.tuna + ' tuna'); if (S.inv.soap) inv.push('soap'); if (S.inv.stamps) inv.push(S.inv.stamps + ' stamps');
@@ -69,7 +75,7 @@
 
   // dialog
   let dlgResolve = null, typeTimer = null, fullText = '', choiceBtns = [];
-  function say(who, text) {
+  function say(who, text) { who = me(who); text = me(text);
     return new Promise(function (res) {
       $('dialog').hidden = false; $('choices').innerHTML = ''; choiceBtns = [];
       $('speaker').textContent = who || ''; $('speaker').hidden = !who; if (who && G.talk) G.talk(who);
@@ -97,7 +103,7 @@
       const box = $('choices'); box.innerHTML = ''; choiceBtns = [];
       opts.forEach(function (o, i) {
         const b = document.createElement('button'); b.className = 'choice';
-        b.innerHTML = '<span class="k">' + (i + 1) + '</span><span></span>'; b.lastChild.textContent = o.t;
+        b.innerHTML = '<span class="k">' + (i + 1) + '</span><span></span>'; b.lastChild.textContent = me(o.t);
         b.onclick = function () { box.innerHTML = ''; choiceBtns = []; G.sfx.blip(); res(o.id); };
         box.appendChild(b); choiceBtns.push(b);
       });
@@ -107,7 +113,7 @@
   $('dialog').addEventListener('click', function (e) { if (!e.target.closest('.choice')) advance(); });
 
   function caption(text, ms) {
-    const el = $('caption'); el.textContent = text; el.classList.add('on');
+    const el = $('caption'); el.textContent = me(text); el.classList.add('on');
     clearTimeout(caption.t); caption.t = setTimeout(function () { el.classList.remove('on'); }, ms || 5200);
   }
   async function fade(on) { $('fade').classList.toggle('on', on); await sleep(650); }
@@ -117,7 +123,7 @@
   }
   async function prose(lines) {
     for (let i = 0; i < lines.length; i++) {
-      $('card-big').textContent = ''; $('card-small').textContent = lines[i]; $('card').classList.add('on', 'prose');
+      $('card-big').textContent = ''; $('card-small').textContent = me(lines[i]); $('card').classList.add('on', 'prose');
       await new Promise(function (r) {
         const done = function () { $('card').removeEventListener('click', done); proseSkip = null; r(); };
         proseSkip = done; $('card').addEventListener('click', done);
@@ -139,7 +145,7 @@
     const st = S.stats;
     if (st.health <= 0) return ending('infirmary');
     if (st.mind <= 0) return ending('walls');
-    if (st.heat >= 100) return ending('adseg');
+    if (st.heat >= 100) { run.depth = 1; try { await A.custody.overheat(); } catch (e) { console.error(e); } run.depth = 0; closeDialog(); }
     objectives(); busy = false; G.locked = false; save();
   }
   function face(npc) {
@@ -210,16 +216,17 @@
 
   // ------------------------------------------------------- free activities
   // One block of the day passes. On ordinary days the light moves with it.
-  const CLOCK = ['7:30 AM', '9:30 AM', '11:30 AM', '1:30 PM', '3:30 PM', '6:00 PM', '8:00 PM'], LIGHT = ['dawn', 'day', 'day', 'hot', 'day', 'dusk', 'evening'];
+  const CLOCK = ['6:00 AM', '8:00 AM', '10:00 AM', '1:00 PM', '4:00 PM', '6:30 PM', '9:00 PM'], LIGHT = ['dawn', 'day', 'day', 'hot', 'day', 'dusk', 'evening'];
   function daylight() { if (cur().free) G.setSky(LIGHT[Math.max(0, Math.min(6, 6 - S.ap))]); }
-  function tick() { S.ap = Math.max(0, S.ap - 1); daylight(); hud(); }
+  function tick() { S.ap = Math.max(0, S.ap - 1); daylight(); hud(); if (A && A.custody) A.custody.onTick(); }
   let waypoint = null, A = null;
   async function spend(fn) {
     if (S.ap <= 0) { await narr(`There's no time left today. Count is coming.`); return false; }
     tick(); await fn(); hud();
-    if (cur().free && !A.mission && S.stats.health > 0 && Math.random() < 0.18) { const ev = pick(EVENTS.filter(function (e) { return !e.if || e.if(); })); await ev.fn(); }
+    if (cur().free && !A.mission && S.stats.health > 0 && HOUSE() && Math.random() < 0.18) { const ev = pick(EVENTS.filter(function (e) { return !e.if || e.if(); })); await ev.fn(); }
     return true;
   }
+  const HOUSE = function () { const l = A.custody.eff(); return l === 'G2' || l === 'G3'; }; // still living on A-Block
   async function gamble(first) {
     const o = [
       { id: 'no', t: `"Not today. Good luck, though."` },
@@ -697,9 +704,10 @@
       const q = A.jobs.SITES[k]; fixed(q[0], q[1], 2.0, function () { return lock ? null : A.jobs.label(k); }, function () { return A.jobs.open(k); });
     });
     fixed(38, -4.6, 2.0, function () { return lock ? null : 'Commissary window'; }, talk.clerk);
-    fixed(BUNK.x, BUNK.z, 1.7, function () { return lock ? null : allDone() ? 'Lie down — end the day' : 'Your bunk'; }, bunk);
-    fixed(-16.9, -26.1, 1.3, function () { return lock ? null : 'Desk and locker'; }, desk);
-    fixed(7.1, -13.4, 1.7, function () { return lock ? null : 'Use the phone ($3)'; }, async function () {
+    const at = function (k, r, label, act) { things.push({ pos: function () { return A.custody.home()[k]; }, r: r, label: label, act: act }); };
+    at('bunk', 1.7, function () { return lock ? null : allDone() ? 'Lie down — end the day' : 'Your bunk'; }, bunk);
+    at('desk', 1.3, function () { return lock ? null : 'Desk and locker'; }, desk);
+    [[7.1, -13.4], [-30.9, -13.4], [43, -16.5]].forEach(function (q) { fixed(q[0], q[1], 1.7, function () { return lock ? null : 'Use the phone ($3)'; }, async function () {
       if (S.money < 3) { await narr(`Calls cost money. You don't have it.`); return; }
       await spend(async function () {
         S.money -= 3; F().family = (F().family || 0) + 1;
@@ -707,18 +715,19 @@
         await narr(`You talk about nothing. Her dog. The weather. It's the best fifteen minutes of the week.`);
         A.bump('phone'); A.gain('phone', 'mind', 9);
       });
-    });
+    }); });
+    A.custody.build(things, fixed);
     const open = function (label) { return function () { return lock ? null : label; }; };
     fixed(-19, 21.4, 2.2, open('Lift weights'), A.weights);
     fixed(-20, 9, 1.8, open('Pull-ups'), A.pullups);
     fixed(-4, -5, 1.9, open('Run laps'), A.laps);
     fixed(16.5, 19, 2.0, open('Shoot hoops'), A.hoops);
-    fixed(-14, -28.9, 1.0, open('Work out on the floor'), A.floor);
+    at('floor', 1.0, open('Work out on the floor'), A.floor);
     fixed(0, -40, 2.0, open('Watch television'), A.tv);
     fixed(44.5, 0, 2.3, function () { return lock || S.done.ate ? null : 'Get a tray'; }, A.eat);
     G.walkers.forEach(function (w) {
-      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path ? null : 'Talk to ' + w.name; },
-        act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; w.pose = 'stand'; face(w); w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = false; } } });
+      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path || w.y ? null : 'Talk to ' + w.name; },
+        act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; w.pose = 'stand'; face(w); const fz = w.frozen; w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = fz; } } });
     });
     fixed(-40, -6.4, 1.9, function () { return lock ? null : 'Read'; }, async function () {
       await spend(async function () { await narr(`You read until the words stop sliding off. For a while you're not anywhere.`); A.bump('read'); A.gain('read', 'mind', 6); });
@@ -751,8 +760,9 @@
     await A.nightfall();
     if (d.end) await d.end();
     closeDialog();
-    if (S.stats.mind <= 0 || S.stats.health <= 0 || S.stats.heat >= 100) { await fade(false); return; }
-    if (S.day >= 365) return ending(F().gang ? 'row' : S.debt + A.ledger.owedValue() >= 10 ? 'ledger' : 'another');
+    if (S.stats.mind <= 0 || S.stats.health <= 0) { await fade(false); return; }
+    if (S.stats.heat >= 100) { S.stats.heat = 60; A.custody.toSeg(10); }
+    if (S.day >= 365) return ending(['G5', 'SEG'].indexOf(A.custody.lv()) >= 0 ? 'adseg' : F().gang ? 'row' : S.debt + A.ledger.owedValue() >= 10 ? 'ledger' : 'another');
     S.day++; await startDay(true);
   }
 
@@ -796,6 +806,7 @@
     });
   }
 
+  function sync() { A.custody.sync(BUNK, CELL); curDef = null; }
   // ------------------------------------------------------------------- days
   const BASE = function (o) {
     const c = {
@@ -814,7 +825,7 @@
   const JOBS = {
     library: { at: { x: -36.6, z: -2.2 }, text: 'Work a shift on the library cart' },
     kitchen: { at: { x: 46.2, z: -2.6 }, text: 'Work a shift in the kitchen (cook or dishes)' },
-    laundry: { at: { x: 9, z: -38.6 }, text: 'Work a shift in the laundry (back of the dayroom)' },
+    laundry: { at: { x: 66.2, z: -1 }, text: 'Work a shift in the laundry (east end of the main hall)' },
   };
   const pick = function (a) { return a[(Math.random() * a.length) | 0]; };
   const MORNINGS = [
@@ -898,10 +909,11 @@
     { if: function () { return !!F().gang; }, fn: async function () { await narr(`Cutter has you stand lookout at the end of the tier for twenty minutes. You don't ask what for.`); adj('heat', 3); adj('rep', 1); } },
     { if: function () { return !!F().enemy && !F().gang; }, fn: async function () { await narr(`A shoulder out of nowhere on the stairs. Hard. Nobody saw anything.`); adj('health', -4); } },
   ];
+  let moved = null; // what classification had to say this morning
   function freeDay(n) {
     const yardDay = n % 2 === 0;
     return {
-      n: n, free: true, title: weekday(n).toUpperCase(), time: '07:30 AM', sky: 'dawn', crowd: 'normal', ap: 6,
+      n: n, free: true, title: weekday(n).toUpperCase(), time: '06:00 AM', sky: 'dawn', crowd: 'normal', ap: 6,
       spawn: [-15.3, -27.3, Math.PI / 2],
       cast: function () {
         return BASE(Object.assign({
@@ -911,21 +923,23 @@
           briggs: briggsGone() ? null : [-6, -15.6, Math.PI],
         }, yardDay ? YARD_ROW : {}));
       },
-      obj: [
+      obj: A.custody.obj(n, [
         { id: 'shift', text: S.job ? JOBS[S.job].text : '', at: S.job ? JOBS[S.job].at : null, if: function () { return !!S.job; } },
         { id: 'ate', text: 'Eat — get a tray at the chow hall', at: { x: 44.5, z: 0 }, opt: true },
         { id: 'debt', text: 'Tiny is collecting for the domino table', at: 'tiny', if: function () { return isStoreDay(n) && (S.debt > 0 || !!S.done.debt); } },
         { id: 'store', text: 'Store day — the commissary window is open', at: { x: 38, z: -4.6 }, opt: true, if: function () { return isStoreDay(n); } },
-      ],
+      ]),
       start: async function () {
+        if (moved) { const m = moved; moved = null; await narr(m); if (HOUSE()) return; }
+        if (await A.custody.start()) return; if (!HOUSE()) { await narr(`The dorm wakes up all at once: eighty men, eight sinks, one television. Nobody racks a door on you. You keep noticing that.`); return; }
         if (n === 23) await narr(`Lockdown lifts. The doors rack open all at once, and four hundred men walk out blinking like they've been underground.`);
         else if (n === 2) await narr(`Your first full day. Nobody tells you where to stand. You learn by watching where nobody else does.`);
         else await narr(MORNINGS[n % MORNINGS.length]);
         if (n % 30 === 0 && F().family) { cash(40); await narr(`Your sister put forty dollars on your books. "Still here. Keep writing."`); }
-        if (isStoreDay(n)) caption('Friday. Store day — the commissary window is open in the east building.', 6000);
+        if (isStoreDay(n)) caption('Friday. Store day — the commissary window is open in the chow hall.', 6000);
         if (n > 2 && Math.random() < 0.5) { const ev = pick(EVENTS.filter(function (e) { return !e.if || e.if(); })); await ev.fn(); }
       },
-      end: async function () { await narr(NIGHTS[n % NIGHTS.length]); A.night(); },
+      end: async function () { await narr(HOUSE() ? NIGHTS[n % NIGHTS.length] : NIGHTS[[0, 1, 4, 5][n % 4]]); A.night(); },
     };
   }
   const LOCK_LINES = [
@@ -992,10 +1006,10 @@
     {
       n: 3, title: 'COMMISSARY', time: 'Friday, 09:10 AM', sky: 'day', crowd: 'normal', ap: 4,
       spawn: [-15.3, -27.3, Math.PI / 2],
-      cast: function () { return BASE({ raymond: RAY_CELL, nathan: [-35.6, -3.9, Math.PI / 2], tiny: [6, -5, 0], alvarez: [-3.4, -9, 0] }); },
+      cast: function () { return BASE({ raymond: RAY_CELL, nathan: [-35.6, -3.9, Math.PI / 2], tiny: [6, -5, 0], alvarez: [-3.2, -9.4, 0] }); },
       obj: [
-        { id: 'store', text: 'Buy supplies at the commissary window (east building)', at: { x: 38, z: -4.6 } },
-        { id: 'library', text: 'Find something to read in the library (west building)', at: 'nathan' },
+        { id: 'store', text: 'Buy supplies at the commissary window (chow hall, off the main hallway)', at: { x: 38, z: -4.6 } },
+        { id: 'library', text: 'Find something to read in the library (off the main hallway)', at: 'nathan' },
         { id: 'dom', text: "Lil' Dee is waving you over to the domino table", at: 'dee', opt: true },
       ],
       start: async function () {
@@ -1008,9 +1022,9 @@
     {
       n: 5, title: 'THE YARD', time: 'Sunday, 01:30 PM', sky: 'day', crowd: 'normal', ap: 4,
       spawn: [-15.3, -27.3, Math.PI / 2],
-      cast: function () { return BASE(Object.assign({ raymond: [-7, 5.6, Math.PI * 0.75], nathan: [-20, 11.4, 0], tiny: [1.6, -6.5, Math.PI], alvarez: [24, -6, -Math.PI / 2] }, YARD_ROW)); },
+      cast: function () { return BASE(Object.assign({ raymond: [-7, 5.6, Math.PI * 0.75], nathan: [-20, 11.4, 0], tiny: [1.8, -4.6, Math.PI], alvarez: [24, -6, -Math.PI / 2] }, YARD_ROW)); },
       obj: [
-        { id: 'yard', text: 'Step out onto the yard', at: { x: 0, z: -8 } },
+        { id: 'yard', text: 'Step out onto the yard', at: { x: 0, z: -5 } },
         { id: 'cutter', text: 'Cutter wants a word — east picnic table', at: 'cutter' },
         { id: 'nathan5', text: 'Nathan is over by the pull-up bars', at: 'nathan', opt: true },
       ],
@@ -1023,7 +1037,7 @@
     {
       n: 8, title: 'THE OFFICER', time: 'Wednesday, 10:45 AM', sky: 'overcast', crowd: 'normal', ap: 4,
       spawn: [-11, -27, Math.PI / 2],
-      cast: function () { return BASE({ raymond: [-6.35, -34, Math.PI / 2, 'sit'], nathan: [-35.6, -3.9, Math.PI / 2], tiny: [8, -19, 0], alvarez: [3, -6, 0] }); },
+      cast: function () { return BASE({ raymond: [-6.35, -34, Math.PI / 2, 'sit'], nathan: [-35.6, -3.9, Math.PI / 2], tiny: [8, -19, 0], alvarez: [3, -5, 0] }); },
       obj: [
         { id: 'briggs', text: 'Officer Briggs is waiting at his desk', at: 'briggs' },
         { id: 'job', text: 'See Officer Alvarez on the yard about a work assignment', at: 'alvarez' },
@@ -1055,7 +1069,7 @@
       n: 30, title: 'REPUTATION', time: 'Thursday, 06:50 PM', sky: 'dusk', crowd: 'normal', ap: 4,
       spawn: [-15.3, -27.3, Math.PI / 2],
       cast: function () {
-        return BASE({ raymond: RAY_CELL, nathan: [23.4, 6, -Math.PI / 2], tiny: [0, -20, Math.PI], alvarez: [-3.4, -9, 0], briggs: F().grievance || F().toldTruth ? null : [-6, -15.6, Math.PI] });
+        return BASE({ raymond: RAY_CELL, nathan: [23.4, 6, -Math.PI / 2], tiny: [0, -20, Math.PI], alvarez: [-3.2, -9.4, 0], briggs: F().grievance || F().toldTruth ? null : [-6, -15.6, Math.PI] });
       },
       obj: [
         { id: 'rep', text: 'Ask Raymond what the building thinks of you', at: 'raymond' },
@@ -1123,7 +1137,7 @@
   function cur() { if (!curDef || curDef.n !== S.day) curDef = CH[S.day] || (S.day > 14 && S.day < 23 ? lockDay(S.day) : freeDay(S.day)); return curDef; }
 
   async function startDay(fromSleep, resume) {
-    curDef = null;
+    curDef = null; const old = !S.cust; A.custody.data(); if (!resume) { S.done = {}; moved = A.custody.morning(); curDef = null; }
     const d = cur();
     busy = true; G.locked = true;
     if (!fromSleep) await fade(true);
@@ -1131,7 +1145,7 @@
     lock = null; $('timer').hidden = true;
     G.alarm = false; G.sfx.siren(false); $('red').classList.remove('on');
     G.setSky(d.sky); daylight(); waypoint = null; A.mission = null; G.props.errand = null; G.props.mopDone();
-    G.cellDoor(!!d.lockdown || (d.n === 14 && !!S.done.cell));
+    sync(); G.cellDoor(!!d.lockdown || (d.n === 14 && !!S.done.cell));
     if (d.n === 14 && S.done.cell) { G.setCrowd('none'); G.placeCast({ raymond: RAY_CELL }); }
     else { G.setCrowd(d.crowd); G.placeCast(d.cast()); }
     ['raymond', 'nathan', 'alvarez', 'briggs', 'cutter', 'duke'].forEach(function (k) {
@@ -1139,7 +1153,7 @@
     });
     G.npcs.dee.known = G.npcs.dom2.known = G.npcs.tiny.known = S.day > 3;
     A.ledger.dayCast();
-    if (resume && S.pos) G.teleport(S.pos[0], S.pos[1], S.pos[2]); else G.teleport(d.spawn[0], d.spawn[1], d.spawn[2]);
+    const sp = A.custody.spawn(d); if (resume && S.pos && !old) G.teleport(S.pos[0], S.pos[1], S.pos[2]); else G.teleport(sp[0], sp[1], sp[2]);
     if (!resume) save(); hud(); $('objlist').innerHTML = ''; G.setMarker(null);
     $('hud').hidden = false;
     await card('DAY ' + d.n, d.title + '  ·  ' + d.time, d.free || d.lockdown ? 1500 : 2800);
@@ -1147,7 +1161,7 @@
     await fade(false);
     busy = false;
     if (resume) { objectives(); G.locked = false; toast('Save loaded', 'good'); return; }
-    await run(async function () { await d.start(); if (!endingShown) await A.ledger.morning(); });
+    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); });
     if (endingShown) return;
     S.mid = true; save();
   }
@@ -1200,7 +1214,7 @@
       paras.push(`That evening you look at the cell door, and for the first time you understand. You're serving a life sentence. You don't have to let prison take the person you are.`);
     } else { title = ENDINGS[kind][0]; paras = ENDINGS[kind][1]; }
     $('end-title').textContent = title;
-    $('end-body').innerHTML = ''; paras.forEach(function (p) { const e = document.createElement('p'); e.textContent = p; $('end-body').appendChild(e); });
+    $('end-body').innerHTML = ''; paras.forEach(function (p) { const e = document.createElement('p'); e.textContent = me(p); $('end-body').appendChild(e); });
     const st = S.stats;
     $('end-stats').textContent = 'Day ' + cur().n + '  ·  Health ' + st.health + '  ·  Mind ' + st.mind + '  ·  Reputation ' + st.rep + '  ·  Trust ' + st.trust + '  ·  Heat ' + st.heat;
     $('hud').hidden = true; $('prompt').hidden = true; G.setMarker(null);
@@ -1217,7 +1231,7 @@
       { once: 'cell', test: function (p) { return p.x < -13.3 && Math.abs(p.z + 27) < 2.8; }, fn: function () { complete('cell'); } },
     ],
     5: [{
-      once: 'yard', test: function (p) { return p.z > -10.5 && Math.abs(p.x) < 6 && p.z < 0; }, fn: function () {
+      once: 'yard', test: function (p) { return p.z > -6.4 && Math.abs(p.x) < 6 && p.z < 2; }, fn: function () {
         run(async function () {
           const t = G.npcs.tiny; face(t);
           await narr(`Sun, dust, forty men in white. Before your eyes adjust, the kid from the dayroom is in front of you.`);
@@ -1268,6 +1282,7 @@
         return;
       }
     }
+    if (A.custody.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
     if (A.tickMission(dt)) { $('prompt').hidden = true; nearest = null; return; }
     if (waypoint && Math.hypot(waypoint.x - p.x, waypoint.z - p.z) < 2) { waypoint = null; objectives(); }
     // triggers
@@ -1308,11 +1323,13 @@
   $('mute').addEventListener('click', function () { muted = !muted; G.setMuted(muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; });
 
   // ------------------------------------------------------------------ title
+  async function remake() { const m = await G.creator(S.me, { go: 'Save', back: 'Cancel' }); if (m) { S.me = m; toast('Saved', 'good'); } G.setLook(S.me.look); $('hud').hidden = false; hud(); }
   async function begin(saved) {
-    G.audioInit();
+    G.audioInit(); let who = null;
+    if (!saved) { $('title').hidden = true; $('end').hidden = true; who = await G.creator(null); if (!who) { $('title').hidden = false; G.setLook(null); return; } }
     $('title').hidden = true; $('end').hidden = true; endingShown = false;
     S = saved || newState(); G.S = S;
-    if (!S.skill) S.skill = { str: 5, wind: 5 };
+    if (!S.skill) S.skill = { str: 5, wind: 5 }; if (who) S.me = who; if (!S.me) S.me = JSON.parse(JSON.stringify(G.DEFAULT_ME)); G.setLook(S.me.look); curDef = null;
     if (!saved) {
       await fade(true);
       await prose([
@@ -1347,6 +1364,7 @@
           $('game').className = 'slip'; $('g-title').textContent = 'CHEATS'; body.textContent = box.textContent = '';
           const p = document.createElement('p'); p.className = 'g-line'; p.textContent = 'Day ' + S.day + ' · $' + S.money + '. Skipped days don\'t happen, and skipping saves over your game.'; body.appendChild(p);
           add('Add $100', function () { cash(100); draw(); }); add('Add $1,000', function () { cash(1000); draw(); });
+          add('Custody: ' + A.custody.name() + ' (tap to change)', function () { const o = ['G1', 'G2', 'G3', 'G4', 'G5', 'SEG'], c = A.custody.data(); c.lv = o[(o.indexOf(c.lv) + 1) % 6]; c.next = null; c.since = S.day; c.until = S.day + 10; day = -1; draw(); }); add('Change how you look', function () { G.gameKey = null; $('game').hidden = true; remake().then(function () { $('game').hidden = false; draw(); }); });
           if (S.day > 8 && !S.job) [['kitchen', 'kitchen'], ['laundry', 'laundry'], ['library', 'library']].forEach(function (j) { add('Give me the ' + j[1] + ' job', function () { S.job = j[0]; toast('You work in the ' + j[1] + ' now', 'good'); draw(); }); });
           if (S.day < 365) add('Skip to day ' + (S.day + 1), function () { day = S.day + 1; close(); });
           const form = document.createElement('form'), lab = document.createElement('label'), inp = document.createElement('input'), go = document.createElement('button');
@@ -1358,13 +1376,13 @@
         $('game').hidden = false; draw();
       });
     });
-    if (day && !endingShown) { S.day = day; await startDay(false); }
+    if (day && !endingShown) { if (day > 0) S.day = day; await startDay(false); }
   });
   window.addEventListener('pagehide', function () { if (!busy) save(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && !busy) save(); });
   G.boot();
   A = G.Activities({ S: function () { return S; }, say: say, narr: narr, choose: choose, closeDialog: closeDialog, adj: adj, item: item, cash: cash, toast: toast, hud: hud, spend: spend, run: run,
-    pick: pick, objectives: objectives, caption: caption, sleep: sleep, cur: cur });
+    pick: pick, objectives: objectives, caption: caption, sleep: sleep, cur: cur, me: me, fade: fade, light: daylight, sync: sync, lock: function () { return !!lock; }, waypoint: function () { return waypoint; }, remake: remake });
   buildThings();
   S = newState(); G.S = S;
   (function () { const sv = loadSave(); $('cont').hidden = !sv; if (sv) $('cont').textContent = 'Continue · Day ' + sv.day; })();

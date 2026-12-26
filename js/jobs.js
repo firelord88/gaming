@@ -27,7 +27,7 @@
     const work = function () { const s = S(); if (!s.work) s.work = {}; return s.work; };
     const rec = function (id) { const w = work(); return w[id] || (w[id] = { n: 0, good: 0, lv: 0 }); };
     const mine = function (id) { const j = S().job; return j === id || (j === 'kitchen' && (id === 'cook' || id === 'dishes')); };
-    J.SITES = { cook: [46.2, -2.6], dishes: [46.2, 4.4], laundry: [9, -38.6], library: [-36.6, -2.2] };
+    J.SITES = { cook: [46.2, -2.6], dishes: [46.2, 4.4], laundry: [66.2, -1], library: [-36.6, -2.2] };
     const NAME = { cook: 'KITCHEN', dishes: 'DISH ROOM', laundry: 'LAUNDRY', library: 'LIBRARY' };
     J.can = function () { return !!S().job && S().day >= 8 && !S().done.shift && !x.cur().lockdown; };
     J.label = function (id) { return !J.can() ? null : { cook: 'Work a shift: cook', dishes: 'Work a shift: dishes', laundry: 'Work a shift: laundry', library: 'Work a shift: library cart' }[id]; };

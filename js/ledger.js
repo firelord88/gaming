@@ -35,7 +35,19 @@
     w11: { n: 'Mouse', rel: 36, tem: 12, t: 20, bio: 'Hard to find when you are looking.' },
     w12: { n: 'Cricket', rel: 58, tem: 40, t: 25, bio: 'Talks through every movie.' },
     w13: { n: 'Officer Pruitt', rel: 60, tem: 50, t: 10, kind: 'staff', bio: 'New. Writes everything down.' },
-    w14: { n: 'Officer Hale', rel: 72, tem: 30, t: 15, kind: 'staff', bio: 'Two years from his pension.' },
+    w14: { n: 'Officer Reyes', rel: 72, tem: 30, t: 15, kind: 'staff', bio: 'Two years from his pension.' },
+    w15: { n: 'Lefty', rel: 70, tem: 40, t: 15, bio: 'B-Block. Steady hands. Men line up at his cell.' }, w16: { n: 'Rook', rel: 46, tem: 65, t: 10, bio: 'B-Block. Chess, and grudges.' }, w17: { n: 'Bishop', rel: 80, tem: 30, t: 15, bio: 'Runs the B-Block table. Hoe squad lead row.' },
+    w18: { n: 'Cowboy', rel: 40, tem: 80, t: 10, bio: 'G4 for the third time.' }, w19: { n: 'Trey', rel: 55, tem: 55, t: 20, bio: 'Twenty-four. Fast talker, faster feet.' },
+    w20: { n: 'Marcus', rel: 86, tem: 15, t: 20, bio: 'Dorm. Nine years without a case.' }, w21: { n: 'Pops', rel: 90, tem: 10, t: 25, bio: 'Dorm. Waters one tomato plant.' }, w22: { n: 'Ellis', rel: 64, tem: 25, t: 20, bio: 'Dorm. Studying for something.' },
+    w23: { n: 'Officer Hale', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'A-Block floor. Remembers names.' },
+    w24: { n: 'Officer Webb', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'Second tier. Always chewing something.' },
+    w25: { n: 'Officer Cruz', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'Third tier. Quiet shoes.' },
+    w26: { n: 'Officer Vance', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'B-Block floor. Searches everybody twice.' },
+    w27: { n: 'Officer Boyd', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'B-Block, second tier.' },
+    w28: { n: 'Officer Tran', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'The main hallway, end to end, all day.' },
+    w29: { n: 'Officer Dunn', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'The dorm desk. Writes down where you go.' },
+    w30: { n: 'Sergeant Mackey', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'Seg. Runs the extraction team.' },
+    w31: { n: 'Officer Lopez', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'The yard fence.' },
   };
   const GOODS = {
     ramen: { n: 'Soups', one: 'soup', many: 'soups', v: 1, step: 1 }, cash: { n: 'Cash', v: 1, step: 5 },
@@ -302,7 +314,7 @@
     // --------------------------------------------------------- every morning
     L.dayCast = function () {
       ensure(); const d = S().day;
-      G.walkers.forEach(function (w) { if (man(w.lk).hole > d) w.g.visible = false; });
+      G.walkers.forEach(function (w) { if (man(w.lk).hole > d) { w.g.visible = false; if (w.on) w.on = false; } });
       ['rowA', 'rowB', 'f1', 'f2'].forEach(function (k) { G.npcs[k].known = man(k).met; });
       ['raymond', 'nathan', 'alvarez', 'briggs', 'cutter', 'duke', 'dee', 'dom2', 'tiny'].forEach(function (k) { if (G.npcs[k].known) man(k).met = true; });
     };

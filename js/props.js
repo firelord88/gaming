@@ -2,7 +2,7 @@
    Everything is worked out from the save each frame, so a reload in the middle of a favor still looks right. */
 (function () {
   'use strict';
-  const G = window.G, T = window.THREE, V = T.Vector3, classic = window.LS_LOOK === 'classic';
+  const G = window.G, T = window.THREE, V = T.Vector3;
   const mat = function (c, r, o) { return new T.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: 0 }, o)); };
   const M = {};
   const m = function (k, c, r, o) { return M[k] || (M[k] = mat(c, r, o)); };
@@ -48,7 +48,7 @@
 
   // ---------------------------------------------------- what should be visible
   const P = G.props = { errand: null, held: null }; let mopping = null, last = null, bn = null;
-  const TABLE = [-4.55, classic ? 0.822 : 0.792, -23.55];
+  const TABLE = [-4.55, 0.792, -23.55];
   P.want = function () {
     const S = G.S, f = S && S.favor, w = { world: [], hold: null }; if (!S) return w;
     const first = f && f.steps[0] ? f.steps[0].l : '';
@@ -77,15 +77,9 @@
     const free = !c.fight && c.pose === 'stand' && !(c.shoot > 0), hold = w.hold && free ? w.hold : null; if (hold) { on['@' + hold] = 1; get('@' + hold, hold); }
     for (const k in made) if (!on[k]) made[k].visible = false;
     P.held = hold; c.carry = hold; G.noRun = hold === 'sack' || hold === 'laundry';
-    if (classic && G.noRun && last) { const x = G.player.x - last.x, z = G.player.z - last.z, r = Math.hypot(x, z), top = 3.15 * dt; if (r > top && r < 0.6) { G.player.x = last.x + x / r * top; G.player.z = last.z + z / r * top; c.g.position.set(G.player.x, 0, G.player.z); } }
     last = last || {}; last.x = G.player.x; last.z = G.player.z;
     if (!hold) return;
     const o = made['@' + hold]; o.visible = true;
-    if (classic) {
-      const two = hold !== 'note', y = c.body.position.y, sw = hold === 'mop' && c.mop ? Math.sin(performance.now() / 200) * 0.2 : 0; c.aR.rotation.x = -1.05 + sw; if (two) { c.aL.rotation.x = -1.05 + sw; c.aL.rotation.z = 0.28; c.aR.rotation.z = -0.28; }
-      if (hold === 'sack') o.position.set(0, 0.93 + y, 0.44); else if (hold === 'laundry') o.position.set(0, 1.02 + y, 0.46); else if (hold === 'note') { o.position.set(0.33, 1.16 + y, 0.56); o.rotation.x = -0.4; } else { o.position.set(0.1 + sw, 0.03, 0.95 + sw); o.rotation.set(-0.42, 0, 0.08); }
-      return;
-    }
     hands(c); const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, mz = (a.z + b.z) / 2;
     if (hold === 'sack') { o.position.set(mx, my - 0.15, mz + 0.01); o.rotation.set(-0.06, 0, (a.y - b.y) * 0.25); }
     else if (hold === 'laundry') { o.position.set(mx, my - 0.1, mz + 0.02); }

@@ -138,7 +138,7 @@ h1{font-size:clamp(64px,15vw,150px);line-height:.86;margin:8px 0 14px;font-weigh
 #game h3{margin:0 0 6px;font-size:26px;letter-spacing:.1em}
 #g-btns{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .g-line{font-family:var(--prose);font-size:15px;line-height:1.45;color:#d6d1c2;margin:0 0 8px}
-.g-pot{color:var(--sodium);font-weight:600;letter-spacing:.06em;margin:0 0 8px}
+#game.fish .sheet{width:min(620px,100%)}#game.fish .btn{width:100%;touch-action:manipulation}.g-pot{color:var(--sodium);font-weight:600;letter-spacing:.06em;margin:0 0 8px}
 .g-big{font-weight:700;font-size:20px;letter-spacing:.03em;margin:10px 0 0}
 .pic{display:inline-block;width:40px;height:40px;flex:none}.pic svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 /* tiles: commissary, bets, trades */
@@ -206,6 +206,11 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
 #game.wash .sheet{width:min(560px,100%)}.l-area{min-height:360px;display:flex;flex-direction:column;align-items:center;gap:10px}.l-area p{margin:0}.piece{width:min(220px,56vw);text-align:center;font-weight:600}.piece svg{display:block;width:100%;height:auto;transition:transform .15s}.piece .ln{fill:none;opacity:.7}.piece.fold{width:170px}.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.bins.four{grid-template-columns:repeat(4,1fr)}.bin{background:rgba(236,231,216,.1);border:1px solid var(--rule);color:var(--issue);padding:15px 4px;font-weight:700;font-size:17px;touch-action:manipulation}.four .bin{font-size:25px;padding:9px}.bin.on{border-color:var(--sodium);background:rgba(242,193,78,.2)}.tag{background:#ece7d8;color:#1d1a12;padding:5px 12px;font-weight:600}.drum{width:130px}.spin{transform-origin:60px 64px;animation:spin 5s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .seq{display:flex;gap:8px;font-size:28px;font-weight:700}.seq span{width:42px;text-align:center;border:1px solid var(--rule);color:var(--dim)}.seq .cur{border-color:var(--sodium);color:var(--sodium)}.seq .ok{color:#a9d39a}.seq .no{color:#f2958c}.steam{position:relative;width:100%;height:26px;background:#39464c}.steam b{position:absolute;left:62%;width:24%;top:0;bottom:0;background:var(--sodium)}.steam i{position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2px;background:#fff}.l-area .btn{touch-action:none}.l-area .btn:disabled{opacity:.35}
 .goday{display:flex;gap:8px;margin-top:8px}.goday label{flex:1;display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}.goday input{flex:1;min-width:0;width:80px;font:inherit;font-size:18px;padding:9px;background:#0e1012;color:var(--issue);border:1px solid var(--rule)}.goday .btn{font-size:17px;padding:10px 24px}
+#timer.calm{background:rgba(14,16,18,.85);color:var(--sodium);font-size:18px;top:74px}#custody{display:block;color:var(--sodium)}
+#maker{position:absolute;inset:0;z-index:6;pointer-events:none;display:flex;align-items:center;justify-content:flex-start;padding:16px}#maker[hidden]{display:none}.mk{pointer-events:auto;width:min(420px,100%);max-height:100%;overflow-y:auto;box-sizing:border-box;background:rgba(20,24,27,.93);border:1px solid var(--rule);border-top:3px solid var(--sodium);padding:16px}.mk h3{margin:0 0 10px;font-size:26px;letter-spacing:.08em}
+.mk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}.mk-l{flex:0 0 58px;color:var(--dim);font-size:15px}.mk-row input[type=text]{flex:1;min-width:0;font:inherit;font-size:17px;background:#0e1012;color:var(--issue);border:1px solid var(--rule);padding:9px}.mk-row input[type=range]{flex:1;min-width:0;accent-color:#f2c14e;height:28px}.mk-v{flex:0 0 58px;text-align:right;font-variant-numeric:tabular-nums}
+.mk-opts{display:flex;flex-wrap:wrap;gap:6px;flex:1}.mk-o{width:38px;height:38px;background:rgba(236,231,216,.1);color:var(--issue);border:2px solid var(--rule);font-weight:700;font-size:16px;padding:0}.mk-o.sw{color:#fff}.mk-o.wide{width:64px}.mk-o.on{border-color:var(--sodium);box-shadow:0 0 0 2px var(--sodium)}.mk-btns{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:12px;position:sticky;bottom:-16px;padding:8px 0 16px;margin-bottom:-16px;background:#14181b}.mk-btns .btn{font-size:15px;padding:11px 4px;letter-spacing:.05em}#mk-go{grid-column:1/-1;font-size:19px}
+@media (max-width:640px){#maker{align-items:flex-end;padding:0}.mk{max-height:56%;padding:10px 12px}.mk h3{font-size:19px;margin-bottom:6px}.mk-row{margin-bottom:7px}.mk-o{width:34px;height:34px}}
 .stars{color:var(--sodium);font-size:30px;margin:0 0 6px;letter-spacing:.1em}.slipt{background:#ece7d8;color:#1d1a12;padding:10px 14px;margin:10px 0}.slipt div{display:flex;justify-content:space-between;padding:3px 0}.slipt .tot{border-top:2px solid #1d1a12;font-size:21px;font-weight:700;margin-top:4px}.raise{color:#a9d39a!important;font-weight:600}.g-line.dim{color:var(--dim)}.how{margin:8px 0;padding-left:22px;line-height:1.5}
 @media (max-width:640px){.rail{display:flex;overflow-x:auto;min-height:0}.tkt{flex:0 0 142px}.range{grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.stn svg{max-height:56px}.stn{padding:4px 6px}.gauge{margin-top:3px}#game.cook h3{font-size:19px}#game.cook .j-head{margin-bottom:4px}.it{padding:3px 6px}.serve{padding:6px}.cook .tool{padding:10px 2px}.j-bar{grid-template-columns:repeat(4,1fr);gap:5px}.tool{padding:12px 2px;font-size:15px}#game.work{padding:calc(6px + env(safe-area-inset-top,0px)) 6px calc(6px + env(safe-area-inset-bottom,0px))}#game.work .sheet{padding:10px}.b-n{min-width:0;font-size:14px}.board{padding:6px 8px;gap:8px}.j-head>span:first-child{display:none}.j-note{text-align:left;font-size:16px}.belt i{width:22px}}
 @media (prefers-reduced-motion:reduce){.bub circle,.spin,.stn.stir .spoon{animation:none}.flip,.piece svg{transition:none}}
@@ -241,7 +246,7 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
 
   <div id="hud" hidden>
     <div id="stats" class="panel">
-      <div class="id">REED, STEFAN <small>TDCJ #784219 · LIFE W/O PAROLE</small></div>
+      <div class="id"><span id="myname">REED, STEFAN</span> <small>TDCJ #784219 · LIFE W/O PAROLE</small> <small id="custody"></small></div>
       <div class="bar"><span>Health</span><i><b id="b-health"></b></i><span id="v-health"></span></div>
       <div class="bar"><span>Mind</span><i><b id="b-mind"></b></i><span id="v-mind"></span></div>
       <div class="bar"><span>Reputation</span><i><b id="b-rep"></b></i><span id="v-rep"></span></div>
@@ -304,7 +309,7 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
   <div id="fightui" hidden>
     <div id="f-hurt"></div>
     <div id="f-top">
-      <div class="fbar"><span>Reed <em id="f-me-n"></em></span><i><b id="f-me"></b></i><i class="st"><b id="f-stam"></b></i></div>
+      <div class="fbar"><span><u id="f-you">Reed</u> <em id="f-me-n"></em></span><i><b id="f-me"></b></i><i class="st"><b id="f-stam"></b></i></div>
       <div id="f-clock" aria-live="polite"></div>
       <div class="fbar r"><span><em id="f-him-n"></em> <u id="f-name"></u></span><i><b id="f-him"></b></i><i class="st"><b id="f-hstam"></b></i></div>
     </div>
@@ -326,16 +331,19 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
     <div class="in">
       <div class="eyebrow">Harlan Creek Unit · Texas · Maximum security</div>
       <h1>Life<br>Sentence</h1>
-      <p>You are Stefan Reed, 32. First time inside. Life without the possibility of parole.</p>
-      <p>Walk the block, the yard, the chow hall and the library. Learn the rules people actually live by. Decide who to trust: Raymond, your cellmate of nineteen years, and Nathan, the quiet man with the paperback, who could become your best friend or something more.</p>
+      <p>First time inside. Life without the possibility of parole. Make your own man, or start as Stefan Reed, 32.</p>
+      <p>Your custody level decides your day: the dorm, the block, the fields, or a steel door and a slot. Learn the rules people actually live by. Decide who to trust: Raymond, your cellmate of nineteen years, and Nathan, the quiet man with the paperback, who could become your best friend or something more.</p>
       <div class="btns">
         <button id="new" class="btn" type="button">New sentence</button>
         <button id="cont" class="btn ghost" type="button" hidden>Continue</button>
-        <button id="gfx" class="btn ghost" type="button">Graphics: New</button>
       </div>
-      <p id="gfx-note" class="fine" hidden>The new graphics did not start on this device, so the classic look is showing. Use the button above to try again.</p>
       <p class="fine">Keyboard: WASD walk · drag mouse or ←/→ to look · Shift run · E interact · number keys choose · T things to do · P people and debts.<br>Fighting: WASD circle · J jab · K cross · U hook · I body · hold L to block · Space dodge.<br>Touch: drag the left side to walk, the right side to look, tap the yellow prompt.<br>Your game saves automatically after every conversation; use Continue to come back.<br>A work of fiction for adults. Contains prison violence, coercion and mature themes.</p>
     </div>
+  </div>
+
+  <div id="maker" hidden>
+    <div class="mk"><h3>WHO ARE YOU?</h3><div id="mk-body"></div>
+      <div class="mk-btns"><button id="mk-view" class="btn ghost" type="button">Show whole body</button><button id="mk-rand" class="btn ghost" type="button">Random</button><button id="mk-back" class="btn ghost" type="button">Back</button><button id="mk-go" class="btn" type="button">Begin the sentence</button></div></div>
   </div>
 
   <div id="load" role="status"><div class="eyebrow" id="load-msg">Loading the unit</div><div class="track"><i id="load-bar"></i></div></div>
@@ -352,23 +360,16 @@ button.pc{cursor:pointer}button.pc:hover{transform:translateY(-4px)}.pc.toss{tra
 </div>
 
 <script>
-/* Loads one of two looks: "new" (default) or "classic" (the original low-poly version). Saves work in both. */
+/* Loads the game in order and shows progress. The earlier version of the game lives in classic/. */
 (function () {
-  var get = function (st, k) { try { return window[st].getItem(k); } catch (e) { return null; } }, set = function (st, k, v) { try { window[st].setItem(k, v); } catch (e) { /* storage blocked */ } };
-  var KEY = 'lifesentence.gfx', failed = get('sessionStorage', 'ls.gfxfail'), q = /[?&]gfx=(new|classic)/.exec(location.search);
-  var look = q ? q[1] : failed ? 'classic' : get('localStorage', KEY) === 'classic' ? 'classic' : 'new', load = document.getElementById('load'), bar = document.getElementById('load-bar'), sw = document.getElementById('gfx');
-  window.LS_LOOK = look;
-  sw.textContent = look === 'new' ? 'Graphics: New' : 'Graphics: Classic'; sw.title = 'Switch look (reloads the page; your save is kept)';
-  document.getElementById('gfx-note').hidden = !failed || look === 'new';
-  sw.addEventListener('click', function () { var to = look === 'new' ? 'classic' : 'new'; set('localStorage', KEY, to); try { sessionStorage.removeItem('ls.gfxfail'); } catch (e) { /* storage blocked */ } if (get('localStorage', KEY) !== to) location.search = '?gfx=' + to; else if (q) location.search = ''; else location.reload(); });
-  var list = look === 'new' ? [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/art.js', 1], ['js/props.js', 1], ['js/fight.js', 1], ['js/jobs.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 4]]
-    : [['vendor/three.min.js', 7], ['js/engine-classic.js', 1], ['js/art.js', 1], ['js/props.js', 1], ['js/fight.js', 1], ['js/jobs.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 1]];
-  var total = 0, done = 0, over = false; list.forEach(function (l) { total += l[1]; });
+  var load = document.getElementById('load'), bar = document.getElementById('load-bar'), total = 0, done = 0, over = false; window.LS_LOOK = 'new';
+  var list = [['vendor/three.min.js', 7], ['assets/people.js', 50], ['assets/people-tex.js', 15], ['assets/world.js', 44], ['js/people.js', 1], ['js/engine.js', 1], ['js/art.js', 1], ['js/props.js', 1], ['js/creator.js', 1], ['js/fight.js', 1], ['js/jobs.js', 1], ['js/custody.js', 1], ['js/ledger.js', 1], ['js/activities.js', 1], ['js/main.js', 4]];
+  list.forEach(function (l) { total += l[1]; });
   var finish = function () { load.classList.add('off'); setTimeout(function () { load.hidden = true; }, 500); };
-  var fail = function (why) { if (over) return; over = true; console.warn('new graphics unavailable:', why); if (look === 'new') { set('sessionStorage', 'ls.gfxfail', '1'); if (get('sessionStorage', 'ls.gfxfail')) location.replace(location.pathname + location.hash); else location.replace('?gfx=classic'); } else document.getElementById('load-msg').textContent = 'The game could not load. Check your connection and refresh the page.'; };
+  var fail = function (why) { if (over) return; over = true; console.warn('could not start:', why); document.getElementById('load-msg').textContent = 'The game could not start on this device. Refresh the page, or try the Classic version.'; };
   list.forEach(function (l, i) {
     var s = document.createElement('script'); s.src = l[0]; s.async = false; s.onerror = function () { fail(l[0]); };
-    s.onload = function () { done += l[1]; bar.style.transform = 'scaleX(' + done / total + ')'; if (l[0] === 'js/engine.js') window.G.onReady = finish; if (i === list.length - 1) { if (!window.G || !window.G.debug) fail('startup'); else if (look === 'classic') finish(); } };
+    s.onload = function () { done += l[1]; bar.style.transform = 'scaleX(' + done / total + ')'; if (l[0] === 'js/engine.js') window.G.onReady = finish; if (i === list.length - 1 && (!window.G || !window.G.debug)) fail('startup'); };
     document.body.appendChild(s);
   });
 })();

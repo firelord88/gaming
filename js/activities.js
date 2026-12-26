@@ -42,7 +42,7 @@
         G.gameKey = function (e) { const n = parseInt(e.key, 10); if (n >= 1 && n <= els.length) els[n - 1].click(); return true; };
       });
     }
-    function line(text, cls) { const p = document.createElement('p'); p.className = cls || 'g-line'; p.textContent = text; $('g-body').appendChild(p); return p; }
+    function line(text, cls) { const p = document.createElement('p'); p.className = cls || 'g-line'; p.textContent = x.me(text); $('g-body').appendChild(p); return p; }
 
     // -------------------------------------------------------------- stakes
     // Resolves to a stake, or null if you get up from the table.
@@ -233,7 +233,7 @@
       });
     };
 
-    G.Fight(x, A, skill);
+    A.skill = skill; G.Fight(x, A, skill);
     const Jb = A.jobs = G.Jobs(x, A);
     const F = function () { return S().flags; };
 
@@ -263,6 +263,7 @@
         next(); G.updates.push(tickM);
       });
     }
+    A.meter = meter;
     async function workout(key, pose, o, done) {
       const p = G.player; p.c.pose = pose; p.c.rep = 0;
       const h = await meter(Object.assign({}, o, { onTry: function (ok) { p.c.rep = ok ? 1 : 0.45; } }));
@@ -407,8 +408,8 @@
     }
 
     // ------------------------------------------------------ the other men
-    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Hale'];
-    G.walkers.forEach(function (w, i) { w.name = NAMES[i]; w.guard = i >= 13; w.tough = (i * 7 % 10) / 10; });
+    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez'];
+    G.walkers.forEach(function (w, i) { w.name = NAMES[i]; w.guard = i === 13 || i === 14 || i > 22; w.tough = (i * 7 % 10) / 10; });
     const TALK = [
       `Chow's edible today. Write that down.`, `They say the ice machine's getting fixed. They said that in March.`, `Never play cards with Dee on a Thursday. He's always short on a Thursday.`,
       `You want to stay out of trouble? Be boring. I've been boring eleven years.`, `My daughter had a baby. I got a picture. You want to see it? You're going to see it.`, `Watch his shoulder, not his hands. That's all fighting is.`,
@@ -483,17 +484,18 @@
     };
     A.night = function () { adj('mind', -2); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
 
+    A.custody = G.Custody(x, A);
     // ------------------------------------------------------------ planner
     A.planner = async function () {
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);
       const L = lk ? [['Work out on the cell floor', -14, -28.9], ['Cards or a talk with Raymond', n.raymond.x, n.raymond.z], ['Desk and locker', -16.9, -26.1]] : [
         ['Eat a tray', 44.5, 0, !S().done.ate], ['Cards at Dee\'s table', n.dee.x, n.dee.z, vis('dee')], ['Lift weights', -19, 21.4], ['Pull-ups', -20, 9], ['Run laps', -4, -5], ['Shoot hoops', 16.5, 19],
-        ['Work: cook (pays cash)', 46.2, -2.6, Jb.can()], ['Work: dishes (pays cash)', 46.2, 4.4, Jb.can()], ['Work: laundry (pays cash)', 9, -38.6, Jb.can()], ['Work: library cart (pays cash)', -36.6, -2.2, Jb.can()], ['Find Nathan', n.nathan.x, n.nathan.z, vis('nathan')], ['Find Raymond', n.raymond.x, n.raymond.z, vis('raymond')], ['Call home ($3)', 7.1, -13.4], ['Read in the library', -40, -6.4], ['Watch television', 0, -40],
+        ['Work: cook (pays cash)', 46.2, -2.6, Jb.can()], ['Work: dishes (pays cash)', 46.2, 4.4, Jb.can()], ['Work: laundry (pays cash)', 66.2, -1, Jb.can()], ['Work: library cart (pays cash)', -36.6, -2.2, Jb.can()], ['Find Nathan', n.nathan.x, n.nathan.z, vis('nathan')], ['Find Raymond', n.raymond.x, n.raymond.z, vis('raymond')], ['Call home ($3)', 7.1, -13.4], ['Read in the library', -40, -6.4], ['Watch television', 0, -40],
         ['Desk and locker', -16.9, -26.1], ['Your bunk', -16.3, -28.6]];
       const owe = lk ? [] : Lg.places();
       sheet('THINGS TO DO'); $('game').className = 'two';
       line(lk ? 'You are locked in. This is the whole world today.' : 'Pick one and the arrow takes you there. You can also walk up to any man on the block or the yard to talk, trade, lend, borrow, bet, work or fight.');
-      const list = L.filter(function (l) { return l[3] !== false; });
+      const list = (lk ? L : A.custody.plan(L)).filter(function (l) { return l[3] !== false; });
       const id = await buttons(list.map(function (l, i) { return { id: i, t: l[0] }; }).concat(owe.map(function (o, i) { return { id: 100 + i, t: o.t }; }),[{ id: -1, t: 'Never mind' }]));
       closeSheet(); return id < 0 ? null : id >= 100 ? owe[id - 100].to : { x: list[id][1], z: list[id][2] };
     };

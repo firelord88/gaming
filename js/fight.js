@@ -4,7 +4,7 @@
   'use strict';
   const G = window.G, $ = function (id) { return document.getElementById(id); };
   const rnd = function (a, b) { return a + Math.random() * (b - a); }, clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-  const pick = function (a) { return a[(Math.random() * a.length) | 0]; }, classic = window.LS_LOOK === 'classic';
+  const pick = function (a) { return a[(Math.random() * a.length) | 0]; };
   // reach (m), damage, stamina, wind-up and recovery (s), how much of it gets through a block; left = lead hand
   const MOVE = {
     jab: { reach: 1.47, dmg: 5, st: 7, wind: 0.07, rec: 0.2, thru: 0.1, left: 1, tell: 0.36 },
@@ -22,7 +22,7 @@
     dee: { hp: 96, pow: 11.5, spd: 1.15, aggr: 0.5, guard: 0.45, dodge: 0.12, combo: 0.25, pref: 1.37, like: [3, 2, 2, 1], tip: 'He waits for your mistake. Go to the body.' },
   };
   const PLAIN = { hp: 96, pow: 11.5, spd: 1.02, aggr: 0.62, guard: 0.22, dodge: 0.08, combo: 0.25, pref: 1.32, like: [3, 2, 1, 1], tip: 'Hands up. Watch his shoulders.' };
-  const RING = 3.02, INNER = 2.2, NAMES = ['jab', 'cross', 'hook', 'body'];
+  const RING = 3.02, NAMES = ['jab', 'cross', 'hook', 'body'];
 
   // ---------------------------------------------------------------- noise
   let ac = null, bus = null, crowd = null;
@@ -50,36 +50,44 @@
       const k = c.tough, v = Math.floor(k * 97) % 3, o = Object.assign({ c: c, name: c.name }, PLAIN, { hp: 78 + k * 44, pow: 9 + k * 6, spd: 0.92 + (1 - k) * 0.2, aggr: 0.45 + k * 0.3 });
       return Object.assign(o, [{}, { like: [1, 2, 3, 1], guard: 0.12, tip: 'All shoulders. He wants one big one.' }, { dodge: 0.2, pref: 1.57, like: [4, 2, 1, 2], tip: 'He likes to keep you at the end of his arm.' }][v]);
     };
-    function arena() { const p = G.player; if (p.x < -28) return [-37.2, 1.6]; if (p.x > 28) return [38, -1.2]; return p.z > -12 ? [0, 10] : [0, -29]; }
+    const SPOT = { blk: [0, -29], bb: [-38, -29], dorm: [32, -15.6], seg: [52.3, -15.2], lib: [-37.2, 1.6], chow: [38, -1.2], inf: [-59, -3.4], lau: [56, 3.4], hall: [0, -29], out: [0, 10] };
+    function arena() { const p = G.player, r = G.roomAt(p.x, p.z); return r === 'out' && p.z > 31 ? [0, 33.6] : SPOT[r]; }
+
+    // helmet and visor for the extraction team
+    function riot(c, on) {
+      if (!c.bones) return; if (on && !c.helmet) { const T = window.THREE, j = c.d.j[4], g = new T.Group(), m = new T.MeshStandardMaterial({ color: 0x14181b, roughness: 0.35 }), v = new T.MeshStandardMaterial({ color: 0x9fb6c0, transparent: true, opacity: 0.35, roughness: 0.05 }); const w = (c.d.top[0] - c.d.bot[0]) / 2 + 0.035, cy = (c.d.top[1] + c.d.eye[1]) / 2, cz = (c.d.top[2] + c.d.bot[2]) / 2 - 0.005;
+        const h = new T.Mesh(new T.SphereGeometry(1, 28, 16, 0, 6.3, 0, 1.75), m); h.scale.set(w, 0.155, (c.d.top[2] - c.d.bot[2]) / 2 + 0.03); h.position.set(-j[0], cy - j[1] + 0.02, cz - j[2]); const f = new T.Mesh(new T.CylinderGeometry(w * 0.98, w * 0.9, 0.17, 24, 1, true, -1.15, 2.3), v); f.position.set(-j[0], c.d.eye[1] - 0.03 - j[1], cz - j[2] + 0.02); g.add(h, f); c.bones[4].add(g); c.helmet = g; }
+      if (c.helmet) c.helmet.visible = on;
+    }
 
     // everyone close enough makes the circle
-    function gather(foe, ar) {
-      const men = G.walkers.filter(function (w) { return !w.guard && w !== foe; }).concat(['f1', 'f2', 'dom2', 'dee', 'duke', 'tiny'].map(function (k) { return G.npcs[k]; }).filter(function (n) { return n !== foe && n.g.visible; }));
+    function gather(foe, ar, team, R) {
+      const men = team ? G.walkers.filter(function (w) { return w.guard && w !== foe; }).slice(0, 6) : G.walkers.filter(function (w) { return !w.guard && w !== foe && !w.frozen; }).concat(['f1', 'f2', 'dom2', 'dee', 'duke', 'tiny'].map(function (k) { return G.npcs[k]; }).filter(function (n) { return n !== foe && n.g.visible; })).sort(function (a, b) { return Math.hypot(a.x - ar[0], a.z - ar[1]) - Math.hypot(b.x - ar[0], b.z - ar[1]); }).slice(0, 15);
       return men.map(function (c, i) {
-        const o = { c: c, x: c.x, z: c.z, rot: c.rot, pose: c.pose, vis: c.g.visible, frozen: c.frozen, walkTo: c.walkTo }, a = i / men.length * Math.PI * 2 + rnd(-0.05, 0.05), r = RING + rnd(0, 0.22);
+        const o = { c: c, x: c.x, z: c.z, rot: c.rot, pose: c.pose, vis: c.g.visible, frozen: c.frozen, walkTo: c.walkTo, y: c.y, on: c.on }, a = i / men.length * Math.PI * 2 + rnd(-0.05, 0.05), r = R + rnd(0, 0.22); c.y = 0; if (c.on != null) c.on = true; if (team) riot(c, true);
         c.walkTo = null; c.frozen = true; c.pose = 'stand'; c.g.visible = true; c.x = o.rx = ar[0] + Math.sin(a) * r; c.z = o.rz = ar[1] + Math.cos(a) * r; c.rot = Math.atan2(ar[0] - c.x, ar[1] - c.z); c.crowd = rnd(0.3, 1); return o;
       });
     }
-    const scatter = function (ring) { ring.forEach(function (o) { const c = o.c; c.crowd = c.shove = 0; c.flail = 0; c.x = o.x; c.z = o.z; c.rot = o.rot; c.pose = o.pose; c.g.visible = o.vis; c.frozen = o.frozen; c.walkTo = o.walkTo; if ('tx' in c) { c.tx = c.x; c.tz = c.z; c.wait = rnd(0, 2); } }); };
+    const scatter = function (ring) { ring.forEach(function (o) { const c = o.c; c.crowd = c.shove = 0; c.flail = 0; c.x = o.x; c.z = o.z; c.rot = o.rot; c.pose = o.pose; c.g.visible = o.vis; c.frozen = o.frozen; c.walkTo = o.walkTo; c.y = o.y; if (o.on != null) c.on = o.on; riot(c, false); if ('tx' in c) { c.tx = c.x; c.tz = c.z; c.wait = rnd(0, 2); } }); };
 
     // Resolves 'win', 'lose' or 'broken'.
     A.fight = async function (o, opt) {
       opt = opt || {}; x.closeDialog(); $('game').hidden = $('prompt').hidden = true; G.gameKey = null;
       const p = G.player, c = o.c, ar = arena(), sk = S().skill, cam = G.cam, keepDist = cam.dist, fade = $('fade');
-      const back = { px: p.x, pz: p.z, x: c.x, z: c.z, rot: c.rot, pose: c.pose, vis: c.g.visible, frozen: c.frozen };
+      const back = { px: p.x, pz: p.z, x: c.x, z: c.z, rot: c.rot, pose: c.pose, vis: c.g.visible, frozen: c.frozen, y: c.y, on: c.on }, team = !!opt.team, INNER = team ? 1.45 : 2.2; c.y = 0; if (c.on != null) c.on = true; if (team) riot(c, true);
       fade.classList.add('on'); await x.sleep(520);
-      const ring = gather(c, ar), cops = G.walkers.filter(function (w) { return w.guard; }).map(function (w) { return { c: w, x: w.x, z: w.z, rot: w.rot, vis: w.g.visible, frozen: w.frozen }; });
+      const ring = gather(c, ar, team, team ? 2.3 : RING), cops = (team ? [] : G.walkers.filter(function (w) { return w.guard && w !== c; }).slice(0, 2)).map(function (w) { return { c: w, x: w.x, z: w.z, rot: w.rot, vis: w.g.visible, frozen: w.frozen }; });
       cops.forEach(function (g) { g.c.frozen = true; g.c.g.visible = false; });
       c.walkTo = null; c.frozen = true; c.pose = p.c.pose = 'stand'; c.g.visible = true;
       const a0 = rnd(0, 6.28); p.x = ar[0] - Math.sin(a0) * 1.1; p.z = ar[1] - Math.cos(a0) * 1.1; c.x = ar[0] + Math.sin(a0) * 1.1; c.z = ar[1] + Math.cos(a0) * 1.1; p.rot = a0; c.rot = a0 + Math.PI;
       const pf = function () { return { p: 0, w: 0, h: 0, d: 0, b: 0, s: 0, side: 0, mv: 'jab', fw: 0, lt: 0, tired: 0 }; }, mf = p.c.fight = pf(), hf = c.fight = pf();
       const maxMe = 45 + S().stats.health * 0.55 + sk.str * 0.4;
-      const me = { a: p, f: mf, hp: maxMe, max: maxMe, stam: 100, st: 'idle', t: 0, mv: null, kx: 0, kz: 0, inv: 0, cd: 0, pow: 10 * (1 + sk.str / 130), spd: 1 };
+      const me = { a: p, f: mf, hp: maxMe * (opt.start || 1), max: maxMe, stam: 100, st: 'idle', t: 0, mv: null, kx: 0, kz: 0, inv: 0, cd: 0, pow: 10 * (1 + sk.str / 130), spd: 1 };
       const him = { a: c, f: hf, hp: o.hp, max: o.hp, stam: 100, st: 'idle', t: 0, mv: null, kx: 0, kz: 0, inv: 0, cd: 0, pow: o.pow, spd: o.spd, think: 1.5, side: 1, sideT: 1, blockT: 0, wise: 0, answer: false };
-      let clock = rnd(46, 66), warned = false, over = null, blocking = false, blockAt = -9, time = 0, ready = 1.5, stop = 0, shake = 0, taken = 0, camA = a0, said = 0, wantDodge = false, dodgeCd = 0, queued = null;
+      let clock = team ? 999 : rnd(46, 66), warned = false, over = null, blocking = false, blockAt = -9, time = 0, ready = 1.5, stop = 0, shake = 0, taken = 0, camA = a0, said = 0, wantDodge = false, dodgeCd = 0, queued = null;
       const held = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, canvas = $('scene');
       const msg = function (s, cls) { const m = $('f-msg'); m.textContent = s; m.className = cls || ''; said = time; };
-      $('f-name').textContent = o.name; $('f-clock').textContent = ''; $('f-top').classList.remove('hot'); msg('The circle closes.');
+      $('f-name').textContent = o.name; $('f-you').textContent = S().me.last; $('f-clock').textContent = ''; $('f-top').classList.remove('hot'); msg(team ? 'The door rolls.' : 'The circle closes.');
       const show = function () { [['f-me', me], ['f-him', him]].forEach(function (q) { $(q[0]).style.width = clamp(q[1].hp / q[1].max * 100, 0, 100) + '%'; $(q[0] + '-n').textContent = Math.max(0, Math.ceil(q[1].hp)); }); $('f-stam').style.width = me.stam + '%'; $('f-hstam').style.width = him.stam + '%'; };
       show(); $('fightui').hidden = false;
 
@@ -169,10 +177,10 @@
         let da = Math.atan2(Math.sin(p.rot - camA), Math.cos(p.rot - camA)); camA += da * Math.min(1, dt * 7);
         const s = Math.sin(camA), k = Math.cos(camA), por = G.portrait, b = por ? 2.7 : 2.1, r = por ? 0.95 : 1.25; shake = Math.max(0, shake - dt * 0.32); const j = function () { return (Math.random() - 0.5) * shake * 2; };
         eye.set(p.x - s * b - k * r + j(), (por ? 2.3 : 2.1) - down * 0.35 + j(), p.z - k * b + s * r + j()); at.set(p.x + s * 1.2 - k * r * 0.12, (por ? 1.02 : 1.2) - down * 0.35, p.z + k * 1.2 + s * r * 0.12); G.camera.position.copy(eye); G.camera.lookAt(at); G.camera.updateMatrixWorld(); cam.yaw = camA + Math.PI;
+        if (team) { const q = G.ROOMS[G.roomAt(ar[0], ar[1])]; eye.x = clamp(eye.x, q[0] + 0.7, (ar[0] > 50 ? 56.8 : q[1] - 0.7)); eye.z = clamp(eye.z, ar[0] > 50 ? -17.6 : q[2] + 0.7, q[3] - 0.9); G.camera.position.copy(eye); G.camera.lookAt(at); G.camera.updateMatrixWorld(); }
         const ex = p.x - eye.x, ez = p.z - eye.z, l2 = ex * ex + ez * ez, gone = function (m) { const q = clamp(((m.x - eye.x) * ex + (m.z - eye.z) * ez) / l2, -0.6, 1); return Math.hypot(m.x - eye.x - ex * q, m.z - eye.z - ez * q) < 0.72; };
-        ring.forEach(function (q) { const m = q.c; m.g.visible = !gone(m); if (m.tag) m.tag.visible = false; m.crowd = Math.max(0.35, m.crowd - dt * 0.7); m.shove = Math.max(0, (m.shove || 0) - dt * 2.2); if (classic) m.flail = m.crowd > 1 || m.shove > 0 ? 0.3 : 0; });
+        ring.forEach(function (q) { const m = q.c; m.g.visible = !gone(m); if (m.tag) m.tag.visible = false; m.crowd = team ? 0 : Math.max(0.35, m.crowd - dt * 0.7); m.shove = Math.max(0, (m.shove || 0) - dt * 2.2); });
         if (warned) cops.forEach(function (g) { g.c.g.visible = !gone(g.c); if (g.c.tag) g.c.tag.visible = false; }); if (c.tag) c.tag.visible = false; p.c.g.visible = true;
-        if (classic) { p.c.body.rotation.z = -mf.s * 0.4; c.body.rotation.z = -hf.s * 0.4; }
         if (bus) bus.gain.value = quiet() ? 0 : 0.5; if (crowd) crowd.g.gain.setTargetAtTime(0.2, ac.currentTime, 0.9);
       }
       // controls
@@ -188,7 +196,7 @@
       canvas.addEventListener('pointerdown', sd); canvas.addEventListener('pointermove', sm); canvas.addEventListener('pointerup', su); canvas.addEventListener('pointercancel', su); window.addEventListener('blur', clear);
       A.bout = { me: me, him: him, ring: ring, center: ar, dist: dist, held: held, punch: punch, dodge: dodge, guard: guard, inner: INNER, end: function (s) { clock = s; }, time: function () { return time; }, warned: function () { return warned; } };
 
-      crowdOn(); fade.classList.remove('on');
+      if (!team) crowdOn(); fade.classList.remove('on');
       const res = await new Promise(function (done) {
         const tick = function (dt0) {
           let dt = dt0 * (G.fast ? 6 : 1); if (stop > 0 && !G.fast) { stop -= dt0; dt *= 0.12; }
@@ -203,14 +211,15 @@
       mf.w = mf.b = hf.w = hf.b = mf.fw = hf.fw = mf.lt = hf.lt = 0; if (res === 'win') hf.d = 1; if (res === 'lose') mf.d = 1; if (res === 'broken') whistle();
       const after = function (dt) { down = Math.min(1, down + dt * 1.6) * (res === 'lose' ? 1 : 0); [mf, hf].forEach(function (f) { f.p = Math.max(0, f.p - dt * 4); f.h = Math.max(0, f.h - dt * 3); }); view(dt); }; G.updates.push(after);
       await x.sleep(1500);
-      const hurt = Math.round(clamp(taken / maxMe, 0, 1) * 12), fl = S().flags; fl.fights = fl.fights || { w: 0, l: 0 };
-      if (res === 'win') { fl.fights.w++; await narr(pick([`He goes down and stays there. Out cold. The circle comes apart in every direction, fast.`, `It's over before your hands start hurting. Then they start hurting.`, `He's breathing. He's just not here. Nobody cheers. They were never there, and neither were you.`])); if (hurt) adj('health', -hurt); adj('rep', 6); adj('heat', 5); skill('str', 0.5); }
-      if (res === 'lose') { fl.fights.l++; await narr(pick([`The floor comes up. Somebody says your name, then somebody says "leave him."`, `You taste metal. By the time you can see straight, the circle is gone.`])); adj('health', -Math.max(8, hurt)); adj('rep', opt.why === 'table' ? 1 : -2); adj('heat', 4); }
-      if (res === 'broken') { await narr(`"ON THE GROUND!" Boots, a radio, a knee in your back. The officers came through the circle before either of you finished it. That's a disciplinary case for both of you.`); if (hurt) adj('health', -hurt); adj('heat', 11); adj('rep', 2); if (S().stats.heat > 40) x.cash(-Math.min(S().money, 10)); }
-      S().done.fought = true; A.ledger.onFight(c);
+      const hurt = Math.round(clamp(taken / maxMe, 0, 1) * 12), fl = S().flags; fl.fights = fl.fights || { w: 0, l: 0 }; A.lastHp = clamp(me.hp / maxMe, 0, 1);
+      if (team) { if (res === 'win') adj('health', -Math.max(1, hurt)); }
+      else if (res === 'win') { fl.fights.w++; await narr(pick([`He goes down and stays there. Out cold. The circle comes apart in every direction, fast.`, `It's over before your hands start hurting. Then they start hurting.`, `He's breathing. He's just not here. Nobody cheers. They were never there, and neither were you.`])); if (hurt) adj('health', -hurt); adj('rep', 6); adj('heat', 5); skill('str', 0.5); }
+      if (res === 'lose' && !team) { fl.fights.l++; await narr(pick([`The floor comes up. Somebody says your name, then somebody says "leave him."`, `You taste metal. By the time you can see straight, the circle is gone.`])); adj('health', -Math.max(8, hurt)); adj('rep', opt.why === 'table' ? 1 : -2); adj('heat', 4); }
+      if (res === 'broken') { await narr(`"ON THE GROUND!" Boots, a radio, a knee in your back. The officers came through the circle before either of you finished it. That's a disciplinary case for both of you.`); if (hurt) adj('health', -hurt); adj('heat', 11); adj('rep', 2); if (S().stats.heat > 40) x.cash(-Math.min(S().money, 10)); if (x.cur().free) A.custody.case('Fighting', 1); }
+      S().done.fought = true; if (!team) A.ledger.onFight(c);
       x.closeDialog(); fade.classList.add('on'); await x.sleep(420);
       G.updates.splice(G.updates.indexOf(after), 1); crowdOff(); A.bout = null; p.c.fight = c.fight = null; cam.dist = keepDist; cam.pitch = 0.2;
-      c.x = back.x; c.z = back.z; c.rot = back.rot; c.pose = back.pose; c.g.visible = back.vis; c.frozen = back.frozen; if ('tx' in c) { c.frozen = false; c.tx = c.x; c.tz = c.z; c.wait = 2; } scatter(ring); cops.forEach(function (g) { g.c.x = g.x; g.c.z = g.z; g.c.rot = g.rot; g.c.g.visible = g.vis; g.c.frozen = g.frozen; });
+      c.x = back.x; c.z = back.z; c.rot = back.rot; c.pose = back.pose; c.g.visible = back.vis; c.y = back.y; if (back.on != null) c.on = back.on; riot(c, false); c.frozen = back.frozen; if ('tx' in c) { c.tx = c.x; c.tz = c.z; c.wait = 2; } scatter(ring); cops.forEach(function (g) { g.c.x = g.x; g.c.z = g.z; g.c.rot = g.rot; g.c.g.visible = g.vis; g.c.frozen = g.frozen; });
       p.x = back.px; p.z = back.pz; p.rot = Math.atan2(c.x - p.x, c.z - p.z); cam.yaw = p.rot + Math.PI; fade.classList.remove('on');
       return res;
     };
