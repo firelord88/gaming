@@ -795,10 +795,10 @@ doorSpecs.push([B.k, OX + xf + s * 0.12, zc]);
   ];
   const walkers = []; G.walkers = walkers; G.ROUNDS = ROUNDS;
   function buildWalkers() {
-    for (let i = 0; i < 24 + ROUNDS.length; i++) {
-      const last = i === 23 + ROUNDS.length, cop = !last && (i === 13 || i === 14 || i > 22), zone = i < 6 ? 'day' : i < 15 ? 'yard' : i < 20 ? 'bb' : 'dorm', c = makeChar(cop ? 'g0' : 'w' + (i * (i > 14 ? 3 : 1)) % 8, i % 3 === 1 && i > 7 ? 0.975 : 1), z = ZONES[zone];
+    for (let i = 0; i < 27 + ROUNDS.length; i++) {
+      const last = i === 23 + ROUNDS.length, plus = i - 24 - ROUNDS.length, fem = i === 25 || i === 29 || i === 31, cop = !last && plus < 0 && (i === 13 || i === 14 || i > 22), zone = i < 6 || plus >= 0 ? 'day' : i < 15 ? 'yard' : i < 20 ? 'bb' : 'dorm', c = makeChar(fem ? 'alvarez' : cop ? 'g0' : plus >= 0 ? ['w4', 'w5', 'w1'][plus] : 'w' + (i * (i > 14 ? 3 : 1)) % 8, plus === 0 ? 1.06 : i % 3 === 1 && i > 7 ? 0.975 : 1), z = ZONES[zone];
       c.zone = zone; c.x = z[0] + Math.random() * (z[1] - z[0]); c.z = z[2] + Math.random() * (z[3] - z[2]); c.style = i % 5 === 1 ? 1 : i % 5 === 3 ? 2 : 0; c.y = 0;
-      c.wait = Math.random() * 5; c.tx = c.x; c.tz = c.z; c.speed = 1.15 + Math.random() * 0.5; c.sp = 0; c.rot = 0; c.path = null; if (i > 14) c.on = true;
+      c.wait = Math.random() * 5; c.tx = c.x; c.tz = c.z; c.speed = 1.15 + Math.random() * 0.5; c.sp = 0; c.rot = 0; c.path = null; if (i > 14) c.on = true; c.fem = fem;
       if (last) { c.zone = 'ink'; c.y = 3.45; c.x = -15.4; c.z = -31.6; c.rot = Math.PI / 2 - 0.5; c.still = true; }
       if (cop && i > 22) { const r = ROUNDS[i - 23]; c.post = r[0]; c.y = r[1]; c.route = r[2]; c.leg = (Math.random() * r[2].length) | 0; c.x = r[2][c.leg][0]; c.z = r[2][c.leg][1]; c.speed = 1.25; c.zone = 'round'; }
       walkers.push(c);

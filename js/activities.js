@@ -410,7 +410,7 @@
     }
 
     // ------------------------------------------------------ the other men
-    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez', 'Paint'];
+    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez', 'Paint', 'Vaughn', 'Dutch', 'Sims'];
     G.walkers.forEach(function (w, i) { w.name = NAMES[i]; w.guard = i === 13 || i === 14 || !!w.route; w.tough = (i * 7 % 10) / 10; });
     const TALK = [
       `Chow's edible today. Write that down.`, `They say the ice machine's getting fixed. They said that in March.`, `Never play cards with Dee on a Thursday. He's always short on a Thursday.`,
@@ -478,7 +478,7 @@
     };
     A.night = function () { adj('mind', -2); A.store.night(); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
 
-    A.snitch = G.Snitch(x, A); A.blood = G.Blood(x, A); A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
+    A.prey = G.Prey(x, A); A.snitch = G.Snitch(x, A); A.blood = G.Blood(x, A); A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
     // ------------------------------------------------------------ planner
     A.planner = async function () {
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);

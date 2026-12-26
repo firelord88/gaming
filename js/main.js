@@ -146,6 +146,7 @@
     if (endingShown) return;
     const st = S.stats;
     if (st.health <= 0) return ending('infirmary');
+    if (st.mind <= 12 && cur().free) { run.depth = 1; try { await A.prey.breaking(); } catch (e) { console.error(e); } run.depth = 0; closeDialog(); }
     if (st.mind <= 0) return ending('walls');
     if (st.heat >= 100) { run.depth = 1; try { await A.custody.overheat(); } catch (e) { console.error(e); } run.depth = 0; closeDialog(); }
     objectives(); busy = false; G.locked = false; save();
@@ -1116,7 +1117,7 @@
     await fade(false);
     busy = false;
     if (resume) { objectives(); G.locked = false; toast('Save loaded', 'good'); return; }
-    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); if (S.stats.health > 0) await A.snitch.morning(); } objectives(); });
+    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); if (S.stats.health > 0) await A.snitch.morning(); if (S.stats.health > 0) await A.prey.morning(); } objectives(); });
     if (endingShown) return;
     S.mid = true; save();
   }
@@ -1185,6 +1186,7 @@
       if (S.bond.raymond >= 18) paras.push(`Raymond says you're the first cellmate in nineteen years he hasn't asked to have moved. From Raymond, that is practically a wedding toast.`);
       if (S.word >= 80) paras.push(`Men lend to you without counting it twice. In a place where everything is taken, your word is a thing you made.`);
       if (F().family) paras.push(`Your sister still writes. You still write back. A piece of you lives in an envelope, travelling.`);
+      if (A.prey.epitaph()) paras.push(A.prey.epitaph());
       if (A.snitch.epitaph()) paras.push(A.snitch.epitaph());
       if (A.blood.epitaph()) paras.push(A.blood.epitaph());
       if (S.job === 'library') paras.push(`You push the book cart on Tuesdays and Thursdays. Men who would never speak to you on the yard ask, quietly, if you've got anything good.`);
@@ -1323,6 +1325,7 @@
       await startDay(true);
     } else { if (!S.me.first || S.me.first === 'Stefan' && S.me.last === 'Reed') { const m = await G.creator(Object.assign({}, S.me, { first: '', last: '' }), { go: 'Save my name', must: true }); S.me = m; G.setLook(m.look); } await startDay(false, !!saved.mid); }
   }
+  const hard = function () { $('hard').textContent = 'Sexual storylines (never shown): ' + (G.hardOn() ? 'On' : 'Off'); }; hard(); $('hard').addEventListener('click', function () { G.setHard(!G.hardOn()); hard(); });
   $('new').addEventListener('click', function () { begin(null); });
   $('cont').addEventListener('click', function () { begin(loadSave()); });
   $('again').addEventListener('click', function () { $('fade').classList.remove('on'); begin(null); });

@@ -4,7 +4,7 @@
   'use strict';
   const G = window.G, clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   G.Blood = function (x, A) {
-    const S = x.S, B = {}, narr = x.narr, say = x.say, choose = x.choose, adj = x.adj, p = G.player;
+    let fem = false; const isF = function (n) { const w = G.walkers.find(function (q) { return q.name === n; }); return !!(w && w.fem); }; const S = x.S, B = {}, narr = function (t) { return x.narr(fem ? G.she(t) : t); }, say = x.say, choose = x.choose, adj = x.adj, p = G.player;
     const st = B.state = function () { const s = S(); return s.blood || (s.blood = { dead: {}, kills: 0, hurt: 0, inq: null, proven: 0, flag: false, trial: 0, last: 0, foe: null, known: 0 }); };
     const crew = function () { return A.crews.state(); }, stash = function () { return crew().stash; }, day = function () { return S().day; }, name = function (k) { return A.ledger.nameOf(k); };
     B.armed = function () { return !!S().done.armed && stash().shank > 0; };
@@ -106,12 +106,14 @@
 
     // -------------------------------------------------------------- officers
     B.copOpts = function (n) { return n !== 'Officer Briggs' && x.cur().free && !A.custody.locked() ? [{ id: 'swing', t: 'Swing on him (this ends in seg)' }, { id: 'stick', t: 'Use the shank on him (there is no way back from this)', if: B.armed() }] : []; };
-    B.cop = async function (n, kind) {
+    B.cop = async function (n, kind) { fem = isF(n); try { return await cop_(n, kind); } finally { fem = false; } };
+    const cop_ = async function (n, kind) {
       const w = G.walkers.find(function (q) { return q.name === n; }); if (!w) return; if (kind === 'swing') { const c = await choose([{ id: 'n', t: 'Unclench your fist' }, { id: 'y', t: 'Swing' }]); if (c !== 'y') return; await narr(`He gets his hand to his radio before he gets it to his face.`); const r = await A.fight({ c: w, name: n, hp: 100, pow: 13, spd: 1.02, aggr: 0.7, guard: 0.3, dodge: 0.04, combo: 0.35, pref: 1.32, like: [3, 3, 2, 1], tip: 'The others are already running.' }, { team: true }); await narr(r === 'win' ? `He's down for about as long as it takes six more to arrive.` : `You never had a chance, and that was never the point.`); adj('health', -14); adj('rep', r === 'win' ? 10 : 5); A.custody.case('Assault on staff', 3); A.custody.toSeg(20); await A.custody.seize(); return; }
       const c = await choose([{ id: 'n', t: 'Walk away' }, { id: 'y', t: 'Do it' }]); if (c !== 'y') { await narr(`He says "keep moving," the way he always does. You keep moving.`); return; }
       const h = await A.meter({ title: 'NOW', tip: 'Press in the yellow.', label: 'Now', tries: 3, zone: 0.17, speed: 3.7, good: 'Closer.', bad: 'He turns his shoulder.' }); await B.officerHurt(n, h >= 3); await A.custody.seize();
     };
-    B.officerHurt = async function (n, dead) {
+    B.officerHurt = async function (n, dead) { fem = isF(n); try { return await officerHurt_(n, dead); } finally { fem = false; } };
+    const officerHurt_ = async function (n, dead) {
       const b = st(), c = crew(); B.lose(); c.cops[n] = Object.assign(c.cops[n] || { r: 0 }, { gone: true, on: false, load: null, back: day() + 7 }); b.last = day(); b.known = 100; A.snitch.talk(-50); adj('heat', 25); adj('rep', dead ? 14 : 10); adj('mind', dead ? -22 : -12); adj('health', -22);
       if (dead) { b.kills++; await narr(`He had a daughter who played softball. You know because he told you once, on a slow night, through the bars. Every officer on the unit is running, and none of them are shouting.`); await capital(n); } else { await narr(`He lives. You find that out four days later, from the way they stop coming into your cell at night. Aggravated assault on a public servant, and twenty more years. Your card will say it forever.`); b.flag = true; S().extra = (S().extra || 0) + 20; x.hud(); A.custody.case('Stabbing an officer', 3); A.custody.toSeg(45); }
     };

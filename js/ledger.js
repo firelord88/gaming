@@ -49,6 +49,7 @@
     w30: { n: 'Sergeant Mackey', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'Seg. Runs the extraction team.' },
     w31: { n: 'Officer Lopez', rel: 65, tem: 35, t: 10, kind: 'staff', bio: 'The yard fence.' },
     w32: { n: 'Paint', rel: 82, tem: 25, t: 20, bio: 'A-Block, second tier. Tattoos. Drew cartoons for a living once.' },
+    w33: { n: 'Vaughn', rel: 40, tem: 80, t: 5, bio: 'Generous to new arrivals. Ask anybody what it costs.' }, w34: { n: 'Dutch', rel: 45, tem: 70, t: 5, bio: 'Stands where Vaughn tells him to.' }, w35: { n: 'Sims', rel: 65, tem: 25, t: 15, bio: 'New. First time down.' },
   };
   const GOODS = {
     ramen: { n: 'Soups', one: 'soup', many: 'soups', v: 1, step: 1 }, cash: { n: 'Cash', v: 2, step: 5 },
@@ -279,7 +280,7 @@
     // extra lines for anyone's conversation menu; open() runs whichever was picked
     L.opts = function (k) {
       if (closed() || !PEOPLE[k] || PEOPLE[k].kind === 'staff') return [];
-      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k).concat(A.store.opts(k), A.blood.opts(k), A.snitch.opts(k));
+      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k).concat(A.store.opts(k), A.blood.opts(k), A.snitch.opts(k), A.prey.opts(k));
       if (o) a.push({ id: 'L_col', t: S().day >= o.due ? `"You owe me ${owed(o)}."` : `Ask about the ${owed(o)} he owes (due ${day(o.due)})` });
       if (i) a.push({ id: 'L_pay', t: canPay(i) ? `Pay back the ${owed(i)}` : `You owe him ${owed(i)} (due ${S().day > i.due ? 'already' : day(i.due)})` });
       if (!o) a.push({ id: 'L_lend', t: 'Offer him a loan' }); if (!i) a.push({ id: 'L_bor', t: 'Ask to borrow' });
@@ -290,7 +291,7 @@
       if (c === 'L_col') await collect(k); if (c === 'L_lend') await lend(k); if (c === 'L_bor') await borrow(k);
       if (c === 'L_pay') { const l = loan(k, 'in'); if (canPay(l)) await repay(l); else await say(name(k), `Then why are you talking to me about it?`); }
       if (c === 'L_word') await askRound(k);
-      if (c === 'R_wire') { await A.snitch.wire(k); return true; } if (/^B_/.test(c)) { await A.blood.open(k, c); return true; } if (/^G_/.test(c)) { await A.store.act(k, c); return true; } if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
+      if (c === 'R_wire') { await A.snitch.wire(k); return true; } if (/^P_/.test(c)) { await A.prey.open(k, c); return true; } if (/^B_/.test(c)) { await A.blood.open(k, c); return true; } if (/^G_/.test(c)) { await A.store.act(k, c); return true; } if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
     };
     L.nameOf = name; L.temper = function (k) { return PEOPLE[k] ? PEOPLE[k].tem : 0; }; L.rename = function (k, n) { PEOPLE[k].n = n; };
     async function askRound(k) {
@@ -315,7 +316,7 @@
 
     // --------------------------------------------------------- every morning
     L.dayCast = function () {
-      ensure(); const d = S().day;
+      ensure(); A.prey.state(); A.prey.dress(); const d = S().day;
       G.walkers.forEach(function (w) { if (man(w.lk).hole > d) { w.g.visible = false; if (w.on) w.on = false; } });
       ['rowA', 'rowB', 'f1', 'f2'].forEach(function (k) { G.npcs[k].known = man(k).met; });
       ['raymond', 'nathan', 'alvarez', 'briggs', 'cutter', 'duke', 'dee', 'dom2', 'tiny'].forEach(function (k) { if (G.npcs[k].known) man(k).met = true; });
@@ -371,7 +372,7 @@
       const ks = Object.keys(PEOPLE).filter(function (k) { return s.men[k].met; }).sort(function (a, b) { return s.men[b].t - s.men[a].t; });
       if (!ks.length) ui.line('You don\'t know anybody yet. Walk up and talk.');
       ks.forEach(function (k) {
-        const m = s.men[k], c = el('div', 'man'); c.append(el('b', '', name(k)), el('small', '', PEOPLE[k].bio + (m.hole > 9000 ? ' Dead.' : m.hole > d ? ' In the hole.' : '')));
+        const m = s.men[k], c = el('div', 'man'); c.append(el('b', '', name(k)), el('small', '', PEOPLE[k].bio + (m.hole > 9000 ? ' Dead.' : m.hole > 7000 ? ' Gone.' : m.hole > d ? ' In the hole.' : '')));
         c.append(bar('Trust', m.t), m.seen > 1 ? bar('Reliability', m.r) : m.seen ? bar('Reliability', [20, 50, 68, 87][['Bad', 'Shaky', 'Mostly good', 'Solid'].indexOf(relWord(m.r))], relWord(m.r)) : bar('Reliability', null, 'Unknown'), bar('Temper', PEOPLE[k].tem)); $('g-body').appendChild(c);
       });
       const left = Object.keys(PEOPLE).length - ks.length; if (left && ks.length) ui.line(left + ' more you haven\'t met.');

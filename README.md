@@ -47,6 +47,11 @@ catwalks at the back join the two sides.
 - **Violence** — a shank is a story object with a price and a risk, never instructions. Carry one, use it in a fight, on
   a man or on an officer. Then come investigators, revenge, bad dreams, seg, and for a second murder or a dead officer, a
   capital trial. The dead stay dead.
+- **Vaughn** — a predator who singles out new arrivals. Refuse, fight, pay for protection, report him or give in. An
+  assault is never shown, it has lasting effects, and there is help: officers, the nurse, friends, a counselor. The whole
+  storyline can be switched off on the title screen. Later new men arrive, to protect, ignore or squeeze for rent.
+- **Company and favors** — relationships with willing men and with men and women officers, off screen, with risks.
+  If you are broke you can trade that way instead of paying.
 - **Pull** — pay a hothead or a crew leader to hurt or kill a man (or hurt an officer), or use your name or rank instead of
   money. Get someone to take the blame for an investigation or a case, then keep his books filled or he may talk.
 - **Snitching** — tell an officer, or drop a kite at your desk. Trade what you know (or a lie) for lower heat, a dropped
@@ -115,6 +120,7 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `js/custody.js` — custody levels, counts, sign-outs, G4 door rolls, G5 and seg cell life
 - `js/creator.js` — character creator
 - `js/games.js` — dominoes, spades and the chess engine
+- `js/prey.js` — Vaughn, new arrivals, recovery, company
 - `js/snitch.js` — telling, the lieutenant, and your name on the block
 - `js/blood.js` — attacks, investigations, revenge and trials
 - `js/store.js` — the commissary list, the store window, your locker
