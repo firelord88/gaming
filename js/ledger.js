@@ -54,7 +54,7 @@
     w40: { n: 'Professor', rel: 90, tem: 10, t: 20, bio: 'E-24. Has read everything twice.' }, w41: { n: 'Gus', rel: 84, tem: 20, t: 20, bio: 'W-33. Best cook on the block.' }, w42: { n: 'Mateo', rel: 80, tem: 15, t: 20, bio: 'E-33. Draws your people from a photograph.' }, w43: { n: 'Static', rel: 50, tem: 30, t: 15, bio: 'W-35. Headphones on. Knows every score.' },
     w44: { n: 'Reaper', rel: 45, tem: 85, t: 8, bio: 'G5, B-Block. Named himself.' }, w45: { n: 'Cheese', rel: 55, tem: 40, t: 15, bio: 'G5, B-Block. Sleeps through count.' }, w46: { n: 'Bam', rel: 60, tem: 75, t: 10, bio: 'G5, B-Block. Push-ups until the lights go out.' }, w47: { n: 'Solo', rel: 78, tem: 30, t: 12, bio: 'G5, B-Block. Prefers it in there.' },
     w48: { n: 'Old School', rel: 88, tem: 15, t: 20, bio: 'G5, B-Block. Down since 1991. Writes letters for other men.' }, w49: { n: 'Tick', rel: 28, tem: 60, t: 10, bio: 'G5, B-Block. Cannot stand still.' }, w50: { n: 'Jersey', rel: 52, tem: 55, t: 15, bio: 'G5, B-Block. From El Paso.' }, w51: { n: 'Whisper', rel: 70, tem: 20, t: 12, bio: 'G5, B-Block. You have to lean in.' },
-    w52: { n: 'Nickels', rel: 96, tem: 15, t: 25, bio: 'Buys and sells soups, a dollar each. Never haggles.' },
+    w52: { n: 'Nickels', rel: 96, tem: 15, t: 25, bio: 'Buys and sells soups at the store price. Never haggles.' },
   };
   const GOODS = {
     ramen: { n: 'Soups', one: 'soup', many: 'soups', v: 1, step: 1 }, cash: { n: 'Cash', v: 2, step: 5 },

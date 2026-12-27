@@ -520,7 +520,7 @@
     Object.keys(G.TRADE).forEach(function (k) {
       const q = G.TRADE[k], x = q[0], z = q[1] - 0.85; region = k; box(1.5, 0.05, 0.62, x, 0.72, z, 'wood', { r: 0.01 }); [-0.66, 0.66].forEach(function (o) { box(0.05, 0.72, 0.5, x + o, 0, z, 'metal', { c: 0x59636a, r: 0 }); }); addCollider(x, 0, z, 1.5, 0.78, 0.62);
       for (let i = 0; i < 18; i++) box(0.11, 0.045, 0.13, x - 0.55 + (i % 6) * 0.12, 0.77 + Math.floor(i / 6) * 0.046, z + 0.05, 'gloss', { c: i % 5 === 2 ? 0x3b7a9a : 0xd2542b, r: 0.006 });
-      box(0.3, 0.09, 0.2, x + 0.45, 0.77, z + 0.02, 'metal', { c: 0x4e6a4a, r: 0.01 }); sign('SOUPS = CASH  ·  $1 EACH', 1.3, 0.34, x, 0.5, z - 0.33, Math.PI, { w: 700, h: 180, bg: '#b08a57', fg: '#1d1a12', font: '700 62px' });
+      box(0.3, 0.09, 0.2, x + 0.45, 0.77, z + 0.02, 'metal', { c: 0x4e6a4a, r: 0.01 }); sign('SOUPS = CASH  ·  40¢ EACH', 1.3, 0.34, x, 0.5, z - 0.33, Math.PI, { w: 700, h: 180, bg: '#b08a57', fg: '#1d1a12', font: '700 62px' });
     });
     // laundry carts (work post) and the lockable door of cell W-3
     region = 'blk';

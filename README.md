@@ -50,7 +50,7 @@ catwalks at the back join the two sides.
 - **Vaughn** — a predator who singles out new arrivals. Refuse, fight, pay for protection, report him or give in. An
   assault is never shown, it has lasting effects, and there is help: officers, the nurse, friends, a counselor. The whole
   storyline can be switched off on the title screen. Later new men arrive, to protect, ignore or squeeze for rent.
-- **Nickels** — a man with a folding table in your house who trades soups and cash, one for one, both ways.
+- **Nickels** — a man with a folding table in your house who trades soups and cash at the commissary price, both ways.
 - **Job lessons** — every job (cook, dishes, laundry, library, the fields) can be practised first with the clock stopped.
 - **Prey or predator** — the block sizes up you and every other man, and it changes with fights, shakedowns and who you
   protect. Predators lean on prey, prey hide from predators, and you can step in, look away or take a share.
