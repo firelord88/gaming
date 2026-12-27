@@ -440,7 +440,7 @@
     A.talkWalker = async function (w) {
       Lg.meet(w.lk);
       if (w.guard) { if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; Lg.trust(w.lk, S().stats.heat < 30 ? 2 : -1, true); } await say(w.name, pick([`Keep moving.`, `Shirt tucked in, Reed.`, `You got somewhere to be? Then be there.`])); await A.crews.officer(w.name); return; }
-      await say(w.name, A.snitch.greet() || A.blood.greet() || (w.behind ? pick([`Come closer to the bars. I've been talking to a wall since Tuesday.`, `What day is it? No, really.`, `They let you walk around? Must be nice.`, `Tell me what the sky's doing.`]) : null) || pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
+      await say(w.name, A.snitch.greet() || A.blood.greet() || A.eyes.greet(w.lk) || (w.behind ? pick([`Come closer to the bars. I've been talking to a wall since Tuesday.`, `What day is it? No, really.`, `They let you walk around? Must be nice.`, `Tell me what the sky's doing.`]) : null) || pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
       const c = await choose([
         { id: 'chat', t: 'Pass some time' },
       ].concat(Lg.opts(w.lk), [
@@ -478,7 +478,7 @@
     };
     A.night = function () { adj('mind', -2); A.store.night(); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
 
-    A.cheats = G.Cheats(x, A); A.heart = G.Heart(x, A); A.tier = G.Tier(x, A); A.prey = G.Prey(x, A); A.snitch = G.Snitch(x, A); A.blood = G.Blood(x, A); A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
+    A.cheats = G.Cheats(x, A); A.heart = G.Heart(x, A); A.tier = G.Tier(x, A); A.eyes = G.Eyes(x, A); A.prey = G.Prey(x, A); A.snitch = G.Snitch(x, A); A.blood = G.Blood(x, A); A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
     // ------------------------------------------------------------ planner
     A.planner = async function () {
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);

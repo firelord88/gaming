@@ -17,7 +17,7 @@
     const p = G.player, W = function (k) { return G.walkers[+k.slice(1)]; }, nm = function (k) { return A.ledger.nameOf(k); }, day = function () { return S().day; }, choose = x.choose, soup = function (n) { return n + (n === 1 ? ' soup' : ' soups'); };
     const st = T.state = function () { const s = S(); return s.tier || (s.tier = { job: null, mad: null }); };
     // how you look to a man behind bars: 'strong', 'fair' or 'weak'
-    T.look = function () { const s = S(), v = s.stats.rep + s.skill.str * 0.6 + (A.crews.member() ? 8 + A.crews.state().rank * 6 : 0) + (s.blood && s.blood.known > 20 ? 14 : 0) - (A.snitch.state().jacket >= 50 ? 20 : 0) - (s.prey && s.prey.stage === 2 ? 14 : 0) - (s.stats.health < 35 ? 8 : 0); return v >= 52 ? 'strong' : v < 24 ? 'weak' : 'fair'; };
+    T.score = function () { const s = S(); return s.stats.rep + s.skill.str * 0.6 + (A.crews.member() ? 8 + A.crews.state().rank * 6 : 0) + (s.blood && s.blood.known > 20 ? 14 : 0) - (A.snitch.state().jacket >= 50 ? 20 : 0) - (s.prey && s.prey.stage === 2 ? 14 : 0) - (s.stats.health < 35 ? 8 : 0); }; T.look = function () { const v = T.score(); return v >= 52 ? 'strong' : v < 24 ? 'weak' : 'fair'; };
     const RATE = { strong: 1.6, fair: 1.15, weak: 0.6 }, WANT = [['coffee', 1, 'a coffee', 12], ['tuna', 2, 'two tuna', 10], ['soap', 1, 'a bar of soap', 4], ['stamps', 1, 'a stamp and an envelope', 6]], block = function (w) { return w.x < -19 ? 'B' : 'A'; };
     const reach = function (w) { return w.still && (!w.behind || Math.min(Math.abs(w.x + 51.55), Math.abs(w.x + 24.45)) < 0.1); };
     const HEY = {

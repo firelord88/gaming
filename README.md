@@ -50,6 +50,8 @@ catwalks at the back join the two sides.
 - **Vaughn** — a predator who singles out new arrivals. Refuse, fight, pay for protection, report him or give in. An
   assault is never shown, it has lasting effects, and there is help: officers, the nurse, friends, a counselor. The whole
   storyline can be switched off on the title screen. Later new men arrive, to protect, ignore or squeeze for rent.
+- **Prey or predator** — the block sizes up you and every other man, and it changes with fights, shakedowns and who you
+  protect. Predators lean on prey, prey hide from predators, and you can step in, look away or take a share.
 - **Time alone** — with someone who trusts you, in your cell or his, with a lookout or without one. Officers you are
   involved with can take you somewhere safe, or give you a picture to hide. Never shown; being caught costs you both.
 - **Company and favors** — relationships with willing men and with men and women officers, off screen, with risks.
@@ -127,6 +129,7 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `js/games.js` — dominoes, spades and the chess engine
 - `js/tier.js` — the men in the upstairs cells and what they do
 - `js/cheats.js` — cheat pages for relationships and reputation
+- `js/eyes.js` — who is seen as prey or predator, and what follows from it
 - `js/heart.js` — relationships, lookouts, pictures
 - `js/prey.js` — Vaughn, new arrivals, recovery, company
 - `js/snitch.js` — telling, the lieutenant, and your name on the block

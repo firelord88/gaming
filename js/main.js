@@ -677,7 +677,7 @@
     fixed(0, -40, 2.0, open('Watch television'), A.tv);
     fixed(44.5, 0, 2.3, function () { return lock || S.done.ate ? null : 'Get a tray'; }, A.eat);
     G.walkers.forEach(function (w) {
-      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path ? null : 'Talk to ' + w.name; },
+      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path ? null : 'Talk to ' + w.name + (w.guard ? '' : A.eyes.tag(w.lk)); },
         act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; if (!w.still) w.pose = 'stand'; face(w); const fz = w.frozen; w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = fz; } } });
     });
     fixed(-40, -6.4, 1.9, function () { return lock ? null : 'Read'; }, async function () {
@@ -1117,7 +1117,7 @@
     await fade(false);
     busy = false;
     if (resume) { objectives(); G.locked = false; toast('Save loaded', 'good'); return; }
-    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); if (S.stats.health > 0) await A.snitch.morning(); if (S.stats.health > 0) await A.prey.morning(); if (S.stats.health > 0) await A.tier.morning(); await A.heart.morning(); } objectives(); });
+    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); if (S.stats.health > 0) await A.snitch.morning(); if (S.stats.health > 0) await A.prey.morning(); if (S.stats.health > 0) await A.tier.morning(); await A.heart.morning(); if (S.stats.health > 0) await A.eyes.morning(); } objectives(); });
     if (endingShown) return;
     S.mid = true; save();
   }
@@ -1262,7 +1262,7 @@
       }
     }
     if (A.crews.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
-    if (A.tier.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
+    if (A.tier.step(dt) || A.eyes.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
     if (A.custody.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
     if (A.tickMission(dt)) { $('prompt').hidden = true; nearest = null; return; }
     if (waypoint && Math.abs((waypoint.y || 0) - p.y) < 1.5 && Math.hypot(waypoint.x - p.x, waypoint.z - p.z) < 2) { waypoint = null; objectives(); }
