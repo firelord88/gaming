@@ -410,7 +410,7 @@
     }
 
     // ------------------------------------------------------ the other men
-    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez', 'Paint', 'Vaughn', 'Dutch', 'Sims', 'Lonnie', 'Slim', 'Deuce', 'Coach', 'Professor', 'Gus', 'Mateo', 'Static', 'Reaper', 'Cheese', 'Bam', 'Solo', 'Old School', 'Tick', 'Jersey', 'Whisper'];
+    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez', 'Paint', 'Vaughn', 'Dutch', 'Sims', 'Lonnie', 'Slim', 'Deuce', 'Coach', 'Professor', 'Gus', 'Mateo', 'Static', 'Reaper', 'Cheese', 'Bam', 'Solo', 'Old School', 'Tick', 'Jersey', 'Whisper', 'Nickels'];
     G.walkers.forEach(function (w, i) { w.name = NAMES[i]; w.guard = i === 13 || i === 14 || !!w.route; w.tough = (i * 7 % 10) / 10; });
     const TALK = [
       `Chow's edible today. Write that down.`, `They say the ice machine's getting fixed. They said that in March.`, `Never play cards with Dee on a Thursday. He's always short on a Thursday.`,
@@ -438,6 +438,7 @@
     A.ui = { sheet: sheet, closeSheet: closeSheet, buttons: buttons, line: line };
     const Lg = A.ledger = G.Ledger(x, A);
     A.talkWalker = async function (w) {
+      if (w.lk === 'w52') return A.trade.talk();
       Lg.meet(w.lk);
       if (w.guard) { if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; Lg.trust(w.lk, S().stats.heat < 30 ? 2 : -1, true); } await say(w.name, pick([`Keep moving.`, `Shirt tucked in, Reed.`, `You got somewhere to be? Then be there.`])); await A.crews.officer(w.name); return; }
       await say(w.name, A.snitch.greet() || A.blood.greet() || A.eyes.greet(w.lk) || (w.behind ? pick([`Come closer to the bars. I've been talking to a wall since Tuesday.`, `What day is it? No, really.`, `They let you walk around? Must be nice.`, `Tell me what the sky's doing.`]) : null) || pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
@@ -478,7 +479,7 @@
     };
     A.night = function () { adj('mind', -2); A.store.night(); const fed = S().done.ate || S().done.u_ramen; if (!fed) toast('Went to bed hungry', 'bad'); adj('health', fed ? 1 : -2); if (!S().done.fought && S().stats.heat > 5) adj('heat', -1); };
 
-    A.cheats = G.Cheats(x, A); A.heart = G.Heart(x, A); A.tier = G.Tier(x, A); A.eyes = G.Eyes(x, A); A.prey = G.Prey(x, A); A.snitch = G.Snitch(x, A); A.blood = G.Blood(x, A); A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
+    A.cheats = G.Cheats(x, A); A.trade = G.Trade(x, A); A.heart = G.Heart(x, A); A.tier = G.Tier(x, A); A.eyes = G.Eyes(x, A); A.prey = G.Prey(x, A); A.snitch = G.Snitch(x, A); A.blood = G.Blood(x, A); A.store = G.Store(x, A); A.crews = G.Crews(x, A); A.ink = G.Ink(x, A); A.custody = G.Custody(x, A);
     // ------------------------------------------------------------ planner
     A.planner = async function () {
       const n = G.npcs, vis = function (k) { return n[k].g.visible; }, lk = x.cur().lockdown || (S().day === 14 && S().done.cell);
@@ -490,6 +491,7 @@
       sheet('THINGS TO DO'); $('game').className = 'two';
       line(lk ? 'You are locked in. This is the whole world today.' : 'Pick one and the arrow takes you there. You can also walk up to any man on the block or the yard to talk, trade, lend, borrow, bet, work or fight.');
       const list = (lk ? L : A.custody.plan(L)).filter(function (l) { return l[3] !== false; });
+      if (!lk && A.trade.open()) { const q = A.trade.at(); list.splice(1, 0, ['Nickels: trade soups for cash', q[0], q[1], true, 0]); }
       const id = await buttons(list.map(function (l, i) { return { id: i, t: l[0] }; }).concat(owe.map(function (o, i) { return { id: 100 + i, t: o.t }; }),[{ id: -1, t: 'Never mind' }]));
       closeSheet(); return id < 0 ? null : id >= 100 ? owe[id - 100].to : { x: list[id][1], z: list[id][2], y: list[id][4] || 0 };
     };

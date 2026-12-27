@@ -325,7 +325,7 @@
     box(38, 0.35, 0.7, 0, H + 0.15, -12.2, 'slab', { c: 0xd9d5ca }); box(38, 0.18, 0.12, 0, 0, -11.96, 'slab', { c: 0x9d9a92 });
     [-17.6, -9.5, 9.5, 17.6].forEach(function (x) { box(0.6, H + 0.1, 0.25, x, 0, -11.9, 'slab', { c: 0xd9d5ca }); });
     [-13.5, -5.5, 5.5, 13.5].forEach(function (x) { windowSlit(x, 7.6, -11.99, 2.2, 0.9, 0); });
-    [-2.12, 2.12].forEach(function (x) { box(0.24, 3.1, 0.66, x, 0, -12.25, 'metal', { c: COL.trim }); }); box(4.5, 0.22, 0.66, 0, 3, -12.25, 'metal', { c: COL.trim });
+    [-2.11, 2.11].forEach(function (x) { box(0.28, 3.1, 0.66, x, 0, -12.25, 'metal', { c: COL.trim }); }); box(4.56, 0.26, 0.7, 0, 2.97, -12.25, 'metal', { c: COL.trim }); // door frames stand proud of the wall ends: two surfaces in the same place flicker
     prop('industrial_wall_lamp', -2.9, 3.1, -11.99, 0, 1.3); prop('industrial_wall_lamp', 2.9, 3.1, -11.99, 0, 1.3); halo(-2.9, 3.1, -11.8, 2.2); halo(2.9, 3.1, -11.8, 2.2);
     region = R;
     sign(B.name, 3, 0.56, 0, 3.55, -11.96, 0); if (B.k === 'A') sign('HARLAN CREEK UNIT  ·  TDCJ', 9, 0.9, 0, 6.1, -11.96, 0, { w: 1024, font: '600 50px' });
@@ -350,7 +350,7 @@
       for (let k = 0; k < 5; k++) {
         const z0 = -42 + 6 * k, zc = z0 + 3, xf = s * 13;
         [0, 3.45, 6.65].forEach(function (U, f) { OY = U; const ht = f ? 2.95 : 3.2, up = f > 0, shut = up && B.k === 'B'; // B-Block's upper men are G5: their doors stay shut
-        if (k > 0 || up) wall(5, ht, 0.25, s * 15.5, 0, z0 + (k ? 0 : 0.05)); if (up && k === 4) wall(5, ht, 0.1, s * 15.5, 0, z0 + 5.98); if (up) { wall(0.1, ht, 6, s * 17.96, 0, zc); plane(4.9, 5.8, s * 15.5, 0.012, zc, 'floor', 0xe2dfd6); } if (f === 2) box(5.2, 0.12, 6, s * 15.4, ht, zc, 'slab', { r: 0 });
+        if (k > 0 || up) wall(5, ht, 0.25, s * 15.5, 0, z0 + (k ? 0 : 0.05)); if (up && k === 4) wall(5, ht, 0.1, s * 15.5, 0, z0 + 5.98); if (up) { wall(0.1, ht, 6, s * 17.96, 0, zc); plane(4.9, 5.8, s * 15.5, 0.012, zc, 'floor', 0xe2dfd6); } if (f === 2) box(5.2, 0.12, 5.97, s * 15.4, ht, zc, 'slab', { r: 0 });
         barRun(xf, z0 + 0.1, xf, zc - 0.75, 0, ht); barRun(xf, zc + 0.75, xf, z0 + 5.9, 0, ht);
         addCollider(xf, 0, (z0 + zc - 0.75) / 2, 0.16, ht, zc - 0.75 - z0); addCollider(xf, 0, (zc + 0.75 + z0 + 6) / 2, 0.16, ht, z0 + 6 - zc - 0.75);
         barRun(xf, zc - 0.75, xf, zc + 0.75, 2.25, ht - 2.25);
@@ -402,7 +402,7 @@
 [0, 3.45].forEach(function (y0, f) { // a switchback: up along the dayroom side, turn on the landing, back along the wall
       const rise = f ? 1.6 : 1.725, step = function (x, y, z) { box(0.34, 0.05, 1.16, x, y - 0.05, z, 'metal', { c: 0x59636a, r: 0 }); box(0.04, 0.06, 1.16, x + (z < -13.7 ? -0.17 : 0.17), y - 0.055, z, 'metal', { c: COL.yellow, r: 0 }); };
       for (let i = 0; i < 9; i++) { step(-11.23 + i * 0.345, y0 + (i + 1) * rise / 10, -14.38); step(-8.47 - i * 0.345, y0 + rise + (i + 1) * rise / 10, -13.12); }
-      box(1.4, 0.12, 2.5, -7.6, y0 + rise - 0.12, -13.72, 'metal', { c: 0x59636a, r: 0 }); [[-6.95, -14.92], [-6.95, -12.55], [-8.3, -14.92]].forEach(function (q) { box(0.1, y0 + rise, 0.1, q[0], 0, q[1], 'metal', { c: COL.trim, r: 0 }); });
+      box(1.4, 0.12, 2.5, -7.6, y0 + rise - 0.12, -13.72, 'metal', { c: 0x59636a, r: 0 }); [[-6.965, -14.905], [-6.965, -12.57], [-8.3, -14.905]].forEach(function (q) { box(0.1, y0 + rise - 0.01, 0.1, q[0], 0, q[1], 'metal', { c: COL.trim, r: 0 }); });
       const rail = function (a, b, y1, y2, z) { [0.5, 1].forEach(function (h, i) { pipe([a, y1 + h, z], [b, y2 + h, z], i ? 0.028 : 0.016, 'metal', i ? COL.yellow : COL.bar, 8); }); pipe([a, y1 - 0.08, z], [b, y2 - 0.08, z], 0.05, 'metal', COL.trim); [0, 0.5, 1].forEach(function (t) { const x = a + (b - a) * t, y = y1 + (y2 - y1) * t; pipe([x, y - 0.05, z], [x, y + 1, z], 0.02, 'metal', COL.bar, 6); }); };
       rail(-11.35, -8.3, y0, y0 + rise, -14.96); rail(-11.35, -8.3, y0, y0 + rise, -13.78); rail(-8.3, -11.35, y0 + rise, y0 + rise * 2, -13.7); rail(-8.3, -6.95, y0 + rise, y0 + rise, -14.96); [0.5, 1].forEach(function (h) { pipe([-6.95, y0 + rise + h, -14.96], [-6.95, y0 + rise + h, -12.52], 0.025, 'metal', COL.yellow, 8); });
     });
@@ -425,7 +425,7 @@
     [[14, 0.08, 15, 14.6], [14, 0.08, 15, 23.4], [0.08, 8.8, 8.1, 19], [0.08, 8.8, 21.9, 19], [0.08, 8.8, 15, 19], [4.9, 0.07, 19.4, 17.2], [4.9, 0.07, 19.4, 20.8], [0.07, 3.6, 16.95, 19]].forEach(function (l) { plane(l[0], l[1], l[2], 0.036, l[3], 'decal', 0xe9e6da); });
     put(move(new T.RingGeometry(1.75, 1.83, 40, 1, 0, Math.PI), 16.95, 0.037, 19, -Math.PI / 2, 0, Math.PI / 2), 'decal', 0xe9e6da, { noShadow: true });
     cyl(0.11, 3.5, 22.9, 0, 19, 'metal', { c: 0x59636a, r2: 0.09 }); addCollider(22.6, 0, 19, 0.3, 3.4, 0.3); tube([[22.9, 3.2, 19], [22.6, 3.5, 19], [22.25, 3.4, 19]], 0.05, 'metal', 0x59636a, 10); pipe([22.9, 2.6, 19], [22.26, 3.0, 19], 0.03, 'metal', 0x59636a);
-    box(0.06, 1.05, 1.75, 22.2, 2.8, 19, 'gloss', { c: 0xe4e1d6, r: 0.02 }); [[0.05, 1.75, 2.8], [0.05, 1.75, 3.8]].forEach(function (b) { box(0.07, b[0], b[1], 22.19, b[2], 19, 'gloss', { c: COL.red }); }); [[18.8], [19.2]].forEach(function (z) { box(0.07, 0.45, 0.04, 22.185, 3.05, z[0] + (z[0] < 19 ? -0.1 : 0.1), 'gloss', { c: COL.red }); }); box(0.07, 0.04, 0.64, 22.185, 3.48, 19, 'gloss', { c: COL.red });
+    box(0.06, 1.05, 1.75, 22.2, 2.8, 19, 'gloss', { c: 0xe4e1d6, r: 0.02 }); [[0.05, 1.78, 2.79], [0.05, 1.78, 3.81]].forEach(function (b) { box(0.07, b[0], b[1], 22.19, b[2], 19, 'gloss', { c: COL.red }); }); [[18.8], [19.2]].forEach(function (z) { box(0.07, 0.45, 0.04, 22.185, 3.05, z[0] + (z[0] < 19 ? -0.1 : 0.1), 'gloss', { c: COL.red }); }); box(0.07, 0.04, 0.64, 22.185, 3.48, 19, 'gloss', { c: COL.red });
     put(move(new T.TorusGeometry(0.235, 0.013, 10, 32), 21.85, 3.05, 19, Math.PI / 2), 'metal', 0xc4512c); box(0.14, 0.05, 0.16, 22.12, 3.02, 19, 'metal', { c: 0xc4512c });
     for (let i = 0; i < 10; i++) for (let k = 0; k < 2; k++) { const p = []; for (let j = 0; j <= 4; j++) { const a = (i + (k ? 1 : -1) * j * 0.5) / 10 * 6.2832, r = 0.235 - 0.035 * j + (j === 4 ? 0.03 : 0); p.push([21.85 + Math.cos(a) * r, 3.04 - j * 0.105, 19 + Math.sin(a) * r]); } tube(p, 0.004, 'cloth', 0xe8e4da, 5); }
     fence(-28, 30, -2, 30); fence(2, 30, 28, 30); fence(-28, 12, -28, 30); fence(28, 12, 28, 30);
@@ -516,6 +516,12 @@
       cyl(0.03, 2.4, p[0], 13.6, p[1], 'metal', { c: 0x59636a, seg: 6 }); put(move(new T.CylinderGeometry(0.28, 0.2, 0.5, 18), p[0] - Math.sign(p[0]) * 1.9, 11.7, p[1] + (p[1] > 0 ? -1.9 : 1.9), Math.PI / 2.6, 0, 0), 'metal', 0x2c3338); halo(p[0] - Math.sign(p[0]) * 2, 11.8, p[1] + (p[1] > 0 ? -2.1 : 2.1), 6);
     });
 
+    // Nickels' folding table and his cardboard sign, one in each house
+    Object.keys(G.TRADE).forEach(function (k) {
+      const q = G.TRADE[k], x = q[0], z = q[1] - 0.85; region = k; box(1.5, 0.05, 0.62, x, 0.72, z, 'wood', { r: 0.01 }); [-0.66, 0.66].forEach(function (o) { box(0.05, 0.72, 0.5, x + o, 0, z, 'metal', { c: 0x59636a, r: 0 }); }); addCollider(x, 0, z, 1.5, 0.78, 0.62);
+      for (let i = 0; i < 18; i++) box(0.11, 0.045, 0.13, x - 0.55 + (i % 6) * 0.12, 0.77 + Math.floor(i / 6) * 0.046, z + 0.05, 'gloss', { c: i % 5 === 2 ? 0x3b7a9a : 0xd2542b, r: 0.006 });
+      box(0.3, 0.09, 0.2, x + 0.45, 0.77, z + 0.02, 'metal', { c: 0x4e6a4a, r: 0.01 }); sign('SOUPS = CASH  ·  $1 EACH', 1.3, 0.34, x, 0.5, z - 0.33, Math.PI, { w: 700, h: 180, bg: '#b08a57', fg: '#1d1a12', font: '700 62px' });
+    });
     // laundry carts (work post) and the lockable door of cell W-3
     region = 'blk';
     [[10.4, -40.2, 0x8f9aa0], [8.2, -40.6, 0x5f7480]].forEach(function (p) {
@@ -535,7 +541,7 @@
     N(-72, -56.4); N(-19.7, -18.4); N(18.4, 19.7); N(44.3, 45.7); N(62.3, 72); So(-72, -70.3, -8.25); So(-49.7, -48.3, -8.25); So(48.3, 49.7, -8.25); So(70.3, 72, -8.25);
     [-72, 72].forEach(function (x) { wall(0.5, 4.4, 4.5, x, 0, -10.25); }); [-1, 1].forEach(function (s) { wall(0.5, 4.4, 1.75, s * 28.25, 0, -7.6); wall(26.25, 4.4, 0.5, s * 15.12, 0, -6.75); }); wall(4, 1.4, 0.5, 0, 3, -6.75);
     wall(144.5, 0.25, 5.7, 0, 4.4, -9.55, 'roof', 0xc9c6be);
-    [-2.12, 2.12].forEach(function (x) { box(0.24, 3.1, 0.66, x, 0, -6.75, 'metal', { c: COL.trim }); }); box(4.5, 0.22, 0.66, 0, 3, -6.75, 'metal', { c: COL.trim }); sign('REC YARD', 2.4, 0.5, 0, 3.7, -6.99, Math.PI); sign('HARLAN CREEK UNIT', 5, 0.6, 0, 3.75, -6.47, 0, { w: 1024, font: '600 60px' });
+    [-2.11, 2.11].forEach(function (x) { box(0.28, 3.1, 0.66, x, 0, -6.75, 'metal', { c: COL.trim }); }); box(4.56, 0.26, 0.7, 0, 2.97, -6.75, 'metal', { c: COL.trim }); sign('REC YARD', 2.4, 0.5, 0, 3.7, -6.99, Math.PI); sign('HARLAN CREEK UNIT', 5, 0.6, 0, 3.75, -6.47, 0, { w: 1024, font: '600 60px' });
     prop('industrial_wall_lamp', -2.9, 2.7, -6.48, 0, 1.2); prop('industrial_wall_lamp', 2.9, 2.7, -6.48, 0, 1.2); [-20, -12, 12, 20].forEach(function (x) { windowSlit(x, 3.1, -6.47, 2, 0.8, 0); });
     region = 'hall';
     plane(144, 3.8, 0, 0.022, -10.2, 'lino', 0xd9d6cc); plane(56, 1.6, 0, 0.022, -7.6, 'lino', 0xd9d6cc);
@@ -552,8 +558,8 @@
     // a plain building: walls, roof, one door on the hallway
     const house = function (r, x0, x1, z0, z1, h, doorN, dx, dw, floor, fc) {
       region = r + 'x'; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0, zd = doorN ? z0 - 0.25 : z1 + 0.25, zo = doorN ? z1 + 0.25 : z0 - 0.25;
-      wall(W + 1, h, 0.5, cx, 0, zo); wall(0.5, h, D + 1, x0 - 0.25, 0, cz); wall(0.5, h, D + 1, x1 + 0.25, 0, cz); const a = dx - dw / 2, b = dx + dw / 2; wall(a - x0 + 0.5, h, 0.5, (x0 - 0.5 + a) / 2, 0, zd); wall(x1 + 0.5 - b, h, 0.5, (x1 + 0.5 + b) / 2, 0, zd); wall(dw, h - 2.9, 0.5, dx, 2.9, zd); wall(W + 1, 0.3, D + 1, cx, h, cz, 'roof', 0xc9c6be);
-      [a, b].forEach(function (x) { box(0.18, 2.95, 0.62, x, 0, zd, 'metal', { c: TR }); }); box(dw + 0.3, 0.18, 0.62, dx, 2.85, zd, 'metal', { c: TR });
+      wall(W + 1, h, 0.5, cx, 0, zo); wall(0.5, h, D + 1, x0 - 0.25, 0, cz); wall(0.5, h, D + 1, x1 + 0.25, 0, cz); const a = dx - dw / 2, b = dx + dw / 2; wall(a - x0 + 0.5, h, 0.5, (x0 - 0.5 + a) / 2, 0, zd); wall(x1 + 0.5 - b, h, 0.5, (x1 + 0.5 + b) / 2, 0, zd); wall(dw, h - 2.9, 0.5, dx, 2.9, zd); wall(W + 0.98, 0.3, D + 0.96, cx, h, cz, 'roof', 0xc9c6be);
+      [a, b].forEach(function (x) { box(0.18, 2.95, 0.62, x, 0, zd, 'metal', { c: TR }); }); box(dw + 0.34, 0.22, 0.66, dx, 2.82, zd, 'metal', { c: TR });
       region = r; plane(W, D, cx, 0.02, cz, floor, fc); wainscot(W, 0, cx, doorN ? z1 - 0.015 : z0 + 0.015, doorN ? 2 : 0); wainscot(0, D, x0 + 0.015, cz, 1); wainscot(0, D, x1 - 0.015, cz, 3); const zi = doorN ? z0 + 0.015 : z1 - 0.015; wainscot(a - x0 - 0.1, 0, (x0 + a - 0.1) / 2, zi, doorN ? 0 : 2); wainscot(x1 - b - 0.1, 0, (x1 + b + 0.1) / 2, zi, doorN ? 0 : 2);
     };
     const desk = function (x, z, ry) { prop('metal_office_desk', x, 0, z, ry, 1.08); addCollider(x, 0, z, Math.abs(Math.sin(ry)) > 0.5 ? 0.9 : 2.2, 1.05, Math.abs(Math.sin(ry)) > 0.5 ? 2.2 : 0.9); };
@@ -628,7 +634,7 @@
     [-5, -1.5, 5.5, 9].forEach(function (z) { windowSlit(X(47.99), 3.1, z, 1.7, 0.8, s > 0 ? 3 : 1); windowSlit(X(27.99), 3.3, z === -1.5 ? -2.2 : z, 1.5, 0.6, s > 0 ? 3 : 1); });
     [33, 38, 43].forEach(function (x) { windowSlit(X(x), 3.3, 11.99, 1.8, 0.7, 2); });
     region += 'x'; box(21.2, 0.3, 21.2, X(38), 4.62, 2, 'slab', { c: 0xd9d5ca }); [-0.15, 3.15].forEach(function (z) { box(0.64, 3.05, 0.2, X(28.25), 0, z, 'metal', { c: COL.trim }); }); box(0.64, 0.2, 3.4, X(28.25), 2.95, 1.5, 'metal', { c: COL.trim }); prop('industrial_wall_lamp', X(27.99), 2.6, 4.1, -s * Math.PI / 2, 1.2); halo(X(27.7), 2.6, 4.1, 2); region = region.slice(0, -1);
-    for (let i = 0; i < 5; i++) box(20, 0.2, 0.14, X(38), 4.3, -6 + i * 4, 'metal', { c: 0x6c7478, shadow: false });
+    for (let i = 0; i < 5; i++) box(19.9, 0.2, 0.14, X(38), 4.3, -6 + i * 4, 'metal', { c: 0x6c7478, shadow: false });
   }
   function plate(x, y, z, r, tilt) { put(move(new T.CylinderGeometry(r, r, 0.045, 30), x, y, z, 0, 0, Math.PI / 2 + (tilt || 0)), 'matte', 0x1c1d1f); }
   function barbell(x, y, z, big) { pipe([x - 0.98, y, z], [x + 0.98, y, z], 0.014, 'steel', 0xb7bdbf, 10); [-1, 1].forEach(function (s) { plate(x + s * 0.76, y, z, 0.225); if (big) plate(x + s * 0.83, y, z, 0.18); put(move(new T.CylinderGeometry(0.03, 0.03, 0.05, 12), x + s * 0.89, y, z, 0, 0, Math.PI / 2), 'steel', 0x8d9396); }); }
@@ -751,7 +757,7 @@
   function animChar(c, dt, moving) {
     // people far off or behind the camera are animated less often
     c.lag += dt; const dx = c.x - camera.position.x, dz = c.z - camera.position.z, d = Math.hypot(dx, dz), behind = dx * fwd.x + dz * fwd.z < -1;
-    const every = c === player.c || c.fight ? 1 : behind && d > 3 ? 6 : d > 30 ? 4 : d > 15 ? 2 : 1;
+    const far = level >= 4 ? 15 : 28, every = c === player.c || c.fight ? 1 : behind && d > 3 ? 6 : d > far * 1.7 ? 3 : d > far ? 2 : 1;
     if ((frameNo + c.turn) % every) return;
     if (c !== player.c) { const q = Math.hypot(player.x - c.x, player.z - c.z); c.look = q < 3.4 && !c.fight ? player : null; }
     const step = Math.min(0.12, c.lag); c.lag = 0; people.anim(c, step, moving);
@@ -807,6 +813,8 @@
   const CELLMEN = [[-16.95, 3.45, -34.4, 1.57, 'w7', 'sit'], [16.95, 3.45, -34.65, -1.57, 'w2', 'sit'], [15.1, 3.45, -34.65, 1.57, 'w0', 'sit'], [-15.2, 3.45, -20.6, 0, 'w6', 'floorwork'], [16.95, 3.45, -22.6, -1.57, 'w3', 'sit'], [-16.95, 6.65, -26.75, -1.57, 'w4', 'stand'], [16.9, 6.65, -26.1, 1.57, 'w5', 'sit'], [-16.95, 6.65, -16.6, 1.57, 'w1', 'sit'],
     // B-Block, behind doors that stay shut (the last value). Some stand at the bars, where you can talk to them
     [-51.55, 3.45, -32.3, 1.57, 'w6', 'stand', 1], [-54.95, 3.45, -22.6, 1.57, 'w4', 'sit', 1], [-22.9, 3.45, -26.4, 0, 'w0', 'floorwork', 1], [-24.45, 3.45, -14.4, -1.57, 'w7', 'stand', 1], [-54.9, 6.65, -26.1, -1.57, 'w3', 'sit', 1], [-24.45, 6.65, -32.3, -1.57, 'w5', 'stand', 1], [-51.55, 6.65, -20.3, 1.57, 'w2', 'stand', 1], [-21.05, 6.65, -16.6, -1.57, 'w1', 'sit', 1]];
+  // the soup trader stands downstairs in whichever house you live in
+  G.TRADE = { blk: [4.4, -14.9], bb: [-41.8, -14.9], dorm: [36.6, -14.9] }; CELLMEN.push([4.4, 0, -14.9, Math.PI, 'w1', 'stand']);
   const CAP = { cap: 1, badge: 1 }, COPB = { 13: ['alvarez', { tone: 1.18, hair: 'blond', height: 0.97 }], 14: ['briggs', { tone: 0.8 }], 23: ['clerk', { tone: 1.1, x: CAP }], 24: ['g0', null], 25: ['alvarez', { tone: 0.92, hair: 'black' }], 26: ['alvarez', { tone: 1.28, hair: 'red', height: 1.03 }], 27: ['briggs', { tone: 1.05, height: 0.97 }], 28: ['g0', { tone: 0.72 }], 29: ['clerk', { tone: 0.85, height: 1.03, weight: 1.06, x: CAP }], 30: ['briggs', { tone: 0.95, height: 1.04 }], 31: ['alvarez', { tone: 0.72, hair: 'black', height: 1.02 }] };
   const walkers = []; G.walkers = walkers; G.ROUNDS = ROUNDS;
   function buildWalkers() {
@@ -814,7 +822,7 @@
       const last = i === 23 + ROUNDS.length, plus = i - 24 - ROUNDS.length, fem = [13, 23, 25, 26, 29, 31].indexOf(i) >= 0, cell = i - 27 - ROUNDS.length, cop = !last && plus < 0 && (i === 13 || i === 14 || i > 22), zone = i < 6 || plus >= 0 ? 'day' : i < 15 ? 'yard' : i < 20 ? 'bb' : 'dorm', c = makeChar(fem || cop ? COPB[i][0] : cell >= 0 ? CELLMEN[cell][4] : plus >= 0 ? ['w4', 'w5', 'w1'][plus] : 'w' + (i * (i > 14 ? 3 : 1)) % 8, plus === 0 ? 1.06 : i % 3 === 1 && i > 7 ? 0.975 : 1, fem || cop ? COPB[i][1] : null), z = ZONES[zone];
       c.zone = zone; c.x = z[0] + Math.random() * (z[1] - z[0]); c.z = z[2] + Math.random() * (z[3] - z[2]); c.style = i % 5 === 1 ? 1 : i % 5 === 3 ? 2 : 0; c.y = 0;
       c.wait = Math.random() * 5; c.tx = c.x; c.tz = c.z; c.speed = 1.15 + Math.random() * 0.5; c.sp = 0; c.rot = 0; c.path = null; if (i > 14) c.on = true; c.fem = fem;
-      if (last) { c.zone = 'ink'; c.y = 3.45; c.x = -15.75; c.z = -34.25; c.rot = -Math.PI / 2 - 0.25; c.still = true; c.pose = 'sit'; } if (cell >= 0) { const q = CELLMEN[cell]; c.zone = 'cell'; c.x = q[0]; c.y = q[1]; c.z = q[2]; c.rot = q[3]; c.pose = q[5]; c.still = true; c.behind = !!q[6]; }
+      if (last) { c.zone = 'ink'; c.y = 3.45; c.x = -15.75; c.z = -34.25; c.rot = -Math.PI / 2 - 0.25; c.still = true; c.pose = 'sit'; } if (cell >= 0) { const q = CELLMEN[cell]; c.zone = 'cell'; c.x = q[0]; c.y = q[1]; c.z = q[2]; c.rot = q[3]; c.pose = q[5]; c.still = true; c.behind = !!q[6]; if (cell === CELLMEN.length - 1) { c.frozen = true; c.tag = nameTag('Nickels: soups for cash'); c.tag.scale.set(1.9, 0.4, 1); c.tag.position.y = c.d.h + 0.3; c.g.add(c.tag); } }
       if (cop && i > 22) { const r = ROUNDS[i - 23]; c.post = r[0]; c.y = r[1]; c.route = r[2]; c.leg = (Math.random() * r[2].length) | 0; c.x = r[2][c.leg][0]; c.z = r[2][c.leg][1]; c.speed = 1.25; c.zone = 'round'; }
       walkers.push(c);
     }
@@ -833,15 +841,21 @@
       }
     });
   };
+  // turning speeds up and slows down instead of snapping to a new direction
+  function steer(c, want, dt, top) { const d = lerpAngle(0, Math.atan2(Math.sin(want - c.rot), Math.cos(want - c.rot)), 1), w = clamp(d * 6.5, -top, top); c.tr = (c.tr || 0) + (w - (c.tr || 0)) * Math.min(1, dt * 11); c.rot += c.tr * dt; }
+  function turnTo(c, dt) { if (c.turnTo == null) return; steer(c, c.turnTo, dt, 5.5); if (Math.abs(Math.atan2(Math.sin(c.turnTo - c.rot), Math.cos(c.turnTo - c.rot))) < 0.02) { c.turnTo = null; c.tr = 0; } }
+  // bumping into things moves a man in small steps; what is drawn glides between them
+  function glide(c, dt) { const e = 1 - Math.exp(-dt * 18); if (c.gx == null || Math.abs(c.x - c.gx) + Math.abs(c.z - c.gz) > 1) { c.gx = c.x; c.gz = c.z; } else { c.gx += (c.x - c.gx) * e; c.gz += (c.z - c.gz) * e; } c.g.position.set(c.gx, c.y, c.gz); c.g.rotation.y = c.rot; }
+  function coast(c, dt) { c.sp *= Math.exp(-dt * 6); if (c.sp < 0.05) { c.sp = 0; return false; } c.x += Math.sin(c.rot) * c.sp * dt; c.z += Math.cos(c.rot) * c.sp * dt; if (!c.y) resolve(c, 0.3); return true; }
   function stepWalker(c, dt) {
     if (c.on != null) c.g.visible = c.on && Math.hypot(c.x - player.x, c.z - player.z) < (c.still ? (Math.abs(c.y - player.y) < 1 ? 24 : 15) : c.y ? 26 : 34);
     if (!c.g.visible && !c.route) return;
-    if (c.frozen || c.still) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.rot; animChar(c, dt, false); return; }
+    if (c.frozen || c.still) { turnTo(c, dt); c.gx = c.x; c.gz = c.z; c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.rot; animChar(c, dt, false); return; }
     let moving = false;
     if (c.route && c.g.visible) { // walk up to an officer and he stops for a moment
-      const px = player.x - c.x, pz = player.z - c.z; c.halt = (c.halt == null ? 5 : c.halt) + dt * 0.35; if (Math.hypot(px, pz) < 1.9 && Math.abs(player.y - c.y) < 1 && c.halt > 0.5) { c.halt = Math.min(5, c.halt) - dt * 1.35; c.rot = lerpAngle(c.rot, Math.atan2(px, pz), Math.min(1, dt * 6)); c.sp = 0; c.g.rotation.y = c.rot; animChar(c, dt, false); return; } c.halt = Math.min(5, c.halt);
+      const px = player.x - c.x, pz = player.z - c.z; c.halt = (c.halt == null ? 5 : c.halt) + dt * 0.35; if (Math.hypot(px, pz) < 1.9 && Math.abs(player.y - c.y) < 1 && c.halt > 0.5) { c.halt = Math.min(5, c.halt) - dt * 1.35; const mv = coast(c, dt); if (!mv) steer(c, Math.atan2(px, pz), dt, 4); glide(c, dt); animChar(c, dt, mv); return; } c.halt = Math.min(5, c.halt);
     }
-    if (c.wait > 0) { c.wait -= dt; c.sp = 0; }
+    if (c.wait > 0) { c.wait -= dt; moving = coast(c, dt); if (!moving) c.tr = 0; }
     else {
       if (c.path) {
         if (!c.path.length) { c.g.visible = false; return; }
@@ -857,14 +871,14 @@
         // turn first, then go: he walks where he is facing, easing in and out
         const ox = c.x, oz = c.z, want = Math.atan2(dx, dz), off = Math.abs(Math.atan2(Math.sin(want - c.rot), Math.cos(want - c.rot))), sure = c.path || c.route;
         const top = c.speed * Math.max(0.12, Math.cos(Math.min(1.5, off))) * (sure ? 1 : Math.min(1, 0.35 + d * 0.6)); c.sp += (top - c.sp) * Math.min(1, dt * 4);
-        c.rot = lerpAngle(c.rot, want, Math.min(1, dt * (sure ? 9 : 4.5))); const f = off < 0.5 ? 0 : 1, hx = f ? Math.sin(c.rot) : dx / d, hz = f ? Math.cos(c.rot) : dz / d;
+        steer(c, want, dt, sure ? 5.5 : 3.6); const f = off < 0.5 ? 0 : 1, hx = f ? Math.sin(c.rot) : dx / d, hz = f ? Math.cos(c.rot) : dz / d;
         c.x += hx * c.sp * dt; c.z += hz * c.sp * dt;
         if (!c.y && c.g.visible) resolve(c, 0.3);
         if (!sure && c.sp > 0.5 && Math.hypot(c.x - ox, c.z - oz) < c.sp * dt * 0.3) { c.tx = c.x; c.tz = c.z; }
         moving = true;
       }
     }
-    c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.rot;
+    glide(c, dt);
     if (c.g.visible) animChar(c, dt, moving, c.speed * 3.2);
   }
 
@@ -1085,7 +1099,8 @@
     if (player.c.fight || player.c.pose !== 'stand') player.vx = player.vz = 0;
     const ease = 1 - Math.exp(-dt * (mag > 0.12 ? 8 : 13)); player.vx += (wx - player.vx) * ease; player.vz += (wz - player.vz) * ease;
     const vel = Math.hypot(player.vx, player.vz); if (vel < 0.08 && mag <= 0.12) player.vx = player.vz = 0;
-    else { moving = true; player.x += player.vx * dt; player.z += player.vz * dt; if (mag > 0.12) player.rot = lerpAngle(player.rot, Math.atan2(player.vx, player.vz), Math.min(1, dt * 11)); }
+    else { moving = true; player.x += player.vx * dt; player.z += player.vz * dt; if (mag > 0.12) { const w = Math.atan2(player.vx, player.vz), d = Math.atan2(Math.sin(w - player.rot), Math.cos(w - player.rot)); player.tr = (player.tr || 0) + (clamp(d * 13, -15, 15) - (player.tr || 0)) * Math.min(1, dt * 24); player.rot += player.tr * dt; player.turnTo = null; } }
+    if (mag <= 0.12) { player.tr = 0; turnTo(player, dt); }
     // push out of people, then world
     const push = function (c, r) {
       if (!c.g.visible || Math.abs((c.y || 0) - player.y) > 1.2) return;
@@ -1108,8 +1123,8 @@
       if (c.walkTo) {
         const dx = c.walkTo.x - c.x, dz = c.walkTo.z - c.z, d = Math.hypot(dx, dz);
         if (d < 0.15) { c.walkTo = null; c.sp = 0; }
-        else { c.sp = (c.sp || 0) + (c.walkTo.s * Math.min(1, 0.4 + d) - (c.sp || 0)) * Math.min(1, dt * 6); c.x += dx / d * Math.min(d, c.sp * dt); c.z += dz / d * Math.min(d, c.sp * dt); c.rot = lerpAngle(c.rot, Math.atan2(dx, dz), Math.min(1, dt * 10)); mv = true; }
-      }
+        else { c.sp = (c.sp || 0) + (c.walkTo.s * Math.min(1, 0.4 + d) - (c.sp || 0)) * Math.min(1, dt * 6); c.x += dx / d * Math.min(d, c.sp * dt); c.z += dz / d * Math.min(d, c.sp * dt); steer(c, Math.atan2(dx, dz), dt, 6); mv = true; }
+      } else turnTo(c, dt);
       c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.rot;
       animChar(c, dt, mv, 8);
       c.tag.visible = c.known && Math.hypot(player.x - c.x, player.z - c.z) < 9;

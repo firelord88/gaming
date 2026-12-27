@@ -64,6 +64,17 @@
   // --------------------------------------------------------------- portraits
   // Takes a head shot of someone in the room, so the man across the table is the man across the table.
   const shots = {}; let cam = null;
+  // the photograph on your ID card: you, against a plain wall
+  A.mug = function () {
+    const T = window.THREE, c = G.player && G.player.c; if (!c || !G.renderer || !c.bones) return null; const hid = [], sc = G.scene, bg = sc.background, fog = sc.fog; let url = null;
+    try {
+      const hb = c.bones.find(function (b) { return b.name === 'head'; }), v = new T.Vector3(), d = new T.Vector3(Math.sin(c.g.rotation.y), 0, Math.cos(c.g.rotation.y)); c.g.updateMatrixWorld(true); v.setFromMatrixPosition(hb.matrixWorld);
+      sc.children.forEach(function (o) { if (o !== c.g && o.visible && !o.isLight) { o.visible = false; hid.push(o); } }); const was = c.g.visible; c.g.visible = true; sc.background = new T.Color(0xa9b4b2); sc.fog = null;
+      const src = G.renderer.domElement, k = new T.PerspectiveCamera(26, src.width / src.height, 0.1, 50); k.position.copy(v).addScaledVector(d, 1.05); k.position.y += 0.05; k.lookAt(v.x, v.y + 0.02, v.z); G.renderer.render(sc, k);
+      const o = document.createElement('canvas'), s = Math.min(src.width, src.height), x = o.getContext('2d'); o.width = 132; o.height = 150; x.drawImage(src, (src.width - s * 0.88) / 2, (src.height - s) / 2, s * 0.88, s, 0, 0, 132, 150); url = o.toDataURL('image/jpeg', 0.88); c.g.visible = was;
+    } catch (e) { /* no picture: the plain wall stays */ }
+    hid.forEach(function (o) { o.visible = true; }); sc.background = bg; sc.fog = fog; return url;
+  };
   A.face = function (name) {
     const box = el('span', 'face'); box.appendChild(el('b', '', name.replace(/^(Lil'|Old Man|Officer|Big|Little) /, '').charAt(0)));
     const show = function (url) { box.textContent = ''; const i = el('img'); i.src = url; i.alt = ''; box.appendChild(i); };

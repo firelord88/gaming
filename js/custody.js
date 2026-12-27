@@ -91,6 +91,12 @@
       return false;
     };
     C.hoe = async function () {
+      if (!S().flags.hoe) { // the first morning, somebody shows you
+        S().flags.hoe = true; if (await choose([{ id: 'l', t: 'Let the man on the next row show you first' }, { id: 'g', t: 'Start swinging' }]) === 'l') {
+          await say('Bishop', `Watch the line, not the weeds. The mark goes back and forth. You swing when it's in the yellow, and only then. Everybody together.`); const k = await A.meter({ title: 'PRACTICE SWING', tip: 'Press Swing while the white mark is in the yellow.', label: 'Swing', tries: 4, zone: 0.34, speed: 1.9, good: 'That\'s it.', bad: 'Too soon or too late. Wait for the yellow.' });
+          await say('Bishop', k >= 3 ? `You'll do. Twelve swings, and it gets faster. Nine good ones and nobody says a word to you.` : `It'll come. Twelve swings, and it gets faster. Get at least five or the whole squad waits on you.`);
+        }
+      }
       const h = await A.meter({ title: 'YOUR ROW', tip: 'Swing with the line. Press in the yellow.', label: 'Swing', tries: 12, zone: 0.25, speed: 2.7, good: 'Clean chop.', bad: 'The boss saw that.' });
       const s = S(); s.done.fields = true; s.ap = 3; x.light(); A.skill('str', 1.2 * h / 12); A.skill('wind', 1.2 * h / 12); adj('health', Math.min(0, (h >= 8 ? -1 : -3) + A.store.field()));
       await narr(h >= 9 ? `You keep up with the lead row. Somebody hands you the water first.` : h >= 5 ? `By eleven your hands have opened up. You finish.` : `You fall behind the line, and the whole squad waits on you in the sun. They'll remember.`); if (h >= 9) adj('rep', 2); if (h < 5) { adj('rep', -2); adj('heat', 3); }

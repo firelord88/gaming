@@ -23,7 +23,7 @@
 
     // ------------------------------------------ having somebody else do it
     const isLead = function (k) { const q = A.crews.of(k); return !!q && A.crews.data[q].lead === k; }, mineQ = function (k) { const q = A.crews.of(k); return !!q && q === crew().in; }, rankOf = function (k) { return mineQ(k) ? crew().rank : 0; };
-    const picks = function (not) { return G.walkers.filter(function (w) { return !w.guard && w.lk && w.lk !== not && A.ledger.man(w.lk).met && !B.dead(w.lk) && A.ledger.man(w.lk).hole <= day(); }); };
+    const picks = function (not) { return G.walkers.filter(function (w) { return !w.guard && w.lk && w.lk !== not && w.lk !== 'w52' && A.ledger.man(w.lk).met && !B.dead(w.lk) && A.ledger.man(w.lk).hole <= day(); }); };
     const pickMan = async function (title, line, list) { A.ui.sheet(title); A.ui.line(line); const r = await A.ui.buttons(list.map(function (l) { return { id: l[0], t: l[1] }; }).concat([{ id: 'no', t: 'Never mind' }])); A.ui.closeSheet(); return r; };
     async function hire(k) {
       const N = name(k), q = A.crews.of(k), m = S().men[k], b = st(); if (q === 'deacons') { await say(N, `No. And I'm going to forget you asked me that, because I'd have to do something about it.`); return; }

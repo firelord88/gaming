@@ -207,6 +207,21 @@ window.LSPeople = function (T, opt) {
     });
     return y + c.hipDrop * Math.cos(p);
   }
+  // small things people do while they wait: look around, rub the neck, check the hands, roll the shoulders, shift, fold the arms
+  const GT = [3.4, 2.8, 3, 2, 2.6, 9];
+  function idle(c, dt) {
+    if (c.gest) { c.gest.t += dt; if (c.gest.t >= c.gest.d) { c.gest = null; c.gw8 = 4 + Math.random() * 11; } return c.gest; }
+    c.gw8 = (c.gw8 == null ? 2 + Math.random() * 12 : c.gw8) - dt; if (c.gw8 > 0) return null; let k = (Math.random() * 6) | 0; if (k === 5 && (c.pose !== 'stand' || c.style)) k = 0; return (c.gest = { k: k, t: 0, d: GT[k], s: Math.random() < 0.5 ? 1 : -1 });
+  }
+  const A2 = new Float32Array(NP);
+  function gesture(c, t, g, now) {
+    const q = Math.min(1, g.t / 0.7, (g.d - g.t) / 0.8), y = smooth(q), sit = c.pose === 'sit', mix = function (o) { for (let i = 0; i < 8; i++) t[o + i] += (A2[o + i] - t[o + i]) * y; };
+    if (g.k === 0) { const a = Math.sin(g.t / g.d * 6.283) * g.s; t[HDY] += 0.7 * a; t[CHY] += 0.14 * a; t[HDX] -= 0.05 * y; }
+    if (g.k === 1) { arm(A2, AR, -2.05, 0.42, 0.75, -2.2 + 0.09 * Math.sin(now * 6), 0.3, 0.1, 0.55, 0.3); mix(AR); t[HDX] += 0.2 * y; t[HDZ] += 0.16 * y; t[SPZ] += 0.04 * y; }
+    if (g.k === 2) { arm(A2, AL, -0.62, 0.1, 0.5, -1.45, -0.7, 0.1, 0.3, 0.2); arm(A2, AR, -0.7, 0.1, 0.55, -1.38, -0.6, 0.1, 0.55 + 0.3 * Math.sin(now * 3), 0.3); mix(AL); mix(AR); t[HDX] += 0.34 * y; }
+    if (g.k === 3) { const a = Math.sin(g.t * 5) * y; t[AL + 1] += 0.13 * y; t[AR + 1] += 0.13 * y; t[AL] += 0.13 * a; t[AR] -= 0.13 * a; t[CHX] -= 0.1 * y; t[HDZ] += 0.14 * a; }
+    if (g.k === 4) { if (sit) { t[SPX] += 0.16 * y; t[HDX] -= 0.1 * y; } else { t[HRZ] += 0.05 * g.s * y; t[HRY] += 0.14 * g.s * y; t[CHY] -= 0.1 * g.s * y; const o = g.s > 0 ? LL : LR; t[o] -= 0.16 * y; t[o + 2] += 0.3 * y; t[o + 3] -= 0.12 * y; } }
+  }
   const e1 = new T.Euler(), q1 = new T.Quaternion(), v1 = new T.Vector3(), v2 = new T.Vector3();
   P.anim = function (c, dt, moving) {
     const t = c.tar, u = c.cur, now = performance.now() / 1000 + c.seed; let k = 11, fast = false;
@@ -256,7 +271,7 @@ window.LSPeople = function (T, opt) {
     } else if (c.pose === 'sit') {
       ground = false; k = 6; t[HY] = c.ls + c.fh + c.hipDrop - 0.01; t[HRX] = -0.08; t[SPX] = 0.2 + 0.015 * br; t[CHX] = 0.16; t[HDX] = 0.12 + 0.06 * sway2; t[HDY] = 0.35 * sway * Math.max(0, sway2);
       const m = Math.sin(now * 0.7) * 0.05; arm(t, AL, -0.82 + m, 0.2, 0.35, -1.05 - m, 0.3, 0.05, 0.45); arm(t, AR, -0.92 - m, 0.18, 0.4, -0.95 + m, 0.3, 0.05, 0.5);
-      legs(t, LL, -1.49, 0.13, 1.62, -0.05, 0.1); legs(t, LR, -1.49, 0.17, 1.46, 0.1, 0.15);
+      legs(t, LL, -1.49, 0.13, 1.62, -0.05, 0.1); legs(t, LR, -1.49, 0.17, 1.46, 0.1, 0.15); const gz = idle(c, dt); if (gz && !c.carry) gesture(c, t, gz, now);
     } else if (c.pose === 'floor') {
       ground = false; k = 6; t[HY] = 0.12; t[HRX] = -0.22; t[SPX] = 0.12 + 0.015 * br; t[CHX] = 0.14; t[HDX] = 0.28 + 0.1 * sway; arm(t, AL, -1.0, 0.28, 0.3, -0.85, 0, 0.3, 0.4); arm(t, AR, -0.25, 0.3, 0, -0.55, 0, 0, 0.35); legs(t, LL, -2.25, 0.12, 2.25, 0.0, 0.1); legs(t, LR, -1.42, 0.18, 0.14, 0, 0.35);
     } else if (c.flail > 0) {
@@ -264,7 +279,7 @@ window.LSPeople = function (T, opt) {
       arm(t, AL, -1.15 - 0.5 * a, 0.2, 0.2, -1.3 + 1.1 * a, 0.6, 0, 1.55, 0.9); arm(t, AR, -1.15 + 0.5 * a, 0.2, 0.2, -1.3 - 1.1 * b, 0.6, 0, 1.55, 0.9);
       legs(t, LL, -0.45 + 0.15 * b, 0.12, 0.55, -0.1); legs(t, LR, 0.2 - 0.15 * b, 0.14, 0.45, -0.3);
     } else if (c.v > 0.12) {
-      const v = c.v, G_ = GAIT[WHO[c.id0]] || GAIT.plain, run = smooth((v - 2.3) / 2.1), L = c.lt + c.ls, sc = L / 0.82, lp = c.limp || 0, W = c.w || (c.w = {});
+      c.gest = null; const v = c.v, G_ = GAIT[WHO[c.id0]] || GAIT.plain, run = smooth((v - 2.3) / 2.1), L = c.lt + c.ls, sc = L / 0.82, lp = c.limp || 0, W = c.w || (c.w = {});
       const load = c.carry === 'sack' || c.carry === 'laundry' ? 1 : 0, stride = Math.max(0.42, (0.62 + 0.5 * v) * sc * (G_[0] + (1 - G_[0]) * run) * (1 - 0.1 * load));
       const old = c.phase; c.phase = (c.phase + dt * v / stride) % 1; const p = c.phase, w = 6.28318 * p; c.wt = (c.wt || 0) + dt; k = 16 + 120 * Math.min(1, c.wt / 0.3);
       const half = 0.5 + 0.05 * lp; if (p < old || (old < half && p >= half)) c.step = (c.step || 0) + 1;
@@ -273,23 +288,27 @@ window.LSPeople = function (T, opt) {
       const Hs = function () { return c.fh + 0.012 + Math.sqrt(Math.max(0.2, Math.pow(0.988 * L, 2) - W.front * W.front)); };
       legd(0); const hip = Math.min(Hs() + 0.02 * (1 - run) - 0.022 * run, L * 0.985 + c.fh) + (1 - run) * 0.017 * amp * Math.cos(2 * w - 12.566 * 0.3) - run * 0.035 * Math.cos(2 * w - 6.283 * W.duty) - lp * 0.035 * gs(p, half + 0.2, 0.12) - 0.01 * load;
       const lean = 0.02 + 0.1 * run + G_[4] * 0.3 - 0.05 * load; t[HRX] = lean;
-      const side = 0.02 * (1 - run * 0.7) * G_[3] * Math.sin(w + 0.35), yw = -0.1 * Math.cos(w) * amp * (1 - 0.5 * load);
+      const side = 0.02 * (1 - run * 0.7) * G_[3] * Math.sin(w + 0.35), yw = -0.125 * Math.cos(w) * amp * (1 - 0.5 * load);
       foot(c, W, p, FT); solve(c, t, LL, FT.z, hip - FT.y, FT.f, lean, G_[1] - side / L);
       legd(lp); foot(c, W, (p + 1 - half) % 1, FT); solve(c, t, LR, FT.z, hip - FT.y, FT.f, lean, G_[1] + side / L);
       c.side = side; c.hipW = hip + c.hipDrop * Math.cos(lean);
-      const sw = Math.cos(w) * amp, late = Math.cos(w - 0.5) * amp, sa = (0.4 * (1 - run) + 0.72 * run) * G_[2], eb = 0.16 + G_[5];
-      arm(t, AL, sw * sa + 0.03 - 0.1 * run, 0.06 + G_[1] * 1.4 + 0.07 * run, 0.12 + 0.25 * run, -(eb + 0.2 * Math.max(0, -late) + 0.05) * (1 - run) - (1.5 - 0.28 * late) * run, 0.25, 0.06 * late, 0.45 + 0.65 * run, 0.35);
-      arm(t, AR, -sw * sa + 0.03 - 0.1 * run, 0.06 + G_[1] * 1.4 + 0.07 * run, 0.12 + 0.25 * run, -(eb + 0.2 * Math.max(0, late) + 0.05) * (1 - run) - (1.5 + 0.28 * late) * run, 0.25, -0.06 * late, 0.45 + 0.65 * run, 0.35);
-      const rl = 0.045 * G_[3] * Math.sin(w + 0.5) * amp; t[HRY] = yw; t[HRZ] = rl; t[SPZ] = -rl * 1.15 - 0.09 * lp * gs(p, half + 0.18, 0.14); t[SPY] = -yw * 0.9; t[CHY] = -yw * (1 + 0.9 * run) * G_[2]; t[HDY] = yw * 0.6; t[HDZ] = -rl * 0.3;
+      const sw = Math.cos(w + 0.22) * amp, late = Math.cos(w - 0.45) * amp, sa = (0.45 * (1 - run) + 0.76 * run) * G_[2], eb = 0.2 + G_[5]; // the forearm trails the upper arm
+      arm(t, AL, sw * sa + 0.03 - 0.1 * run, 0.06 + G_[1] * 1.4 + 0.07 * run, 0.12 + 0.25 * run, -(eb + 0.36 * Math.max(0, -late) + 0.03) * (1 - run) - (1.5 - 0.28 * late) * run, 0.25, 0.06 * late, 0.45 + 0.65 * run, 0.35);
+      arm(t, AR, -sw * sa + 0.03 - 0.1 * run, 0.06 + G_[1] * 1.4 + 0.07 * run, 0.12 + 0.25 * run, -(eb + 0.36 * Math.max(0, late) + 0.03) * (1 - run) - (1.5 + 0.28 * late) * run, 0.25, -0.06 * late, 0.45 + 0.65 * run, 0.35);
+      const rl = 0.045 * G_[3] * Math.sin(w + 0.5) * amp; t[HRY] = yw; t[HRZ] = rl; t[SPZ] = -rl * 1.15 - 0.09 * lp * gs(p, half + 0.18, 0.14); t[SPY] = -yw * 0.9; t[CHY] = -yw * (1.35 + 0.7 * run) * G_[2]; t[HDY] = yw * 0.6; t[HDZ] = -rl * 0.3;
       t[SPX] = 0.03 + 0.08 * run + G_[4] * 0.7 + 0.1 * lp - 0.05 * load + 0.012 * Math.cos(2 * w); t[CHX] = G_[4] * 0.6 + 0.02 * Math.cos(2 * w - 0.6); t[HDX] = -0.06 * run + 0.015 * Math.cos(2 * w - 1);
     } else {
       // standing: breathing, weight on one leg then the other, and a resting style per person
-      const s = Math.max(-1, Math.min(1, sway * 1.6)), st = c.style == null ? 0 : c.style; k = 7;
-      t[HRZ] = 0.045 * s; t[SPZ] = -0.05 * s; t[HRY] = 0.05 * s; t[SPX] = 0.02 + 0.012 * br; t[CHX] = 0.04 - 0.02 * br; t[HDY] = 0.3 * sway2 * Math.abs(sway); t[HDX] = 0.03 * br;
+      const s = Math.max(-1, Math.min(1, sway * 1.6)), gz = idle(c, dt), st = gz && gz.k === 5 ? 1 : c.style == null ? 0 : c.style; k = 7;
+      t[HRZ] = 0.065 * s; t[SPZ] = -0.078 * s; t[HRY] = 0.05 * s; t[SPX] = 0.02 + 0.016 * br; t[CHX] = 0.04 - 0.034 * br; t[HDY] = 0.3 * sway2 * Math.abs(sway); t[HDX] = 0.03 * br;
       legs(t, LL, -0.05 - 0.1 * Math.max(0, -s), 0.07 - 0.045 * s, 0.08 + 0.2 * Math.max(0, -s), -0.03 - 0.1 * Math.max(0, -s), 0.16); legs(t, LR, -0.05 - 0.1 * Math.max(0, s), 0.07 + 0.045 * s, 0.08 + 0.2 * Math.max(0, s), -0.03 - 0.1 * Math.max(0, s), 0.2);
       if (st === 1) { arm(t, AL, -0.62, 0.12, 0.95, -1.75, 0.5, 0, 0.6); arm(t, AR, -0.72, 0.1, 0.95, -1.62, 0.5, 0, 0.5); }
       else if (st === 2) { arm(t, AL, -0.2, 0.06, 0.72, -0.62, 0.4, 0.1, 0.6); arm(t, AR, -0.26, 0.06, 0.78, -0.66, 0.4, 0.1, 0.6); }
       else { arm(t, AL, 0.02 + 0.02 * br, 0.06, 0.1, -0.2 - 0.04 * sway, 0.25, 0, 0.42); arm(t, AR, 0.03 - 0.02 * br, 0.06, 0.1, -0.24 + 0.04 * sway2, 0.25, 0, 0.45); }
+      if (gz && !(c.talk > 0) && !c.carry) gesture(c, t, gz, now);
+      if (Math.abs(c.trn || 0) > 0.35) { // turning on the spot: he picks his feet up
+        const a = Math.min(1, Math.abs(c.trn) / 2.2); c.tph = (c.tph || 0) + dt * (5 + 3 * a); const l1 = Math.max(0, Math.sin(c.tph)) * a, l2 = Math.max(0, -Math.sin(c.tph)) * a; t[LL] -= 0.3 * l1; t[LL + 2] += 0.55 * l1; t[LL + 3] -= 0.2 * l1; t[LR] -= 0.3 * l2; t[LR + 2] += 0.55 * l2; t[LR + 3] -= 0.2 * l2; t[HDY] += Math.max(-0.45, Math.min(0.45, c.trn * 0.16)); t[CHY] += Math.max(-0.2, Math.min(0.2, c.trn * 0.07)); k = 14;
+      }
       if (c.talk > 0) { // hands move while speaking
         c.talk -= dt; const a = Math.sin(now * 2.3), b = Math.sin(now * 3.1 + 1), g = Math.min(1, c.talk * 2);
         arm(t, AR, -0.5 - 0.22 * a * g, 0.16, 0.45, -1.25 - 0.3 * b * g, -0.7, 0.1 * a, 0.25, 0.1); if (Math.sin(now * 0.6) > 0) arm(t, AL, -0.42 + 0.18 * b * g, 0.15, 0.4, -1.15 + 0.25 * a * g, -0.6, 0, 0.3, 0.1);
@@ -319,7 +338,13 @@ window.LSPeople = function (T, opt) {
     const lz = walking ? Math.max(-0.17, Math.min(0.17, -dr * c.v * 0.014)) : 0, lx = walking ? Math.max(-0.07, Math.min(0.09, ac * 0.012)) : 0, el = Math.min(1, dt * 7);
     c.lz = (c.lz || 0) + (lz - (c.lz || 0)) * el; c.lx = (c.lx || 0) + (lx - (c.lx || 0)) * el; root_(c); if (!walking) c.wt = 0;
     const e = 1 - Math.exp(-dt * k), eh = 1 - Math.exp(-dt * (fast ? 14 : 7));
-    for (let i = 1; i < NP; i++) u[i] += (t[i] - u[i]) * (i >= HDX && i <= HDZ ? eh : e);
+    // fighting and lifting follow their targets directly. Everything else has weight: each joint is a damped spring, so
+    // it builds speed, slows down, and the arms and head arrive a little after the body does.
+    const snap = fast || c.pose === 'lift' || c.pose === 'pull' || c.pose === 'floorwork' || c.shoot > 0 || c.flail > 0, vel = c.vel || (c.vel = new Float32Array(NP)); c.trn = (c.trn || 0) + (dr - (c.trn || 0)) * Math.min(1, dt * 12);
+    for (let i = 1; i < NP; i++) {
+      if (snap || i >= LL) { u[i] += (t[i] - u[i]) * (i >= HDX && i <= HDZ ? eh : e); vel[i] = 0; continue; }
+      const o = i >= HDX && i <= HDZ ? 9 : walking ? (i >= AL ? 27 : 24) * (0.28 + 0.72 * smooth(c.wt / 0.7)) : i >= AL ? (k > 7 ? k : 6.5) : Math.max(8, k), d = u[i] - t[i], q = (vel[i] + o * d) * dt, x = Math.exp(-o * dt); vel[i] = (vel[i] - o * q) * x; u[i] = t[i] + (d + q) * x;
+    }
     // the hips follow the feet when standing or walking, and an explicit height otherwise
     c.gw = (c.gw == null ? 1 : c.gw) + ((ground ? 1 : 0) - (c.gw == null ? 1 : c.gw)) * Math.min(1, dt * 9);
     if (!ground) c.hy = c.hy == null ? t[HY] : c.hy + (t[HY] - c.hy) * (c.pose === 'pull' ? 1 : e);

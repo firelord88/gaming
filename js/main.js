@@ -59,11 +59,14 @@
   function cash(n) { S.money = Math.max(0, Math.round((S.money + n) * 100) / 100); toast((n > 0 ? '+' : '−') + G.usd(Math.abs(n)) + ' on your books', n > 0 ? 'good' : 'bad'); hud(); }
   function item(k, n) { S.inv[k] = Math.max(0, S.inv[k] + n); hud(); }
 
+  let mugOf = null; // a new photograph whenever your face changes, taken inside a frame so it is painted over before anybody sees it
+  function mugshot() { const k = JSON.stringify(S.me && S.me.look || 0) + S.me.last; if (k === mugOf || $('hud').hidden) return; mugOf = k; setTimeout(function () { const f = function () { G.updates.splice(G.updates.indexOf(f), 1); const u = G.Art.mug(); if (u) $('mug').style.backgroundImage = 'url(' + u + ')'; }; G.updates.push(f); }, 1300);
+ }
   function hud() {
     ['health', 'mind', 'rep', 'trust', 'heat'].forEach(function (k) {
       $('b-' + k).style.width = S.stats[k] + '%'; $('v-' + k).textContent = S.stats[k];
     });
-    S.money = Math.round(S.money * 100) / 100; $('money').textContent = G.usd(S.money); $('myname').textContent = (S.me.last + ', ' + S.me.first).toUpperCase(); $('term').textContent = term(); $('custody').textContent = A && A.custody ? A.custody.name() : '';
+    mugshot(); S.money = Math.round(S.money * 100) / 100; $('money').textContent = G.usd(S.money); $('myname').textContent = (S.me.last + ', ' + S.me.first).toUpperCase(); $('term').textContent = term(); $('custody').textContent = A && A.custody ? A.custody.name() : '';
     const inv = [];
     if (S.inv.ramen) inv.push(S.inv.ramen + ' soups'); if (S.inv.coffee) inv.push(S.inv.coffee + ' coffee');
     if (S.inv.tuna) inv.push(S.inv.tuna + ' tuna'); if (S.inv.soap) inv.push('soap'); if (S.inv.stamps) inv.push(S.inv.stamps + ' stamps');
@@ -153,8 +156,8 @@
   }
   function face(npc) {
     const p = G.player, dx = npc.x - p.x, dz = npc.z - p.z;
-    p.rot = Math.atan2(dx, dz);
-    if (npc.pose === 'stand') { npc.rot = Math.atan2(-dx, -dz); }
+    p.turnTo = Math.atan2(dx, dz);
+    if (npc.pose === 'stand') npc.turnTo = Math.atan2(-dx, -dz);
   }
 
   // ------------------------------------------------------------- objectives
@@ -162,7 +165,7 @@
   function complete(id) { if (!S.done[id]) { S.done[id] = true; G.sfx.good(); } objectives(); }
   function activeObj() { return cur().obj.filter(function (o) { return !o.if || o.if(); }); }
   function allDone() { return activeObj().every(function (o) { return o.opt || S.done[o.id]; }); }
-  function objectives() {
+  function objectives() { A.trade.place();
     const list = activeObj(), ul = $('objlist'); ul.innerHTML = '';
     let target = null;
     list.forEach(function (o) {
@@ -677,7 +680,7 @@
     fixed(0, -40, 2.0, open('Watch television'), A.tv);
     fixed(44.5, 0, 2.3, function () { return lock || S.done.ate ? null : 'Get a tray'; }, A.eat);
     G.walkers.forEach(function (w) {
-      things.push({ pos: function () { return w; }, r: 1.7, far: 1.5, label: function () { return lock || !w.g.visible || w.path ? null : 'Talk to ' + w.name + (w.guard ? '' : A.eyes.tag(w.lk)); },
+      things.push({ pos: function () { return w; }, r: w === G.walkers[52] ? 2.4 : 1.7, far: w === G.walkers[52] ? 0.25 : 1.5, label: function () { return lock || !w.g.visible || w.path ? null : 'Talk to ' + w.name + (w.guard ? '' : A.eyes.tag(w.lk)); },
         act: async function () { w.wait = 2; w.tx = w.x; w.tz = w.z; if (!w.still) w.pose = 'stand'; face(w); const fz = w.frozen; w.frozen = true; try { await A.talkWalker(w); } finally { w.frozen = fz; } } });
     });
     fixed(-40, -6.4, 1.9, function () { return lock ? null : 'Read'; }, async function () {
@@ -1117,7 +1120,7 @@
     await fade(false);
     busy = false;
     if (resume) { objectives(); G.locked = false; toast('Save loaded', 'good'); return; }
-    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); if (S.stats.health > 0) await A.snitch.morning(); if (S.stats.health > 0) await A.prey.morning(); if (S.stats.health > 0) await A.tier.morning(); await A.heart.morning(); if (S.stats.health > 0) await A.eyes.morning(); } objectives(); });
+    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); if (S.stats.health > 0) await A.snitch.morning(); if (S.stats.health > 0) await A.prey.morning(); if (S.stats.health > 0) await A.tier.morning(); await A.heart.morning(); if (S.stats.health > 0) await A.eyes.morning(); if (S.stats.health > 0) await A.trade.morning(); } objectives(); });
     if (endingShown) return;
     S.mid = true; save();
   }
@@ -1368,7 +1371,7 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden && !busy) save(); });
   G.boot();
   A = G.Activities({ S: function () { return S; }, say: say, narr: narr, choose: choose, closeDialog: closeDialog, adj: adj, item: item, cash: cash, toast: toast, hud: hud, spend: spend, run: run,
-    pick: pick, objectives: objectives, caption: caption, sleep: sleep, cur: cur, me: me, fade: fade, light: daylight, sync: sync, lock: function () { return !!lock; }, waypoint: function () { return waypoint; }, remake: remake, ending: ending });
+    pick: pick, objectives: objectives, caption: caption, sleep: sleep, cur: cur, me: me, fade: fade, light: daylight, sync: sync, lock: function () { return !!lock; }, goTo: function (q) { waypoint = q; objectives(); }, waypoint: function () { return waypoint; }, remake: remake, ending: ending });
   buildThings();
   S = newState(); G.S = S;
   (function () { const sv = loadSave(); $('cont').hidden = !sv; if (sv) $('cont').textContent = 'Continue · Day ' + sv.day; })();

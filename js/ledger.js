@@ -54,6 +54,7 @@
     w40: { n: 'Professor', rel: 90, tem: 10, t: 20, bio: 'E-24. Has read everything twice.' }, w41: { n: 'Gus', rel: 84, tem: 20, t: 20, bio: 'W-33. Best cook on the block.' }, w42: { n: 'Mateo', rel: 80, tem: 15, t: 20, bio: 'E-33. Draws your people from a photograph.' }, w43: { n: 'Static', rel: 50, tem: 30, t: 15, bio: 'W-35. Headphones on. Knows every score.' },
     w44: { n: 'Reaper', rel: 45, tem: 85, t: 8, bio: 'G5, B-Block. Named himself.' }, w45: { n: 'Cheese', rel: 55, tem: 40, t: 15, bio: 'G5, B-Block. Sleeps through count.' }, w46: { n: 'Bam', rel: 60, tem: 75, t: 10, bio: 'G5, B-Block. Push-ups until the lights go out.' }, w47: { n: 'Solo', rel: 78, tem: 30, t: 12, bio: 'G5, B-Block. Prefers it in there.' },
     w48: { n: 'Old School', rel: 88, tem: 15, t: 20, bio: 'G5, B-Block. Down since 1991. Writes letters for other men.' }, w49: { n: 'Tick', rel: 28, tem: 60, t: 10, bio: 'G5, B-Block. Cannot stand still.' }, w50: { n: 'Jersey', rel: 52, tem: 55, t: 15, bio: 'G5, B-Block. From El Paso.' }, w51: { n: 'Whisper', rel: 70, tem: 20, t: 12, bio: 'G5, B-Block. You have to lean in.' },
+    w52: { n: 'Nickels', rel: 96, tem: 15, t: 25, bio: 'Buys and sells soups, a dollar each. Never haggles.' },
   };
   const GOODS = {
     ramen: { n: 'Soups', one: 'soup', many: 'soups', v: 1, step: 1 }, cash: { n: 'Cash', v: 2, step: 5 },
@@ -109,7 +110,7 @@
     });
     G.updates.push(function () {
       const s = S(); if (!s || !s.men) return; const p = G.player;
-      G.walkers.forEach(function (w) { w.tag.visible = !!(s.men[w.lk] && s.men[w.lk].met) && Math.hypot(w.x - p.x, w.z - p.z) < 6; });
+      G.walkers.forEach(function (w) { if (w.lk === 'w52') { w.tag.visible = !p.y && G.roomAt(p.x, p.z) === G.roomAt(w.x, w.z) && Math.hypot(w.x - p.x, w.z - p.z) < 13; return; } w.tag.visible = !!(s.men[w.lk] && s.men[w.lk].met) && Math.hypot(w.x - p.x, w.z - p.z) < 6; });
     });
 
     // --------------------------------------------------------------- goods
@@ -283,7 +284,7 @@
     // ----------------------------------------------------- talking to a man
     // extra lines for anyone's conversation menu; open() runs whichever was picked
     L.opts = function (k) {
-      if (closed() || !PEOPLE[k] || PEOPLE[k].kind === 'staff') return [];
+      if (!PEOPLE[k] || PEOPLE[k].kind === 'staff') return []; if (closed()) return A.tier.opts(k); // an errand can still be handed in
       const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k).concat(A.store.opts(k), A.blood.opts(k), A.snitch.opts(k), A.prey.opts(k), A.tier.opts(k), A.heart.opts(k), A.eyes.opts(k));
       if (o) a.push({ id: 'L_col', t: S().day >= o.due ? `"You owe me ${owed(o)}."` : `Ask about the ${owed(o)} he owes (due ${day(o.due)})` });
       if (i) a.push({ id: 'L_pay', t: canPay(i) ? `Pay back the ${owed(i)}` : `You owe him ${owed(i)} (due ${S().day > i.due ? 'already' : day(i.due)})` });

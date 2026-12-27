@@ -50,6 +50,8 @@ catwalks at the back join the two sides.
 - **Vaughn** — a predator who singles out new arrivals. Refuse, fight, pay for protection, report him or give in. An
   assault is never shown, it has lasting effects, and there is help: officers, the nurse, friends, a counselor. The whole
   storyline can be switched off on the title screen. Later new men arrive, to protect, ignore or squeeze for rent.
+- **Nickels** — a man with a folding table in your house who trades soups and cash, one for one, both ways.
+- **Job lessons** — every job (cook, dishes, laundry, library, the fields) can be practised first with the clock stopped.
 - **Prey or predator** — the block sizes up you and every other man, and it changes with fights, shakedowns and who you
   protect. Predators lean on prey, prey hide from predators, and you can step in, look away or take a share.
 - **Time alone** — with someone who trusts you, in your cell or his, with a lookout or without one. Officers you are
@@ -129,6 +131,8 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `js/games.js` — dominoes, spades and the chess engine
 - `js/tier.js` — the men in the upstairs cells and what they do
 - `js/cheats.js` — cheat pages for relationships and reputation
+- `css/steel.css` — the look: paperwork on painted steel
+- `js/trade.js` — Nickels and his soup counter
 - `js/eyes.js` — who is seen as prey or predator, and what follows from it
 - `js/heart.js` — relationships, lookouts, pictures
 - `js/prey.js` — Vaughn, new arrivals, recovery, company
