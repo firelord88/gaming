@@ -410,7 +410,7 @@
     }
 
     // ------------------------------------------------------ the other men
-    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez', 'Paint', 'Vaughn', 'Dutch', 'Sims', 'Lonnie', 'Slim', 'Deuce', 'Coach', 'Professor', 'Gus', 'Mateo', 'Static'];
+    const NAMES = ['Pope', 'Little Ray', 'Hutch', 'Doc', 'Ocho', 'Preacher', 'Wendell', 'Smoke', 'Tex', 'Junebug', 'Big Sal', 'Mouse', 'Cricket', 'Officer Pruitt', 'Officer Reyes', 'Lefty', 'Rook', 'Bishop', 'Cowboy', 'Trey', 'Marcus', 'Pops', 'Ellis', 'Officer Hale', 'Officer Webb', 'Officer Cruz', 'Officer Vance', 'Officer Boyd', 'Officer Tran', 'Officer Dunn', 'Sergeant Mackey', 'Officer Lopez', 'Paint', 'Vaughn', 'Dutch', 'Sims', 'Lonnie', 'Slim', 'Deuce', 'Coach', 'Professor', 'Gus', 'Mateo', 'Static', 'Reaper', 'Cheese', 'Bam', 'Solo', 'Old School', 'Tick', 'Jersey', 'Whisper'];
     G.walkers.forEach(function (w, i) { w.name = NAMES[i]; w.guard = i === 13 || i === 14 || !!w.route; w.tough = (i * 7 % 10) / 10; });
     const TALK = [
       `Chow's edible today. Write that down.`, `They say the ice machine's getting fixed. They said that in March.`, `Never play cards with Dee on a Thursday. He's always short on a Thursday.`,
@@ -440,12 +440,12 @@
     A.talkWalker = async function (w) {
       Lg.meet(w.lk);
       if (w.guard) { if (!S().done['c_' + w.name]) { S().done['c_' + w.name] = true; Lg.trust(w.lk, S().stats.heat < 30 ? 2 : -1, true); } await say(w.name, pick([`Keep moving.`, `Shirt tucked in, Reed.`, `You got somewhere to be? Then be there.`])); await A.crews.officer(w.name); return; }
-      await say(w.name, A.snitch.greet() || A.blood.greet() || pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
+      await say(w.name, A.snitch.greet() || A.blood.greet() || (w.behind ? pick([`Come closer to the bars. I've been talking to a wall since Tuesday.`, `What day is it? No, really.`, `They let you walk around? Must be nice.`, `Tell me what the sky's doing.`]) : null) || pick([`Reed, right?`, `What's up.`, `You need something?`, `Talk to me.`]));
       const c = await choose([
         { id: 'chat', t: 'Pass some time' },
       ].concat(Lg.opts(w.lk), [
         { id: 'trade', t: `"You trading?"` }, { id: 'card', t: 'Bet him on a high card' },
-        { id: 'ink', t: 'Talk about tattoos', if: w.name === 'Paint' || w.name === 'Lefty' }, { id: 'chess', t: 'Play him at chess', if: w.name === 'Rook' }, { id: 'work', t: `"Need anything done?" (earn soups)`, if: !S().favor }, { id: 'fight', t: 'Step to him' }, { id: 'no', t: 'Move on' },
+        { id: 'ink', t: 'Talk about tattoos', if: w.name === 'Paint' || w.name === 'Lefty' }, { id: 'chess', t: 'Play him at chess', if: w.name === 'Rook' }, { id: 'work', t: `"Need anything done?" (earn soups)`, if: !S().favor }, { id: 'fight', t: 'Step to him', if: !w.behind }, { id: 'no', t: 'Move on' },
       ]));
       if (await Lg.open(w.lk, c)) return;
       if (c !== 'fight' && c !== 'no' && A.snitch.shut(w.lk)) { await narr(`He looks right through you until you go away.`); return; }

@@ -804,7 +804,9 @@
     ['Main hallway', 0, [[-66, -10.6], [66, -10.6], [66, -9.6], [-66, -9.6]]], ['Dorm', 0, [[32, -14], [29.6, -16], [29.6, -40.5], [34.4, -40.5], [34.4, -16]]], ['Seg', 0, [[54, -14], [54, -40.5]]], ['Yard fence', 0, [[-26.5, -5.4], [26.5, -5.4], [26.5, 28.6], [-26.5, 28.6]]],
   ];
   // men who spend the day in their cells upstairs: x, height, z, facing, body, pose
-  const CELLMEN = [[-16.95, 3.45, -34.4, 1.57, 'w7', 'sit'], [16.95, 3.45, -34.65, -1.57, 'w2', 'sit'], [15.1, 3.45, -34.65, 1.57, 'w0', 'sit'], [-15.2, 3.45, -20.6, 0, 'w6', 'floorwork'], [16.95, 3.45, -22.6, -1.57, 'w3', 'sit'], [-16.95, 6.65, -26.75, -1.57, 'w4', 'stand'], [16.9, 6.65, -26.1, 1.57, 'w5', 'sit'], [-16.95, 6.65, -16.6, 1.57, 'w1', 'sit']];
+  const CELLMEN = [[-16.95, 3.45, -34.4, 1.57, 'w7', 'sit'], [16.95, 3.45, -34.65, -1.57, 'w2', 'sit'], [15.1, 3.45, -34.65, 1.57, 'w0', 'sit'], [-15.2, 3.45, -20.6, 0, 'w6', 'floorwork'], [16.95, 3.45, -22.6, -1.57, 'w3', 'sit'], [-16.95, 6.65, -26.75, -1.57, 'w4', 'stand'], [16.9, 6.65, -26.1, 1.57, 'w5', 'sit'], [-16.95, 6.65, -16.6, 1.57, 'w1', 'sit'],
+    // B-Block, behind doors that stay shut (the last value). Some stand at the bars, where you can talk to them
+    [-51.55, 3.45, -32.3, 1.57, 'w6', 'stand', 1], [-54.95, 3.45, -22.6, 1.57, 'w4', 'sit', 1], [-22.9, 3.45, -26.4, 0, 'w0', 'floorwork', 1], [-24.45, 3.45, -14.4, -1.57, 'w7', 'stand', 1], [-54.9, 6.65, -26.1, -1.57, 'w3', 'sit', 1], [-24.45, 6.65, -32.3, -1.57, 'w5', 'stand', 1], [-51.55, 6.65, -20.3, 1.57, 'w2', 'stand', 1], [-21.05, 6.65, -16.6, -1.57, 'w1', 'sit', 1]];
   const CAP = { cap: 1, badge: 1 }, COPB = { 13: ['alvarez', { tone: 1.18, hair: 'blond', height: 0.97 }], 14: ['briggs', { tone: 0.8 }], 23: ['clerk', { tone: 1.1, x: CAP }], 24: ['g0', null], 25: ['alvarez', { tone: 0.92, hair: 'black' }], 26: ['alvarez', { tone: 1.28, hair: 'red', height: 1.03 }], 27: ['briggs', { tone: 1.05, height: 0.97 }], 28: ['g0', { tone: 0.72 }], 29: ['clerk', { tone: 0.85, height: 1.03, weight: 1.06, x: CAP }], 30: ['briggs', { tone: 0.95, height: 1.04 }], 31: ['alvarez', { tone: 0.72, hair: 'black', height: 1.02 }] };
   const walkers = []; G.walkers = walkers; G.ROUNDS = ROUNDS;
   function buildWalkers() {
@@ -812,14 +814,14 @@
       const last = i === 23 + ROUNDS.length, plus = i - 24 - ROUNDS.length, fem = [13, 23, 25, 26, 29, 31].indexOf(i) >= 0, cell = i - 27 - ROUNDS.length, cop = !last && plus < 0 && (i === 13 || i === 14 || i > 22), zone = i < 6 || plus >= 0 ? 'day' : i < 15 ? 'yard' : i < 20 ? 'bb' : 'dorm', c = makeChar(fem || cop ? COPB[i][0] : cell >= 0 ? CELLMEN[cell][4] : plus >= 0 ? ['w4', 'w5', 'w1'][plus] : 'w' + (i * (i > 14 ? 3 : 1)) % 8, plus === 0 ? 1.06 : i % 3 === 1 && i > 7 ? 0.975 : 1, fem || cop ? COPB[i][1] : null), z = ZONES[zone];
       c.zone = zone; c.x = z[0] + Math.random() * (z[1] - z[0]); c.z = z[2] + Math.random() * (z[3] - z[2]); c.style = i % 5 === 1 ? 1 : i % 5 === 3 ? 2 : 0; c.y = 0;
       c.wait = Math.random() * 5; c.tx = c.x; c.tz = c.z; c.speed = 1.15 + Math.random() * 0.5; c.sp = 0; c.rot = 0; c.path = null; if (i > 14) c.on = true; c.fem = fem;
-      if (last) { c.zone = 'ink'; c.y = 3.45; c.x = -15.75; c.z = -34.25; c.rot = -Math.PI / 2 - 0.25; c.still = true; c.pose = 'sit'; } if (cell >= 0) { const q = CELLMEN[cell]; c.zone = 'cell'; c.x = q[0]; c.y = q[1]; c.z = q[2]; c.rot = q[3]; c.pose = q[5]; c.still = true; }
+      if (last) { c.zone = 'ink'; c.y = 3.45; c.x = -15.75; c.z = -34.25; c.rot = -Math.PI / 2 - 0.25; c.still = true; c.pose = 'sit'; } if (cell >= 0) { const q = CELLMEN[cell]; c.zone = 'cell'; c.x = q[0]; c.y = q[1]; c.z = q[2]; c.rot = q[3]; c.pose = q[5]; c.still = true; c.behind = !!q[6]; }
       if (cop && i > 22) { const r = ROUNDS[i - 23]; c.post = r[0]; c.y = r[1]; c.route = r[2]; c.leg = (Math.random() * r[2].length) | 0; c.x = r[2][c.leg][0]; c.z = r[2][c.leg][1]; c.speed = 1.25; c.zone = 'round'; }
       walkers.push(c);
     }
   }
   G.setCrowd = function (mode) { // 'normal' | 'none' | 'lockdown' | 'few'
     walkers.forEach(function (c, i) {
-      if (c.route) { c.on = true; return; } if (c.still) { c.on = mode === 'normal' || mode === 'few'; return; }
+      if (c.route) { c.on = true; return; } if (c.still) { c.on = true; return; } // they are in their cells whatever the day is
       const z = c.turf || ZONES[c.zone], far = i > 14;
       c.path = null; c.done = false; const show = mode === 'normal' || (mode === 'lockdown' && !far) || (mode === 'few' && i % 3 === 0); if (far) c.on = show; c.g.visible = show;
       if (mode === 'normal' || mode === 'few') { c.x = z[0] + Math.random() * (z[1] - z[0]); c.z = z[2] + Math.random() * (z[3] - z[2]); c.tx = c.x; c.tz = c.z; c.speed = 1.2 + Math.random() * 0.6; }

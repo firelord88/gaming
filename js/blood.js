@@ -16,7 +16,7 @@
 
     // ------------------------------------------------------------- the menus
     B.opts = function (k) {
-      const w = /^w/.test(k) ? G.walkers[+k.slice(1)] : null, a = []; if (!x.cur().free) return a; if (w && !w.guard && B.armed()) a.push({ id: 'B_hit', t: 'Use the shank on him' });
+      const w = /^w/.test(k) ? G.walkers[+k.slice(1)] : null, a = []; if (!x.cur().free) return a; if (w && !w.guard && !w.behind && B.armed()) a.push({ id: 'B_hit', t: 'Use the shank on him' });
       if ((w && !w.guard || k === 'cutter') && !st().job && (A.ledger.temper(k) >= 60 || isLead(k))) a.push({ id: 'B_hire', t: '"I need somebody handled." (pay or use your pull)' }); if (w && !w.guard && fallable()) a.push({ id: 'B_fall', t: '"I need you to take the blame for something."' }); return a;
     };
     B.open = async function (k, c) { if (c === 'B_hit') await B.act(k); if (c === 'B_hire') await hire(k); if (c === 'B_fall') await B.fall(k); };

@@ -834,7 +834,7 @@
       const c = await choose([{ id: 'pay', t: `Let him take three soups and leave.`, if: S.inv.ramen >= 3 }, { id: 'talk', t: `"Wrong house. Everybody on this tier just watched you walk in."` }, { id: 'fight', t: `Shut the locker on his hand. (fight)` }]);
       if (c === 'pay') { item('ramen', -3); await narr(`He'll be back. You both know it.`); adj('rep', -4); }
       if (c === 'talk') { if (S.stats.rep + S.skill.str + Math.random() * 40 > 45) { await narr(`He looks past you at the tier. He puts it back.`); adj('rep', 3); } else { await narr(`He laughs, takes a soup, and takes his time.`); item('ramen', -1); adj('rep', -2); } }
-      if (c === 'fight') { const w = pick(G.walkers.filter(function (q) { return !q.guard; })); await A.fight(A.foeWalker(w)); }
+      if (c === 'fight') { const w = pick(G.walkers.filter(function (q) { return !q.guard && !q.y && !q.frozen && !A.blood.dead(q.lk) && q.name !== 'Vaughn'; })); await A.fight(A.foeWalker(w)); }
     } },
     { if: function () { return S.skill.str >= 12; }, fn: async function () {
       await narr(`"Twenty push-ups. Loser buys a soup." Three men are already making room on the floor.`);
