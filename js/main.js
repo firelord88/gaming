@@ -182,7 +182,7 @@
     if (!lock) A.crews.today().forEach(function (t) { const li = document.createElement('li'); li.className = 'cur'; li.textContent = me(t); ul.prepend(li); });
     if (!lock && waypoint) G.setMarker(waypoint);
     else if (!lock && S.favor) { const q = A.favorPos(); G.setMarker({ x: q.x, z: q.z }); }
-    else if (!lock && cur().free) { const q = A.crews.marker(); if (q) G.setMarker(q); }
+    else if (!lock && cur().free) { const q = A.crews.marker() || A.tier.marker(); if (q) G.setMarker(q); }
     hud();
   }
 
@@ -1117,7 +1117,7 @@
     await fade(false);
     busy = false;
     if (resume) { objectives(); G.locked = false; toast('Save loaded', 'good'); return; }
-    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); if (S.stats.health > 0) await A.snitch.morning(); if (S.stats.health > 0) await A.prey.morning(); } objectives(); });
+    await run(async function () { if (moved && !d.free) { const m = moved; moved = null; await narr(m); } await d.start(); if (!endingShown && (!d.free || HOUSE())) await A.ledger.morning(); if (!endingShown && d.free) { if (await A.blood.morning()) return; if (S.stats.health > 0) await A.store.inspect(); if (S.stats.health > 0) await A.crews.morning(); if (S.stats.health > 0) await A.snitch.morning(); if (S.stats.health > 0) await A.prey.morning(); if (S.stats.health > 0) await A.tier.morning(); } objectives(); });
     if (endingShown) return;
     S.mid = true; save();
   }
@@ -1262,6 +1262,7 @@
       }
     }
     if (A.crews.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
+    if (A.tier.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
     if (A.custody.step(dt)) { $('prompt').hidden = true; nearest = null; return; } if (busy) return;
     if (A.tickMission(dt)) { $('prompt').hidden = true; nearest = null; return; }
     if (waypoint && Math.abs((waypoint.y || 0) - p.y) < 1.5 && Math.hypot(waypoint.x - p.x, waypoint.z - p.z) < 2) { waypoint = null; objectives(); }

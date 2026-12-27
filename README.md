@@ -52,6 +52,8 @@ catwalks at the back join the two sides.
   storyline can be switched off on the title screen. Later new men arrive, to protect, ignore or squeeze for rent.
 - **Company and favors** — relationships with willing men and with men and women officers, off screen, with risks.
   If you are broke you can trade that way instead of paying.
+- **Calls from the cells** — walk the upper tiers and men call out with errands: fetch, pass, watch, write, fight. A strong
+  name gets good money and manners; a weak one gets low offers, threats and sometimes no pay.
 - **Pull** — pay a hothead or a crew leader to hurt or kill a man (or hurt an officer), or use your name or rank instead of
   money. Get someone to take the blame for an investigation or a case, then keep his books filled or he may talk.
 - **Snitching** — tell an officer, or drop a kite at your desk. Trade what you know (or a lie) for lower heat, a dropped
