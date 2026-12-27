@@ -21,6 +21,8 @@
     C.eff = function () { const d = x.cur(); return d.free ? cust().lv : 'G3'; };
     C.home = function (lv) { const l = lv || C.eff(); return l === 'G1' ? HOME.D : l === 'SEG' ? HOME.S : l === 'G4' || l === 'G5' ? HOME.B : HOME.A; };
     C.locked = function () { const l = C.eff(); return l === 'G5' || l === 'SEG'; };
+    // can you walk there at your level?
+    C.can = function (q) { const l = C.eff(); if (l === 'G5' || l === 'SEG') return false; const r = G.roomAt(q.x, q.z); return l === 'G4' ? r === 'bb' : r !== 'bb' && r !== 'seg'; };
     const inBox = function (b) { return p.y < 1 && p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]; };
     C.inCell = function () { return inBox(C.home().box); };
     let count = null, roll = null, tipT = 0, seen = null, hid = 0, out = null;

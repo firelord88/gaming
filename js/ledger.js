@@ -284,7 +284,7 @@
     // extra lines for anyone's conversation menu; open() runs whichever was picked
     L.opts = function (k) {
       if (closed() || !PEOPLE[k] || PEOPLE[k].kind === 'staff') return [];
-      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k).concat(A.store.opts(k), A.blood.opts(k), A.snitch.opts(k), A.prey.opts(k), A.tier.opts(k));
+      const o = loan(k, 'out'), i = loan(k, 'in'), a = A.crews.opts(k).concat(A.store.opts(k), A.blood.opts(k), A.snitch.opts(k), A.prey.opts(k), A.tier.opts(k), A.heart.opts(k));
       if (o) a.push({ id: 'L_col', t: S().day >= o.due ? `"You owe me ${owed(o)}."` : `Ask about the ${owed(o)} he owes (due ${day(o.due)})` });
       if (i) a.push({ id: 'L_pay', t: canPay(i) ? `Pay back the ${owed(i)}` : `You owe him ${owed(i)} (due ${S().day > i.due ? 'already' : day(i.due)})` });
       if (!o) a.push({ id: 'L_lend', t: 'Offer him a loan' }); if (!i) a.push({ id: 'L_bor', t: 'Ask to borrow' });
@@ -295,7 +295,7 @@
       if (c === 'L_col') await collect(k); if (c === 'L_lend') await lend(k); if (c === 'L_bor') await borrow(k);
       if (c === 'L_pay') { const l = loan(k, 'in'); if (canPay(l)) await repay(l); else await say(name(k), `Then why are you talking to me about it?`); }
       if (c === 'L_word') await askRound(k);
-      if (c === 'R_wire') { await A.snitch.wire(k); return true; } if (/^T_/.test(c)) { await A.tier.act(k, c); return true; } if (/^P_/.test(c)) { await A.prey.open(k, c); return true; } if (/^B_/.test(c)) { await A.blood.open(k, c); return true; } if (/^G_/.test(c)) { await A.store.act(k, c); return true; } if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
+      if (c === 'R_wire') { await A.snitch.wire(k); return true; } if (/^H_/.test(c)) { await A.heart.act(k, c); return true; } if (/^T_/.test(c)) { await A.tier.act(k, c); return true; } if (/^P_/.test(c)) { await A.prey.open(k, c); return true; } if (/^B_/.test(c)) { await A.blood.open(k, c); return true; } if (/^G_/.test(c)) { await A.store.act(k, c); return true; } if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
     };
     L.nameOf = name; L.temper = function (k) { return PEOPLE[k] ? PEOPLE[k].tem : 0; }; L.rename = function (k, n) { PEOPLE[k].n = n; };
     async function askRound(k) {
