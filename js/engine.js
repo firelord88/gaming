@@ -11,7 +11,7 @@
   // ---------------------------------------------------------------- renderer
   const canvas = document.getElementById('scene');
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  let ratio = Math.min(window.devicePixelRatio || 1, isTouch ? 1.6 : 2);
+  let ratio = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 1.6);
   renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
@@ -36,7 +36,7 @@
   const sun = new T.DirectionalLight(0xfff4dd, 1.2), shadowR = isTouch ? 20 : 27;
   sun.castShadow = true; sun.shadow.mapSize.setScalar(isTouch ? 1024 : 2048);
   { const s = sun.shadow.camera; s.left = s.bottom = -shadowR; s.right = s.top = shadowR; s.near = 1; s.far = 130; }
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2.2;
+  sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2.2;
   scene.add(sun, sun.target);
   const sunDir = new T.Vector3(0.45, 1, 0.35).normalize();
 
@@ -149,6 +149,12 @@
     }
   }
   function bake() {
+    // big pieces are cut into blocks of floor, so what is behind you is not sent to the graphics card
+    Object.keys(parts).forEach(function (k) {
+      const b = parts[k], n = b.p.length / 9; if (n < 4000 || b.mat === 'roof') return; const ox = /^bb/.test(k) ? -38 : 0, big = /^(blk|bb)/.test(k) ? 1 : 2, cut = {};
+      for (let i = 0; i < n; i++) { const a = i * 9, x = (b.p[a] + b.p[a + 3] + b.p[a + 6]) / 3, z = (b.p[a + 2] + b.p[a + 5] + b.p[a + 8]) / 3, q = k + '|#' + Math.floor((x - ox) / (18 * big)) + ',' + Math.floor((z + 27) / (15 * big)), c = cut[q] || (cut[q] = { p: [], n: [], u: [], c: [], mat: b.mat, ns: b.ns }); for (let j = 0; j < 9; j++) { c.p.push(b.p[a + j]); c.n.push(b.n[a + j]); c.c.push(b.c[a + j]); } for (let j = 0; j < 6; j++) c.u.push(b.u[i * 6 + j]); }
+      delete parts[k]; Object.assign(parts, cut);
+    });
     Object.keys(parts).forEach(function (k) {
       const b = parts[k], g = new T.BufferGeometry(), f = function (a) { return new T.BufferAttribute(new Float32Array(a), 3); };
       g.setAttribute('position', f(b.p)); g.setAttribute('normal', f(b.n)); g.setAttribute('color', f(b.c)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(b.u), 2));
@@ -192,18 +198,21 @@
   function prop(id, x, y, z, ry, s, only) { // scanned props
     (prop1[id] = prop1[id] || []).push([x + OX, y + OY, z, ry || 0, s || 1, only]);
   }
+  // which room, and which part of it, a small thing belongs to. Anything high up on the hallway side is on an outside wall
+  function patch(x, y, z) { const r = roomOf(x, z), k = r === 'hall' && y > 4.35 ? 'out' : r; return k + '|' + (k === 'blk' || k === 'bb' || k === 'out' || k === 'hall' ? Math.floor((x - (k === 'bb' ? -38 : 0)) / 18) + ',' + Math.floor((z + 27) / 15) : 0); }
   function bakeProps() {
     const dec = function (b, C) { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new C(a.buffer); };
-    Object.keys(prop1).forEach(function (id) {
+    const split = {}; Object.keys(prop1).forEach(function (id) { prop1[id].forEach(function (l) { const k = id + '|' + patch(l[0], l[1], l[2]); (split[k] = split[k] || []).push(l); }); });
+    Object.keys(split).forEach(function (sk) { const id = sk.split('|')[0], all = split[sk];
       WD.props[id].forEach(function (p, pi) {
-        const list = prop1[id].filter(function (l) { return l[5] == null || l[5] === pi; }); if (!list.length || (!p.d && /lamp/.test(id))) return;
-        const q = dec(p.p, Uint16Array), pos = new Float32Array(q.length); for (let i = 0; i < q.length; i++) pos[i] = p.lo[i % 3] + q[i] / 65535 * p.s;
-        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(dec(p.n, Int8Array), 3, true)); g.setAttribute('uv', new T.BufferAttribute(dec(p.u, Float32Array), 2)); g.setIndex(new T.BufferAttribute(dec(p.i, Uint16Array), 1));
+        const list = all.filter(function (l) { return l[5] == null || l[5] === pi; }); if (!list.length || (!p.d && /lamp/.test(id))) return;
+        let g = p.g3; if (!g) { const q = dec(p.p, Uint16Array), pos = new Float32Array(q.length); for (let i = 0; i < q.length; i++) pos[i] = p.lo[i % 3] + q[i] / 65535 * p.s;
+        g = p.g3 = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(dec(p.n, Int8Array), 3, true)); g.setAttribute('uv', new T.BufferAttribute(dec(p.u, Float32Array), 2)); g.setIndex(new T.BufferAttribute(dec(p.i, Uint16Array), 1)); }
         const o = { roughness: 0.7 }; if (p.d) o.map = tex(p.d, true); else o.color = 0x222426; if (p.nm) o.normalMap = tex(p.nm, false); if (p.arm) { o.roughnessMap = o.metalnessMap = tex(p.arm, false); o.roughness = 1; o.metalness = 0.9; }
         const m = new T.InstancedMesh(g, propM[p.d] || (propM[p.d] = new T.MeshStandardMaterial(o)), list.length);
         const ox = id === 'metal_trash_can' ? (pi ? 0.567 : -0.44) : 0;
         list.forEach(function (l, i) { tmpO.position.set(l[0] + Math.cos(l[3]) * ox * l[4], l[1], l[2] - Math.sin(l[3]) * ox * l[4]); tmpO.rotation.set(0, l[3], 0); tmpO.scale.setScalar(l[4]); tmpO.updateMatrix(); m.setMatrixAt(i, tmpO.matrix); });
-        m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); world.add(m);
+        m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); m.userData.room = sk.split('|')[1]; m.userData.at = m.boundingSphere.center.clone(); m.userData.r = m.boundingSphere.radius; if (g.boundingSphere.radius < 0.3) m.castShadow = false; world.add(m);
       });
     });
   }
@@ -309,6 +318,8 @@
   function rng(a) { return function () { a = (a * 16807) % 2147483647; return a / 2147483647; }; }
 
   // ------------------------------------------------------------------- world
+  // everything goes to the graphics card once, behind the loading screen, so nothing hitches or pops in the first time you see it
+  function warm() { const hid = []; scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { ['map', 'normalMap', 'roughnessMap', 'metalnessMap'].forEach(function (k) { if (m[k] && m[k].image) renderer.initTexture(m[k]); }); }); if (!o.visible && !o.isSprite) { o.visible = true; hid.push(o); } }); try { renderer.compile(scene, camera); } catch (e) { console.warn('warm', e); } hid.forEach(function (o) { o.visible = false; }); }
   function buildWorld() {
     S_.roofs = []; const rnd = rng(90210);
     region = 'out'; plane(400, 400, 0, 0, 0, 'gravel', 0xd8cfbd);
@@ -627,8 +638,10 @@
   }
   function shell(s) { // the two side buildings share a plan
     const X = function (x) { return s * x; };
+    region += 'x'; // the walls are seen from the hallway and the yard as well
     wall(0.5, 4.5, 8.2, X(28.25), 0, -4.1); wall(0.5, 4.5, 9.2, X(28.25), 0, 7.6); wall(0.5, 1.5, 3, X(28.25), 3, 1.5);
     wall(0.75, 4.5, 0.5, X(28.38), 0, -8.25); wall(16.25, 4.5, 0.5, X(40.13), 0, -8.25); wall(3.25, 1.5, 0.5, X(30.38), 3, -8.25); wall(20.5, 4.5, 0.5, X(38), 0, 12.25); wall(0.5, 4.5, 21, X(48.25), 0, 2); wall(21, 0.3, 21, X(38), 4.5, 2, 'roof', 0xc9c6be);
+    region = region.slice(0, -1);
     const c = s < 0 ? 0xe9dcc4 : 0xffffff;
     wainscot(16, 0, X(40), -7.985, 0, c); wainscot(20, 0, X(38), 11.985, 2, c); wainscot(0, 20, X(47.985), 2, s > 0 ? 3 : 1, c); wainscot(0, 8, X(28.515), -4, s > 0 ? 1 : 3, c); wainscot(0, 9, X(28.515), 7.5, s > 0 ? 1 : 3, c);
     [-5, -1.5, 5.5, 9].forEach(function (z) { windowSlit(X(47.99), 3.1, z, 1.7, 0.8, s > 0 ? 3 : 1); windowSlit(X(27.99), 3.3, z === -1.5 ? -2.2 : z, 1.5, 0.6, s > 0 ? 3 : 1); });
@@ -652,7 +665,7 @@
     S_.grass = [g, new T.MeshStandardMaterial({ map: canvasTex(k[0]), alphaTest: 0.3, roughness: 1 }), spots];
   }
   function instances() {
-    const inst = function (g, m, n, f, cast) { const q = new T.InstancedMesh(g, m, n); for (let i = 0; i < n; i++) { tmpO.rotation.set(0, 0, 0); tmpO.scale.set(1, 1, 1); f(i, tmpO); tmpO.updateMatrix(); q.setMatrixAt(i, tmpO.matrix); } q.castShadow = !!cast; q.receiveShadow = true; q.computeBoundingSphere(); world.add(q); return q; };
+    const inst = function (g, m, n, f, cast) { const by = {}; for (let i = 0; i < n; i++) { tmpO.rotation.set(0, 0, 0); tmpO.scale.set(1, 1, 1); f(i, tmpO); tmpO.updateMatrix(); const k = patch(tmpO.position.x, tmpO.position.y, tmpO.position.z); (by[k] = by[k] || []).push(tmpO.matrix.clone()); } Object.keys(by).forEach(function (k) { const l = by[k], q = new T.InstancedMesh(g, m, l.length); l.forEach(function (x, i) { q.setMatrixAt(i, x); }); q.castShadow = !!cast; q.receiveShadow = true; q.userData.room = k.split('|')[0]; q.computeBoundingSphere(); world.add(q); }); };
     const barM = new T.MeshStandardMaterial({ color: COL.bar, roughness: 0.45, metalness: 0.3 }); S_.barM = barM;
     const bg = new T.CylinderGeometry(0.0165, 0.0165, 1, 8, 1, true);
     inst(bg, barM, barList.length, function (i, o) { const b = barList[i]; o.position.set(b[0], b[1] + b[3] / 2, b[2]); o.scale.set(1, b[3], 1); }, true);
@@ -664,9 +677,9 @@
     inst(cg, new T.MeshStandardMaterial({ color: 0xb9c1c5, roughness: 0.3, metalness: 0.85, side: T.DoubleSide }), coilList.length, function (i, o) { const b = coilList[i]; o.position.set(b[0], b[1], b[2]); o.rotation.set(0, b[3] + (i % 2 ? 0.32 : -0.32), 0); });
     inst(S_.grass[0], S_.grass[1], S_.grass[2].length, function (i, o) { const b = S_.grass[2][i]; o.position.set(b[0], 0.01, b[1]); o.rotation.y = b[3]; o.scale.setScalar(b[2]); });
     inst(S_.grass[0], new T.MeshStandardMaterial({ map: S_.grass[1].map, alphaTest: 0.3, roughness: 1, color: 0xb9dc80 }), S_.crop.length, function (i, o) { const b = S_.crop[i]; o.position.set(b[0], 0.12, b[1]); o.rotation.y = b[3]; o.scale.setScalar(b[2]); });
-    const fm = new T.MeshStandardMaterial({ map: chainTex(), transparent: true, alphaTest: 0.08, side: T.DoubleSide, roughness: 0.5, metalness: 0.4, depthWrite: false }); fences.forEach(function (g) { const m = new T.Mesh(g, fm); m.receiveShadow = true; world.add(m); });
+    const fm = new T.MeshStandardMaterial({ map: chainTex(), transparent: true, alphaTest: 0.08, side: T.DoubleSide, roughness: 0.5, metalness: 0.4, depthWrite: false }); fences.forEach(function (g) { const m = new T.Mesh(g, fm); m.receiveShadow = true; m.userData.room = 'out'; world.add(m); });
     // windows glow with the colour of the sky outside
-    S_.winM = new T.MeshBasicMaterial({ color: 0xcfe0ee, toneMapped: false }); world.add(new T.Mesh(mergeGeo(S_.win), S_.winM));
+    S_.winM = new T.MeshBasicMaterial({ color: 0xcfe0ee, toneMapped: false }); { const m = new T.Mesh(mergeGeo(S_.win), S_.winM); m.userData.room = '*'; world.add(m); }
     // light halos
     const k = mk2d(128, 128), x = k[1], gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,244,214,1)'); gr.addColorStop(0.12, 'rgba(255,232,180,.45)'); gr.addColorStop(0.4, 'rgba(255,215,150,.12)'); gr.addColorStop(1, 'rgba(255,205,130,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     const ht = canvasTex(k[0]); S_.halo = [0, 1].map(function (q) { return new T.SpriteMaterial({ map: ht, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: q ? 0.5 : 0, toneMapped: false }); });
@@ -688,7 +701,7 @@
     doorSpecs.forEach(function (d) { const S1 = d[0] === 'S', m = new T.Mesh(S1 ? solidG : barsG, S1 ? steel : S_.barM), w = S1 ? 0.56 : 0.78, c = { minX: d[1] - 0.1, maxX: d[1] + 0.1, minY: 0, maxY: 2.4, minZ: d[2] - w, maxZ: d[2] + w }; m.position.set(d[1], 0, d[2]); m.castShadow = m.receiveShadow = true; world.add(m); colliders.push(c); doors[d[0]].push({ m: m, c: c, x: d[1], z: d[2], w: w, open: d[0] === 'A', at: d[0] === 'A' ? 1 : 0 }); });
     Object.keys(doors).forEach(function (k) { doors[k].forEach(placeDoor); });
   };
-  function placeDoor(d) { d.m.position.z = d.z + d.at * d.w * 1.94; const shut = d.at < 0.6; d.c.minX = shut ? d.x - 0.1 : 1e4; d.c.maxX = shut ? d.x + 0.1 : 1e4; }
+  function placeDoor(d) { d.m.position.z = d.z + d.at * d.w * 1.94; d.m.updateMatrixWorld(true); const shut = d.at < 0.6; d.c.minX = shut ? d.x - 0.1 : 1e4; d.c.maxX = shut ? d.x + 0.1 : 1e4; }
   function stepDoors(dt) { for (const k in doors) for (let i = 0; i < doors[k].length; i++) { const d = doors[k][i], t = d.open ? 1 : 0; if (d.at === t) continue; d.at = d.at < t ? Math.min(t, d.at + dt * 0.9) : Math.max(t, d.at - dt * 0.9); placeDoor(d); } }
   G.doors = doors; G.setDoor = function (k, i, open, now) { const l = i == null ? doors[k] : [doors[k][i]]; l.forEach(function (d) { d.open = !!open; if (now) { d.at = open ? 1 : 0; placeDoor(d); } }); };
   G.cellDoor = function (on) { G.setDoor('A', 2, !on, true); };
@@ -727,9 +740,40 @@
   G.ROOMS = ROOMS;
   function roomOf(x, z) { if (z < -8.3 || z > -12.1) for (const k in ROOMS) { const r = ROOMS[k]; if (k !== 'hall' && x > r[0] && x < r[1] && z > r[2] && z < r[3]) return k; } return z < (Math.abs(x) < 28 ? -7 : -8.3) && z > -12.2 && Math.abs(x) < 72 ? 'hall' : 'out'; }
   G.roomAt = roomOf; const away = function (r, x, z) { return Math.hypot(Math.max(r[0] - x, 0, x - r[1]), Math.max(r[2] - z, 0, z - r[3])); };
-  let visN = 0; function cull() { // rooms you cannot see into are not drawn
-    if (visN++ % 12) return; const show = {}; for (const k in ROOMS) show[k] = away(ROOMS[k], player.x, player.z) < ROOMS[k][6];
-    world.children.forEach(function (m) { if (!m.name) return; const k = m.name.split('|')[0].replace(/^(blk|bb)u$/, '$1'); if (k in show) m.visible = show[k]; });
+  // ------------------------------------------------- what gets drawn
+  // The open doorways between rooms: the two sides, then x0, x1, y1, z for a door facing north or south, or x, z0, z1, y1.
+  // Every frame, a room is drawn if it can be seen from the camera through a chain of these, and not otherwise.
+  const DOORS = [['blk', 'hall', -2, 2, 3, -12.25], ['bb', 'hall', -40, -36, 3, -12.25], ['dorm', 'hall', 30, 34, 2.9, -12.25], ['seg', 'hall', 52.7, 55.3, 2.9, -12.25], ['chow', 'hall', 28.75, 32, 3, -8.25], ['lib', 'hall', -32, -28.75, 3, -8.25], ['lau', 'hall', 54.3, 57.7, 2.9, -8.25], ['inf', 'hall', -57.7, -54.3, 2.9, -8.25], ['hall', 'out', -2, 2, 3, -6.75], ['chow', 'out', null, 28.25, 0, 3, 3], ['lib', 'out', null, -28.25, 0, 3, 3]].map(function (d) {
+    const c = d[2] === null ? [[d[3], 0, d[4]], [d[3], 0, d[5]], [d[3], d[6], d[4]], [d[3], d[6], d[5]]] : [[d[2], 0, d[5]], [d[3], 0, d[5]], [d[2], d[4], d[5]], [d[3], d[4], d[5]]]; return { a: d[0], b: d[1], c: c.map(function (q) { return new T.Vector4(q[0], q[1], q[2], 1); }) };
+  }), pv = new T.Matrix4(), v4 = new T.Vector4(), seenR = {}; G.seen = seenR;
+  function through(room, x0, y0, x1, y1, from, depth) {
+    seenR[room] = true; if (depth > 4) return;
+    DOORS.forEach(function (d) {
+      const to = d.a === room ? d.b : d.b === room ? d.a : null; if (!to || to === from) return; let a = 9, b = 9, e = -9, f = -9, back = 0, near = false;
+      d.c.forEach(function (q) { v4.copy(q).applyMatrix4(pv); if (v4.w < 0.1) { back++; return; } const x = v4.x / v4.w, y = v4.y / v4.w; a = Math.min(a, x); b = Math.min(b, y); e = Math.max(e, x); f = Math.max(f, y); });
+      if (back === 4) { const m = (d.c[0].x + d.c[3].x) / 2, n = (d.c[0].z + d.c[3].z) / 2; if (Math.hypot(m - camera.position.x, n - camera.position.z) > 3) return; near = true; }
+      if (back || near) { a = b = -1; e = f = 1; } a = Math.max(a - 0.03, x0); b = Math.max(b - 0.03, y0); e = Math.min(e + 0.03, x1); f = Math.min(f + 0.03, y1); if (a >= e || b >= f) return; through(to, a, b, e, f, room, depth + 1);
+    });
+  }
+  const NEAR3 = [[0, 0], [0, 0.7], [0, -0.7]];
+  function tagRooms() { // once, after everything is built: which room each piece belongs to
+    const c = new V3(); world.children.forEach(function (m) {
+      const u = m.userData; if (u.room) return; if (/\|/.test(m.name)) { const k = m.name.split('|')[0].replace(/^(blk|bb)u$/, '$1'); u.shell = /x$/.test(k) && k !== 'x'; u.room = u.shell ? k.slice(0, -1) : k === 'yard' ? 'out' : k; if (/^out\|gravel/.test(m.name)) u.room = '*'; return; } // the ground runs under every doorway
+      if (m.isSprite) { c.copy(m.position); u.r = m.scale.x * 0.35; } else { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); m.updateMatrix(); c.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrix); u.r = m.geometry.boundingSphere.radius; } u.at = c.clone(); u.room = patch(c.x, c.y, c.z).split('|')[0];
+    });
+  }
+  function cull() {
+    camera.updateMatrixWorld(); pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse.copy(camera.matrixWorld).invert()); for (const k in seenR) seenR[k] = false;
+    const a = roomOf(camera.position.x, camera.position.z), b = roomOf(player.x, player.z); through(a, -1, -1, 1, 1, null, 0); if (b !== a) through(b, -1, -1, 1, 1, null, 0);
+    const outer = seenR.out || seenR.hall; world.children.forEach(function (m) { const u = m.userData; m.visible = (u.room === '*' || seenR[u.room] || !!u.shell && !!outer) && (!u.at || u.at.distanceToSquared(camera.position) * 0.000036 < u.r * u.r); }); // and nothing smaller than a few dots dome.visible = !!seenR.out;
+    // people: whoever is in a room you can see, with less detail the further away they are
+    const px = camera.position.x, pz = camera.position.z, body = function (c) {
+      const me = c === player.c, d = Math.hypot(c.g.position.x - px, c.g.position.z - pz), on = me || !!c.fight || c.g.visible && d < 75 && NEAR3.some(function (o) { return seenR[roomOf(c.g.position.x + o[0], c.g.position.z + o[1])]; });
+      c.root.visible = on; c.g.matrixWorldAutoUpdate = on; if (!on) { c.blob.visible = false; return; } if (c.pose !== 'pull') c.blob.visible = true;
+      const s = level > 2 ? 0.7 : 1, l = c.lod || 0, q = me || c.fight ? 0 : d < (l > 0 ? 7 : 8.5) * s ? 0 : d < (l > 1 ? 17 : 19) * s ? 1 : 2; people.detail(c, q); const near = d < 13, cast = me || d < (level > 2 ? 12 : 20);
+      if (c.nr !== near) { c.nr = near; c.small.forEach(function (m) { m.visible = near; }); } if (c.cs !== cast) { c.cs = cast; c.meshes.forEach(function (m) { m.castShadow = cast; }); }
+    };
+    if (player.c) body(player.c); for (let i = 0; i < walkers.length; i++) body(walkers[i]); for (const k in npcs) body(npcs[k]);
   }
   function stepLight(dt) {
     const r = roomOf(player.x, player.z);
@@ -756,6 +800,7 @@
   }
   function animChar(c, dt, moving) {
     // people far off or behind the camera are animated less often
+    if (!c.root.visible && !c.fight && c !== player.c) { c.lag = 0; c.px = null; return; } // nobody can see him
     c.lag += dt; const dx = c.x - camera.position.x, dz = c.z - camera.position.z, d = Math.hypot(dx, dz), behind = dx * fwd.x + dz * fwd.z < -1;
     const far = level >= 4 ? 15 : 28, every = c === player.c || c.fight ? 1 : behind && d > 3 ? 6 : d > far * 1.7 ? 3 : d > far ? 2 : 1;
     if ((frameNo + c.turn) % every) return;
@@ -848,7 +893,7 @@
   function glide(c, dt) { const e = 1 - Math.exp(-dt * 18); if (c.gx == null || Math.abs(c.x - c.gx) + Math.abs(c.z - c.gz) > 1) { c.gx = c.x; c.gz = c.z; } else { c.gx += (c.x - c.gx) * e; c.gz += (c.z - c.gz) * e; } c.g.position.set(c.gx, c.y, c.gz); c.g.rotation.y = c.rot; }
   function coast(c, dt) { c.sp *= Math.exp(-dt * 6); if (c.sp < 0.05) { c.sp = 0; return false; } c.x += Math.sin(c.rot) * c.sp * dt; c.z += Math.cos(c.rot) * c.sp * dt; if (!c.y) resolve(c, 0.3); return true; }
   function stepWalker(c, dt) {
-    if (c.on != null) c.g.visible = c.on && Math.hypot(c.x - player.x, c.z - player.z) < (c.still ? (Math.abs(c.y - player.y) < 1 ? 24 : 15) : c.y ? 26 : 34);
+    if (c.on != null) c.g.visible = c.on && Math.hypot(c.x - player.x, c.z - player.z) < 46;
     if (!c.g.visible && !c.route) return;
     if (c.frozen || c.still) { turnTo(c, dt); c.gx = c.x; c.gz = c.z; c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.rot; animChar(c, dt, false); return; }
     let moving = false;
@@ -1065,12 +1110,12 @@
   G.updates = [];
   let last = 0, stepAcc = 0, alarmed = false;
   // keep the frame rate playable: lower the internal resolution, then the shadow detail, on slow devices
-  let slow = 0, seen = 0, level = 0; G.quality = 'auto';
-  function adapt(ms) {
-    if (G.quality !== 'auto' || document.hidden || ms > 400) return; if (++seen < 40) return;
-    slow = slow * 0.96 + ms * 0.04; if (slow < 31 || seen < 100) return; seen = 0; slow = 16; level++;
+  let slow = 0, seen = 0, level = 0, was = 0, vain = 0; G.quality = 'auto'; G.level = function () { return level; };
+  function adapt(ms) { // below about 48 frames a second, give something up; if twice running that did not help, the graphics are not the problem
+    if (G.quality !== 'auto' || document.hidden || ms > 400 || level >= 6) return; if (++seen < 40) return;
+    slow = slow ? slow * 0.96 + ms * 0.04 : ms; if (seen < 130) return; if (was && seen === 130) { vain = slow > was * 0.94 ? vain + 1 : 0; was = 0; } if (slow < 21 || vain >= 2 && slow < 36) return; was = slow; seen = 0; slow = 0; level++;
     if (level <= 3) { ratio = Math.max(0.6, ratio * 0.78); renderer.setPixelRatio(ratio); resize(); }
-    else if (level === 4) { sun.shadow.mapSize.setScalar(1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.type = T.PCFShadowMap; scene.traverse(function (o) { if (o.material) o.material.needsUpdate = true; }); }
+    else if (level === 4) { sun.shadow.mapSize.setScalar(1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.needsUpdate = true; renderer.shadowMap.type = T.PCFShadowMap; scene.traverse(function (o) { if (o.material) o.material.needsUpdate = true; }); }
     else if (level === 5) walkers.concat(Object.keys(npcs).map(function (i) { return npcs[i]; })).forEach(function (c) { c.meshes.forEach(function (m) { m.castShadow = false; }); });
   }
   const tgt = new T.Vector3();
@@ -1127,7 +1172,7 @@
       } else turnTo(c, dt);
       c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.rot;
       animChar(c, dt, mv, 8);
-      c.tag.visible = c.known && Math.hypot(player.x - c.x, player.z - c.z) < 9;
+      c.tag.visible = c.known && c.root.visible && Math.hypot(player.x - c.x, player.z - c.z) < 9;
     }
     for (let i = 0; i < walkers.length; i++) stepWalker(walkers[i], dt);
 
@@ -1156,6 +1201,7 @@
 
     if (beacon.visible) { ring.scale.setScalar(1 + 0.15 * Math.sin(now / 250)); beam.material.opacity = 0.13 + 0.05 * Math.sin(now / 400); }
     for (let i = 0; i < G.updates.length; i++) G.updates[i](dt, now);
+    if (frameNo % (level > 3 ? 3 : 2) === 0) sun.shadow.needsUpdate = true; // shadows are redrawn every other frame
     renderer.render(scene, camera);
   }
 
@@ -1170,11 +1216,11 @@
   G.boot = function () {
     G.people = people = window.LSPeople(T, { aniso: isTouch ? 4 : 8, small: isTouch });
     buildMaterials(); Object.keys(WD.sky).forEach(function (k) { tex('sky_' + k, false, true); });
-    buildWorld(); people.preload(); buildCast(); buildWalkers();
+    buildWorld(); people.preload(); buildCast(); buildWalkers(); tagRooms(); world.updateMatrixWorld(true); world.matrixWorldAutoUpdate = false;
     G.setLook(null);
     G.setSky('dawn'); G.setCrowd('normal'); resize();
     G.teleport(0, -6, Math.PI, 0.5); cam.pitch = 0.2;
-    const go = function () { people.ready(function () { ready = true; applySky(); requestAnimationFrame(frame); requestAnimationFrame(function () { if (G.onReady) G.onReady(); }); }); };
+    const go = function () { people.ready(function () { ready = true; applySky(); warm(); requestAnimationFrame(frame); requestAnimationFrame(function () { if (G.onReady) G.onReady(); }); }); };
     if (pending) waiters.push(go); else go();
   };
 })();

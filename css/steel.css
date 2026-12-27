@@ -4,7 +4,7 @@
 :root{
   --dim:#b9b6a8; --steel:#2b3b41; --steel2:#3a4e55; --edge:#152025; --paper:#efe6cd; --ink:#1f2328; --pencil:#5b5546; --red:#a8281e; --teal:#2f5f68;
   --stencil:"Saira Stencil One","Stencil","Barlow Condensed",Impact,sans-serif; --type:"Special Elite","Courier New",Courier,monospace;
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 -.09'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain:linear-gradient(transparent,transparent); /* replaced by a small picture painted once in js/art.js: a live noise filter was redrawn on every change */
   --chips:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cg fill='%23a9b2ae' fill-opacity='.2'%3E%3Cpath d='M18 40l9-4 5 6-8 5zM300 22l14 3-3 5-12-2zM398 160l6 9-5 6-4-8zM52 300l12 2 2 7-13-1zM210 402l16-3-2 7-13 1zM140 120l4 1-1 5-5-2z'/%3E%3C/g%3E%3Cg stroke='%23c6cdc8' stroke-opacity='.13' fill='none'%3E%3Cpath d='M70 90l60 22M260 300l90-30M330 80l22 66M90 350l40-6'/%3E%3C/g%3E%3C/svg%3E");
   --block:repeating-linear-gradient(0deg,transparent 0 62px,rgba(0,0,0,.5) 62px 65px),linear-gradient(90deg,transparent calc(100% - 3px),rgba(0,0,0,.5) 0) 0 0/150px 130px;
 }
@@ -18,7 +18,7 @@
 .idh b{color:#ffd36b;letter-spacing:.16em}
 .idb{display:flex;gap:9px;margin-bottom:5px}
 #mug{position:relative;flex:none;width:62px;height:70px;border:1px solid #2b2a24;background:#a9b2b0 center 30%/cover;overflow:hidden}
-#mug::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(20,30,30,.32) 0 1px,transparent 1px 11px);mix-blend-mode:multiply}
+#mug::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(20,30,30,.32) 0 1px,transparent 1px 11px)}
 #mug i{position:absolute;left:0;right:0;bottom:0;z-index:1;background:#15181a;color:#f3ecd8;font:700 9.5px/13px var(--display);letter-spacing:.1em;text-align:center}
 #stats .id{min-width:0;font-family:var(--type);font-size:15px;line-height:1.15;letter-spacing:0;font-weight:400}
 #stats .id small{font-family:var(--display);font-size:12.5px;letter-spacing:.03em;margin-top:2px}
@@ -177,3 +177,5 @@ h1{font-family:var(--stencil);font-weight:400;font-size:clamp(56px,12.5vw,128px)
 .ledger p.seen{color:#fff}
 .coach{position:sticky;top:-20px;z-index:5}
 @media (max-width:640px){.coach{top:-13px}#arrow{top:47%!important}}
+/* each panel is its own layer: changing one number never repaints the rest */
+#stats,#right,#dialog,#prompt,#arrow{contain:layout style}#stats,#right,#arrow{will-change:transform}#arrow-i{filter:none}

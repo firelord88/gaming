@@ -131,6 +131,7 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `js/games.js` — dominoes, spades and the chess engine
 - `js/tier.js` — the men in the upstairs cells and what they do
 - `js/cheats.js` — cheat pages for relationships and reputation
+- `assets/people-lod.js` — lighter triangle lists for people further away (made offline with meshoptimizer)
 - `css/steel.css` — the look: paperwork on painted steel
 - `js/trade.js` — Nickels and his soup counter
 - `js/eyes.js` — who is seen as prey or predator, and what follows from it

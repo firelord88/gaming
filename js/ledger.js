@@ -110,7 +110,7 @@
     });
     G.updates.push(function () {
       const s = S(); if (!s || !s.men) return; const p = G.player;
-      G.walkers.forEach(function (w) { if (w.lk === 'w52') { w.tag.visible = !p.y && G.roomAt(p.x, p.z) === G.roomAt(w.x, w.z) && Math.hypot(w.x - p.x, w.z - p.z) < 13; return; } w.tag.visible = !!(s.men[w.lk] && s.men[w.lk].met) && Math.hypot(w.x - p.x, w.z - p.z) < 6; });
+      G.walkers.forEach(function (w) { if (w.lk === 'w52') { w.tag.visible = w.root.visible && !p.y && G.roomAt(p.x, p.z) === G.roomAt(w.x, w.z) && Math.hypot(w.x - p.x, w.z - p.z) < 13; return; } w.tag.visible = w.root.visible && !!(s.men[w.lk] && s.men[w.lk].met) && Math.hypot(w.x - p.x, w.z - p.z) < 6; });
     });
 
     // --------------------------------------------------------------- goods

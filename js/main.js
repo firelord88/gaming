@@ -59,6 +59,7 @@
   function cash(n) { S.money = Math.max(0, Math.round((S.money + n) * 100) / 100); toast((n > 0 ? '+' : '−') + G.usd(Math.abs(n)) + ' on your books', n > 0 ? 'good' : 'bad'); hud(); }
   function item(k, n) { S.inv[k] = Math.max(0, S.inv[k] + n); hud(); }
 
+  let lastTurn = '';
   let mugOf = null; // a new photograph whenever your face changes, taken inside a frame so it is painted over before anybody sees it
   function mugshot() { const k = JSON.stringify(S.me && S.me.look || 0) + S.me.last; if (k === mugOf || $('hud').hidden) return; mugOf = k; setTimeout(function () { const f = function () { G.updates.splice(G.updates.indexOf(f), 1); const u = G.Art.mug(); if (u) $('mug').style.backgroundImage = 'url(' + u + ')'; }; G.updates.push(f); }, 1300);
  }
@@ -1242,7 +1243,7 @@
     if (m && !busy) {
       const dx = m.x - p.x, dz = m.z - p.z, dist = Math.hypot(dx, dz), y = G.cam.yaw;
       const fwd = dx * -Math.sin(y) + dz * -Math.cos(y), right = dx * Math.cos(y) + dz * -Math.sin(y);
-      ar.hidden = dist < 3; $('arrow-i').style.transform = 'rotate(' + Math.atan2(right, fwd) + 'rad)'; $('arrow-d').textContent = Math.round(dist) + ' m';
+      ar.hidden = dist < 3; const rt_ = 'rotate(' + Math.atan2(right, fwd).toFixed(2) + 'rad)'; if (rt_ !== lastTurn) $('arrow-i').style.transform = lastTurn = rt_; const dt_ = Math.round(dist) + ' m'; if ($('arrow-d').textContent !== dt_) $('arrow-d').textContent = dt_;
     } else ar.hidden = true;
     if (busy) return;
     // lockdown
@@ -1281,7 +1282,7 @@
     }
     nearest = best;
     const pr = $('prompt');
-    if (best) { pr.hidden = false; $('prompt-t').textContent = bl; } else pr.hidden = true;
+    if (best) { if (pr.hidden) pr.hidden = false; if ($('prompt-t').textContent !== bl) $('prompt-t').textContent = bl; } else if (!pr.hidden) pr.hidden = true;
   });
   function interact() { if (busy || !nearest) return; const t = nearest; nearest = null; run(t.act); }
   $('prompt').addEventListener('click', interact);

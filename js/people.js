@@ -38,7 +38,7 @@ window.LSPeople = function (T, opt) {
   const geos = {};
   function geo(d) {
     if (geos[d.id]) return geos[d.id];
-    return (geos[d.id] = d.meshes.map(function (m) {
+    return (geos[d.id] = d.meshes.map(function (m, mi) {
       const g = new T.BufferGeometry(), b = bin.buffer, n = m.n;
       const q = new Uint16Array(b, m.p, n * 3), pos = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) pos[i] = m.lo[i % 3] + q[i] / 65535 * m.s;
       const c = new Uint8Array(b, m.c, n * 3), col = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) col[i] = lin[c[i]];
@@ -50,15 +50,22 @@ window.LSPeople = function (T, opt) {
       g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(b, m.sw, n * 4), 4, true));
       g.setIndex(new T.BufferAttribute(new Uint16Array(b, m.i, m.t), 1));
       g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.7); g.boundingBox = new T.Box3(new T.Vector3(-1.2, -0.2, -1.2), new T.Vector3(1.2, 2.8, 1.2));
+      if (lodB) light.set(g.index, LOD.m[d.id][mi].map(function (e) { return new T.BufferAttribute(new Uint16Array(lodB, e[0] * 2, e[1]), 1); }));
       return { g: g, m: m.m };
     }));
   }
 
   // your own man: skin a little lighter or darker, and his hair another colour
+  // Lighter copies of a body for when it is further away. Only the list of triangles differs (assets/people-lod.js), so they
+  // share everything else with the full body.
+  const LOD = window.LS_LOD, lodB = LOD && (function () { const r = atob(LOD.b), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); LOD.b = null; return a.buffer; })(), light = new Map();
+  function slim(g, l) { if (!l || !lodB) return g; const q = g.userData.slim || (g.userData.slim = []); if (!q[l]) { const n = new T.BufferGeometry(), e = light.get(g.index); if (!e) return g; for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(e[l - 1]); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox; q[l] = n; } return q[l]; }
+  // 0 up close, 1 across a room, 2 across the yard
+  P.detail = function (c, l) { if (c.lod === l) return; c.lod = l; c.meshes.forEach(function (m) { m.geometry = slim(m.userData.g, l); }); };
   function toned(d, tone) { const m = skinMat(d).clone(), k = tone == null ? 1 : tone; m.onBeforeCompile = skinMat(d).onBeforeCompile; m.color.setRGB(Math.min(1.35, d.tint[0] * k), Math.min(1.35, d.tint[1] * k * (k < 1 ? 0.97 : 1)), Math.min(1.35, d.tint[2] * k * (k < 1 ? 0.93 : 1)), T.SRGBColorSpace); return m; }
   const HAIR = P.HAIR = { own: null, black: [0.02, 0.018, 0.016], brown: [0.1, 0.052, 0.026], blond: [0.5, 0.32, 0.13], red: [0.33, 0.085, 0.025], gray: [0.36, 0.35, 0.34], white: [0.75, 0.74, 0.7] };
   function dyed(d, g, name) {
-    const to = HAIR[name]; if (!to) return g; const n = g.clone(), p = n.attributes.position, c = n.attributes.color.clone(), low = d.bot[1] - 0.05; n.setAttribute('color', c); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox;
+    const to = HAIR[name]; if (!to) return g; const n = g.clone(); n.setIndex(g.index); const p = n.attributes.position, c = n.attributes.color.clone(), low = d.bot[1] - 0.05; n.setAttribute('color', c); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox;
     let sum = 0, k = 0; const pick = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y < low) continue; if (Math.hypot(Math.abs(x) - Math.abs(d.eye[0]), (y - d.eye[1]) * 1.3, z - d.eye[2]) < 0.024) continue; if (Math.abs(x) < 0.05 && y < d.eye[1] - 0.045 && y > d.bot[1] && z < d.top[2] - 0.022 && z > 0.05) continue; pick.push(i); sum += c.getX(i) + c.getY(i) + c.getZ(i); k += 3; }
     const m = Math.max(0.004, sum / Math.max(1, k)); pick.forEach(function (i) { const l = Math.min(2.2, (c.getX(i) + c.getY(i) + c.getZ(i)) / 3 / m); c.setXYZ(i, to[0] * l, to[1] * l, to[2] * l); }); c.needsUpdate = true; return n;
   }
@@ -97,7 +104,7 @@ window.LSPeople = function (T, opt) {
     const sk = new T.Skeleton(bones), meshes = [];
     geo(d).forEach(function (e) {
       const mat = e.m === 'skin' ? look ? toned(d, look.tone) : id === 'player' ? toned(d, 1) : skinMat(d) : e.m === 'detail' ? detail : clothMat(e.m.slice(6));
-      const m = new T.SkinnedMesh(look && e.m === 'detail' ? dyed(d, e.g, look.hair) : e.g, mat); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = e.g.boundingSphere;
+      const m = new T.SkinnedMesh(look && e.m === 'detail' ? dyed(d, e.g, look.hair) : e.g, mat); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = e.g.boundingSphere; m.userData.g = m.geometry;
       root.add(m); m.bind(sk, new T.Matrix4()); meshes.push(m);
     });
     // the source body stands with its arms held out: these turn "arm straight down" into zero
@@ -123,7 +130,7 @@ window.LSPeople = function (T, opt) {
       sh: d.j[B.armL][1] - d.j[B.hips][1], la: L('armL', 'foreL'), lf: L('foreL', 'handL') + 0.07,
       cur: new Float32Array(NP), tar: new Float32Array(NP), seed: Math.random() * 100, phase: Math.random() * 6, v: 0, px: null, pz: 0, pose: 'stand', flail: 0, rate: 12,
     };
-    c.cur[HY] = c.tar[HY] = d.j[B.hips][1];
+    c.cur[HY] = c.tar[HY] = d.j[B.hips][1]; c.small = []; c.lod = 0;
     accessories(c, d);
     if (scale) g.scale.setScalar(scale); if (look) g.scale.set(look.weight || 1, look.height || 1, look.weight || 1);
     return c;
@@ -132,7 +139,7 @@ window.LSPeople = function (T, opt) {
   const std = function (c, r, m) { return new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m || 0 }); };
   const capM = std(0x23282e, 0.85), blackM = std(0x121314, 0.4), goldM = std(0xd0a73c, 0.35, 0.8), rimM = std(0x2a2420, 0.35), glassM = new T.MeshStandardMaterial({ color: 0xbfd4de, transparent: true, opacity: 0.16, roughness: 0.05 });
   function accessories(c, d) {
-    const head = c.bones[B.head], hj = d.j[B.head], rel = function (m, x, y, z, bone, j) { m.position.set(x - j[0], y - j[1], z - j[2]); m.castShadow = true; bone.add(m); return m; };
+    const head = c.bones[B.head], hj = d.j[B.head], rel = function (m, x, y, z, bone, j) { m.position.set(x - j[0], y - j[1], z - j[2]); m.castShadow = m.material === capM; if (m.material !== capM) c.small.push(m); bone.add(m); return m; };
     const mk = function (g, m) { return new T.Mesh(g, m); };
     if (d.x.glasses) {
       const y = d.eye[1], z = d.eye[2] + 0.032, e = Math.abs(d.eye[0]);

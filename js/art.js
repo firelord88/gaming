@@ -16,6 +16,9 @@
     phone: '<rect x="18" y="6" width="28" height="52" rx="5" fill="#15181b"/><rect x="21" y="12" width="22" height="34" fill="#2f5f86"/><path d="M21 34l8-8 6 6 8-10v24H21z" fill="#6fa06a"/><circle cx="32" cy="52" r="2.600" fill="#59636a"/><path d="M28 9h8" stroke="#59636a" stroke-width="1.500"/>',
     cash: '<path d="M7 20l45-6 5 28-45 6z" fill="#7f9c74"/><path d="M7 22h50v26H7z" fill="#a4bd95"/><path d="M11 26h42v18H11z" fill="none" stroke="#5f7d56" stroke-width="1.600"/><circle cx="32" cy="35" r="7" fill="#cfdcc3" stroke="#5f7d56" stroke-width="1.500"/><path d="M34.500 32q-5-2-5 1t5 2.500-5 2.500M32 30v10" fill="none" stroke="#45603d" stroke-width="1.500"/>',
   };
+  (function () { // paper and paint grain, for the panels
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 160; const d = x.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data[i + 3] = v * v * 26; } x.putImageData(d, 0, 0); document.documentElement.style.setProperty('--grain', 'url(' + c.toDataURL() + ')');
+  })();
   A.icon = function (k) { const s = document.createElement('span'); s.className = 'pic'; s.innerHTML = svg(PIC[k] || ''); return s; };
   A.el = function (tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const el = A.el;

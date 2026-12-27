@@ -99,7 +99,7 @@
     B(0.7, 0.05, 2.2, 47.55, 0.55, 4.4); B(0.05, 0.38, 2.2, 47.2, 0.56, 4.4); B(0.05, 0.5, 2.2, 47.9, 0.56, 4.4); [3.32, 4.35, 5.48].forEach(function (z) { B(0.68, 0.36, 0.05, 47.55, 0.56, z); }); [3.36, 5.44].forEach(function (z) { [47.25, 47.86].forEach(function (x) { Y(0.025, 0.56, x, 0, z, pot); }); });
     const wt = B(0.62, 0.01, 0.98, 47.55, 0.84, 3.84, mat(0x9fc4cc, 0.08)); wt.castShadow = false; Y(0.02, 0.42, 47.82, 0.95, 3.84); const sp = Y(0.017, 0.3, 47.68, 1.21, 3.84); sp.rotation.z = Math.PI / 2;
     for (let i = 0; i < 7; i++) { const t = B(0.36, 0.3, 0.022, 47.55, 0.66, 4.5 + i * 0.13, m('traytan', 0xb98f63, 0.6)); t.rotation.x = 0.14; }
-    G.scene.add(g);
+    G.scene.add(g); G.updates.push(function () { g.visible = !G.seen || G.seen.chow !== false; });
     [[-2.6, 1.07], [4.4, 1.12]].forEach(function (q) { G.colliders.push({ minX: 47.16, maxX: 48, minY: 0, maxY: 1, minZ: q[0] - q[1], maxZ: q[0] + q[1] }); });
   })();
 })();
