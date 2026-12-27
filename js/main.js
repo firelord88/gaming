@@ -1345,11 +1345,12 @@
       return new Promise(function (done) {
         const body = $('g-body'), box = $('g-btns'), close = function () { G.gameKey = null; $('game').hidden = true; done(); };
         const add = function (text, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = text; b.onclick = function () { G.sfx.blip(); fn(); }; box.appendChild(b); };
+        const draw_ = function () { $('game').hidden = false; G.gameKey = function (e) { if (e.code === 'Escape') close(); return true; }; draw(); };
         const draw = function () {
           $('game').className = 'slip'; $('g-title').textContent = 'CHEATS'; body.textContent = box.textContent = '';
           const p = document.createElement('p'); p.className = 'g-line'; p.textContent = 'Day ' + S.day + ' · ' + G.usd(S.money) + '. Skipped days don\'t happen, and skipping saves over your game.'; body.appendChild(p);
           add('Add $100', function () { cash(100); draw(); }); add('Add $1,000', function () { cash(1000); draw(); });
-          add('Custody: ' + A.custody.name() + ' (tap to change)', function () { const o = ['G1', 'G2', 'G3', 'G4', 'G5', 'SEG'], c = A.custody.data(); c.lv = o[(o.indexOf(c.lv) + 1) % 6]; c.next = null; c.since = S.day; c.until = S.day + 10; day = -1; draw(); }); add('Change how you look', function () { G.gameKey = null; $('game').hidden = true; remake().then(function () { $('game').hidden = false; draw(); }); });
+          add('Custody: ' + A.custody.name() + ' (tap to change)', function () { const o = ['G1', 'G2', 'G3', 'G4', 'G5', 'SEG'], c = A.custody.data(); c.lv = o[(o.indexOf(c.lv) + 1) % 6]; c.next = null; c.since = S.day; c.until = S.day + 10; day = -1; draw(); }); [['Relationships: trust and romance', 'people'], ['How everyone sees you', 'image']].forEach(function (q) { add(q[0], function () { G.gameKey = null; A.cheats[q[1]]().then(draw_); }); }); add('Change how you look', function () { G.gameKey = null; $('game').hidden = true; remake().then(function () { $('game').hidden = false; draw(); }); });
           if (S.day > 8 && !S.job) [['kitchen', 'kitchen'], ['laundry', 'laundry'], ['library', 'library']].forEach(function (j) { add('Give me the ' + j[1] + ' job', function () { S.job = j[0]; toast('You work in the ' + j[1] + ' now', 'good'); draw(); }); });
           if (S.day < 365) add('Skip to day ' + (S.day + 1), function () { day = S.day + 1; close(); });
           const form = document.createElement('form'), lab = document.createElement('label'), inp = document.createElement('input'), go = document.createElement('button');

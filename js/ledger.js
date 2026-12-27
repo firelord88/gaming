@@ -297,7 +297,7 @@
       if (c === 'L_word') await askRound(k);
       if (c === 'R_wire') { await A.snitch.wire(k); return true; } if (/^H_/.test(c)) { await A.heart.act(k, c); return true; } if (/^T_/.test(c)) { await A.tier.act(k, c); return true; } if (/^P_/.test(c)) { await A.prey.open(k, c); return true; } if (/^B_/.test(c)) { await A.blood.open(k, c); return true; } if (/^G_/.test(c)) { await A.store.act(k, c); return true; } if (/^K_/.test(c)) return A.crews.open(k, c); return /^L_/.test(c);
     };
-    L.nameOf = name; L.temper = function (k) { return PEOPLE[k] ? PEOPLE[k].tem : 0; }; L.rename = function (k, n) { PEOPLE[k].n = n; };
+    L.nameOf = name; L.keys = function () { ensure(); return Object.keys(PEOPLE); }; L.temper = function (k) { return PEOPLE[k] ? PEOPLE[k].tem : 0; }; L.rename = function (k, n) { PEOPLE[k].n = n; };
     async function askRound(k) {
       const u = Object.keys(PEOPLE).filter(function (q) { return q !== k && !PEOPLE[q].kind && !man(q).seen && !/^f\d/.test(q) && (q !== 'duke' || S().day >= 180); });
       if (!u.length) { await say(name(k), `You know everybody I know.`); return; }

@@ -83,7 +83,8 @@ catwalks at the back join the two sides.
   **People and debts** (or P) lists them all, with what is owed each way.
 - **Errands you can see** — pick up the bread sack in the chow hall, carry it in both arms (no running) and it
   stays on Dee's table for the day. Mop spills until they shrink away, hold the folded note, walk the laundry bag.
-- **Cheats** — the Cheats button under the day panel adds money, skips days, hands out a job, changes your custody level or your look.
+- **Cheats** — the Cheats button under the day panel adds money, skips days, hands out a job, changes your custody level or your look, sets
+  trust and romance with anyone, and sets how everyone sees you.
 - **Also** — free throws, trading with anyone on the block or yard, meals, television, reading,
   phone calls, letters, your locker, and time with Nathan or Raymond.
 - Lockdown days keep you in the cell with floor work, cards with Raymond, and your desk.
@@ -125,6 +126,7 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `js/creator.js` — character creator
 - `js/games.js` — dominoes, spades and the chess engine
 - `js/tier.js` — the men in the upstairs cells and what they do
+- `js/cheats.js` — cheat pages for relationships and reputation
 - `js/heart.js` — relationships, lookouts, pictures
 - `js/prey.js` — Vaughn, new arrivals, recovery, company
 - `js/snitch.js` — telling, the lieutenant, and your name on the block
