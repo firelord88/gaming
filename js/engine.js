@@ -36,7 +36,7 @@
   const sun = new T.DirectionalLight(0xfff4dd, 1.2), shadowR = isTouch ? 20 : 27;
   sun.castShadow = true; sun.shadow.mapSize.setScalar(isTouch ? 1024 : 2048);
   { const s = sun.shadow.camera; s.left = s.bottom = -shadowR; s.right = s.top = shadowR; s.near = 1; s.far = 130; }
-  sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2.2;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2.2;
   scene.add(sun, sun.target);
   const sunDir = new T.Vector3(0.45, 1, 0.35).normalize();
 
@@ -799,10 +799,11 @@
     c.turn = (Math.random() * 4) | 0; c.lag = 0; return c;
   }
   function animChar(c, dt, moving) {
-    // people far off or behind the camera are animated less often
+    // only people behind the camera move less often. Anyone you can see moves every frame, whatever the picture quality:
+    // a body that skips frames while it glides forward looks broken. The same goes for shadows, which must match the body.
     if (!c.root.visible && !c.fight && c !== player.c) { c.lag = 0; c.px = null; return; } // nobody can see him
     c.lag += dt; const dx = c.x - camera.position.x, dz = c.z - camera.position.z, d = Math.hypot(dx, dz), behind = dx * fwd.x + dz * fwd.z < -1;
-    const far = level >= 4 ? 15 : 28, every = c === player.c || c.fight ? 1 : behind && d > 3 ? 6 : d > far * 1.7 ? 3 : d > far ? 2 : 1;
+    const every = c !== player.c && !c.fight && behind && d > 3 ? 4 : 1;
     if ((frameNo + c.turn) % every) return;
     if (c !== player.c) { const q = Math.hypot(player.x - c.x, player.z - c.z); c.look = q < 3.4 && !c.fight ? player : null; }
     const step = Math.min(0.12, c.lag); c.lag = 0; people.anim(c, step, moving);
@@ -1201,7 +1202,6 @@
 
     if (beacon.visible) { ring.scale.setScalar(1 + 0.15 * Math.sin(now / 250)); beam.material.opacity = 0.13 + 0.05 * Math.sin(now / 400); }
     for (let i = 0; i < G.updates.length; i++) G.updates[i](dt, now);
-    if (frameNo % (level > 3 ? 3 : 2) === 0) sun.shadow.needsUpdate = true; // shadows are redrawn every other frame
     renderer.render(scene, camera);
   }
 
