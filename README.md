@@ -135,6 +135,8 @@ When the page is opened as a local file, Chrome can lose a save if you reload wi
 - `css/steel.css` — the look: paperwork on painted steel
 - `js/trade.js` — Nickels and his soup counter
 - `js/eyes.js` — who is seen as prey or predator, and what follows from it
+- `versions/eyes-live.js` — the copy of `js/eyes.js` from the live page, with one more favor choice. The game does not load
+  it; to use it, copy it over `js/eyes.js`
 - `js/heart.js` — relationships, lookouts, pictures
 - `js/prey.js` — Vaughn, new arrivals, recovery, company
 - `js/snitch.js` — telling, the lieutenant, and your name on the block

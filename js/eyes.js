@@ -41,11 +41,19 @@
       const w = W(k), d = S().done; if (!w || w.guard || w.behind || w.still || !x.cur().free || k === 'w35') return []; const him = Y.seen(k), a = [], e = st();
       if (him === 'prey' && !e.wing[k]) a.push({ id: 'E_wing', t: 'Tell him he\'s under your protection' });
       if (!e.wing[k] && !A.crews.of(k) && him !== 'predator' && !d['e_' + k]) a.push({ id: 'E_take', t: him === 'prey' ? 'Shake him down. He\'s easy prey' : 'Try to shake him down' });
-      if (him === 'predator' && !d['e_' + k]) a.push({ id: 'E_stare', t: 'Stare him down' }); return a;
+      if (him === 'predator' && !d['e_' + k]) a.push({ id: 'E_stare', t: 'Stare him down' }); if (e.wing[k] && !d['ef_' + k]) a.push({ id: 'E_owe', t: 'Ask what he can do for you' }); return a;
     };
     Y.act = async function (k, c) {
       const s = S(), e = st(), N = nm(k), w = W(k); s.done['e_' + k] = true;
       if (c === 'E_wing') { e.wing[k] = day(); A.ledger.trust(k, 15); Y.shift(k, 14); menace(-10); adj('trust', 2); adj('mind', 3); await say(N, x.pick([`Why? What do you want for it?`, `For real? You mean that?`])); await narr(`You tell him nothing, and that he should sit where people can see the two of you. It's a promise. Somebody will test it.`); return verdict(); }
+      if (c === 'E_owe') {
+        s.done['ef_' + k] = true; await say(N, x.pick([`You're the reason I sleep at night. Name it.`, `I don't have much. What do you need?`]));
+        const q = await choose([{ id: 's', t: 'A few soups' }, { id: 'w', t: 'Do your laundry and clean your cell' }, { id: 'n', t: '"Nothing. Keep your head down."' }]);
+        if (q === 's') { const n = 1 + Math.floor(Math.random() * 3); x.item('ramen', n); x.toast('+' + soup(n), 'good'); A.ledger.trust(k, -2); await narr(`He counts them out of his box without arguing. It's what protection costs in here, and you both know the price.`); }
+        if (q === 'w') { adj('mind', 3); await narr(`By evening your blues are folded square and the floor of your cell has been scrubbed. He did the corners twice.`); }
+        if (q === 'n') { A.ledger.trust(k, 8); adj('mind', 3); await narr(`He looks at you like he's waiting for the catch. There isn't one. He'll remember that longer than anything you could have taken.`); }
+        return verdict();
+      }
       if (c === 'E_take') {
         const p = 0.45 + (A.tier.score() - 35) / 130 - Y.of(k) / 160; menace(12); A.ledger.trust(k, -25); adj('heat', 5); adj('mind', -2); s.bond.nathan -= 2; s.bond.raymond -= 2;
         if (Math.random() < p) { const n = 2 + Math.floor(Math.random() * 4); x.item('ramen', n); x.toast('+' + soup(n), 'good'); Y.shift(k, -10); adj('rep', 2); e.took++; await narr(x.pick([`You stand a little too close and don't say anything. ${N} looks for an officer, and there isn't one, and he empties his shirt.`, `"That's a nice box," you tell ${N}. "Heavy." He opens it himself. He's done this before, with somebody else.`])); return verdict(); }
@@ -91,6 +99,7 @@
     Y.onFight = function (c, res) { const k = c.lk || c.id; if (!k || !Y.isMan(k) || !(W(k) || A.ledger.keys().indexOf(k) >= 0)) return; if (res === 'win') { if (Y.seen(k) === 'prey') menace(6); Y.shift(k, -12); } else if (res !== 'broken') Y.shift(k, 8); };
     Y.morning = async function () {
       const e = st(), me = Y.my(), s = S(); e.menace = Math.max(0, e.menace - 3); for (const k in e.wing) { if (!alive(k)) { delete e.wing[k]; continue; } Y.shift(k, 1); } if (A.custody.locked()) return; await verdict();
+      const ws = Object.keys(e.wing); if (ws.length && Math.random() < 0.15) { const k = x.pick(ws); x.item('ramen', 2); await narr(`Two soups under your pillow, and a note in careful capitals: THANKS. ${nm(k)} won't quite meet your eye at chow.`); }
       if (me === 'predator' && e.took >= 3 && Math.random() < 0.09) { const L = G.walkers.filter(function (w) { return !w.guard && !w.still && !w.y && w.g.visible && w.lk && w.lk !== 'w35' && alive(w.lk) && Y.seen(w.lk) === 'prey' && !e.wing[w.lk]; }); if (L.length) { e.took = 0; const w = L[0]; await narr(`${nm(w.lk)} is standing in your way, shaking, with a lock tied in a sock. There are three more behind him. You took from every one of them.`); const f = await A.fight(A.foeWalker(w)); if (s.stats.health <= 0) return; if (f !== 'win') { adj('rep', -8); e.menace = Math.max(0, e.menace - 25); } Y.shift(w.lk, 30); await verdict(); return; } }
       if (me === 'predator' && Math.random() < 0.1) { x.item('ramen', 2); adj('heat', 3); await narr(`Two soups on your bunk, and nobody around. You didn't ask for them. Somebody is paying you not to notice him.`); }
       if (me === 'prey' && Math.random() < 0.12) { const good = A.ledger.keys().find(function (k) { return ELDER.indexOf(k) >= 0 && A.ledger.man(k).met && alive(k); }); if (good) { await say(nm(good), x.pick([`They think you're food. Lift something. Win something. Sit with somebody. Do one of those before Friday.`, `It isn't about being bad. It's about not being alone. Come eat with us.`])); adj('mind', 2); } }
